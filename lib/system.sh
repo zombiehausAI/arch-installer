@@ -28,7 +28,7 @@ install_packages() {
     local attempt
     for attempt in 1 2 3; do
         pacstrap -C "$WORK/pacman.conf" -K "$TARGET" \
-            base base-devel linux linux-firmware "$ucode" btrfs-progs e2fsprogs xfsprogs dosfstools grub efibootmgr \
+            base base-devel linux linux-firmware "$ucode" btrfs-progs e2fsprogs xfsprogs f2fs-tools jfsutils dosfstools grub efibootmgr \
             networkmanager bluez sudo nano git man-db \
             plasma-meta plasma-login-manager konsole dolphin kate ark firefox noto-fonts \
             pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber \
@@ -72,9 +72,15 @@ setup_snapper() {
     arch-chroot "$TARGET" systemctl enable snapper-timeline.timer snapper-cleanup.timer
 }
 
+# The command that removes the kept old system once the new one is trusted.
+install_cleanup_tool() {
+    install -D -m 755 "$HERE/lib/remove-old.sh" "$TARGET/usr/local/sbin/arch-remove-old"
+}
+
 configure_system() {
     local entry
     write_fstab
+    install_cleanup_tool
     ln -sf "/usr/share/zoneinfo/$TIMEZONE" "$TARGET/etc/localtime"
     sed -i "s/^#$LOCALE UTF-8/$LOCALE UTF-8/" "$TARGET/etc/locale.gen"
     echo "LANG=$LOCALE" > "$TARGET/etc/locale.conf"

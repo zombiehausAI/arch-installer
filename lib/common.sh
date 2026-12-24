@@ -13,6 +13,8 @@ WORK=$(mktemp -d)
 MODE=new
 HOME_UUID="" HOME_TYPE=btrfs HOME_SUB=@home SHARED=no
 HOME_DEVS=()
+KEEP_LAYOUT=no HOME_NEW=no
+OLD="" OLD_DEFAULT="" HOME_SNAP="" HOME_ORIG=""
 DISK="" EXTRA_DISK="" ESP="" SWAP="" SYSTEM="" HOMEPART=""
 USER_NAME="" USER_ID="" GROUP_ID="" PASS_HASH="" HOST_NAME="" MAKE_HOME=no
 
@@ -23,6 +25,7 @@ cleanup() {
     for dir in "$TARGET" "$TOP" "$HOMETOP"; do
         umount -R "$dir" 2>/dev/null || true
     done
+    umount "$WORK/esp" 2>/dev/null || true
     rm -rf "$WORK"
 }
 trap cleanup EXIT

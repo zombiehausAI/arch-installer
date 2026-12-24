@@ -9,6 +9,7 @@ HERE=$(dirname "$(readlink -f "$0")")
 source "$HERE/lib/common.sh"
 source "$HERE/lib/detect.sh"
 source "$HERE/lib/disk.sh"
+source "$HERE/lib/restore.sh"
 source "$HERE/lib/system.sh"
 
 main() {
@@ -18,12 +19,14 @@ main() {
         INHIBITED=1 exec systemd-inhibit --what=sleep:idle bash "$0" "$@"
     fi
     exec > >(tee -a "$LOG") 2>&1
+    echo "arch-installer $(tr -d '[:space:]' < "$HERE/VERSION")"
     preflight
     find_homes
+    if offer_restore; then return 0; fi
     offer_homes
     if [[ $MODE == keep ]]; then
         plan_keep
-        pick_user
+        if [[ $HOME_NEW == yes ]]; then ask_username; else pick_user; fi
     else
         plan_new
         ask_username

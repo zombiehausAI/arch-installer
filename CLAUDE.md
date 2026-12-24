@@ -1,0 +1,91 @@
+# arch-installer
+
+Bash installer for Arch Linux with KDE Plasma (Wayland), run from a Fedora live USB
+(UEFI only). It finds existing `/home` data and offers to keep it. It formats disks,
+so a mistake here destroys data.
+
+## Layout
+
+| File | Purpose |
+|---|---|
+| `arch-install.sh` | Entry point; only the order of steps |
+| `lib/common.sh` | Settings, shared globals, cleanup, questions, preflight |
+| `lib/detect.sh` | Read-only discovery of disks and home data |
+| `lib/disk.sh` | Planning, partitioning, formatting, subvolumes, mounting |
+| `lib/restore.sh` | Saves restore data (manifest, EFI files); restores a set-aside system |
+| `lib/remove-old.sh` | Installed as `arch-remove-old` on the new system; deletes the kept old data |
+| `lib/system.sh` | pacstrap, configuration, bootloader, reboot |
+| `VERSION` | Release number; changing it on `main` publishes `v<version>` and the tar |
+| `.github/workflows/release.yml` | Checks on push; a new `VERSION` (or a matching `v*` tag) publishes the tar |
+
+## Code style
+
+- One file, one purpose. Keep files short and readable; 500 lines is the ceiling.
+- Strict OTBS: an opening brace never sits on its own line.
+- `set -euo pipefail`; 4-space indent; quote expansions; `local` in functions.
+- No placeholders for the user to fill in. Detect values or ask for them.
+
+## Working rules
+
+- Edit one file at a time, with the whole project in mind.
+- Fix any issue you find as you find it.
+- Before finishing, all of these must pass:
+
+```bash
+for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
+shellcheck -x arch-install.sh lib/remove-old.sh
+```
+
+- Search for current information before relying on memory for Arch or Fedora
+  package names, services and defaults.
+
+## Safety invariants
+
+- Ask every question first. Change nothing before the plan is confirmed.
+- Never format, wipe or partition any device of a home filesystem being kept. It can
+  span several drives, including whole drives with no partition table.
+- Find things by content (blkid, `@home`, partition type), never by device name.
+  `nvme0` and `nvme1` can swap between boots.
+- `detect.sh` mounts read-only. Query devices with `probe` (`blkid -p`).
+- Shared btrfs (system and home together): never `mkfs`. Move the old system into
+  `@old-*`; delete nothing.
+- A failed install must be safe to run again.
+- Never run the installer, or any disk command, against this machine's real disks.
+
+## Target layout
+
+- Disks over 400 GB: ESP 488M, swap 61035M, system btrfs 244140M, home btrfs (rest).
+- Smaller disks: ESP 1G, swap 8G, one btrfs for system and home.
+- System subvolumes as openSUSE lays them out: `@`, `@/{home,var,usr/local,srv,root,opt,
+  .snapshots}`, with `@/.snapshots/1/snapshot` as the default. `var` is nodatacow.
+- Home is `@home` for new installs. Existing `@home`, `home`, `@/home` and separate
+  ext2/3/4, XFS, F2FS and JFS home partitions are recognized (`HOME_FS_TYPES` in `detect.sh`).
+
+## Modes
+
+`MODE=new` is from scratch. `MODE=keep` keeps a home; `KEEP_LAYOUT=yes` also leaves ESP,
+swap and system unformatted (`keeps_system` covers it and the shared-btrfs case). `HOME_NEW=yes` is keep-layout with
+no home to keep: a new `@home` is made on the old system's btrfs.
+
+## Testing
+
+Rehearse disk changes on sparse files attached with `losetup -fP`, never on real
+disks. Override `list_disks` to return only the loop devices, and stub `dnf`,
+`pacstrap`, `arch-chroot`, `efibootmgr`, `systemctl` and `curl`. Scenarios to cover:
+
+1. Separate btrfs home spanning two drives (also with the drive order swapped)
+2. `@/home` on the system partition
+3. Separate ext4 home partition
+4. Blank disk, both large and small
+5. A failed package install followed by a second run
+6. Keep-layout with a separate btrfs system partition and with a shared one
+
+Each run that keeps a home must leave a marker file in it intact.
+
+## Known gaps
+
+- Not yet run on real hardware. Package install, GRUB and boot are unverified.
+- A home already mounted in the live session may not be detected.
+- Only one user from a kept home is created.
+- Booting into a Snapper snapshot to roll back is not set up.
+- No support for encrypted drives, LVM or RAID, or `/home` as a folder on a non-btrfs system partition.

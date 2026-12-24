@@ -49,11 +49,28 @@ plan_keep() {
     fi
     if [[ $SHARED == yes ]]; then
         SYSTEM=${HOME_DEVS[0]}
+    elif [[ $KEEP_LAYOUT == yes ]]; then
+        mapfile -t systems < <(system_candidates)
+        for dev in "${!systems[@]}"; do systems[dev]=$(describe "${systems[dev]}"); done
+        choose "Partition holding the old system (kept, not formatted)" "${systems[@]}"
+        SYSTEM=${CHOICE%% *}
     else
         ((${#systems[@]})) || die "No partition over 20 GB is free for the system."
         choose "Partition for the system (will be FORMATTED)" "${systems[@]}"
         SYSTEM=${CHOICE%% *}
     fi
+    if [[ $KEEP_LAYOUT == yes && $HOME_NEW == no ]]; then confirm_old_system; fi
+}
+
+# Keeping the layout reuses a system filesystem: the old Linux must be confirmed.
+confirm_old_system() {
+    local name
+    name=$(os_name "$SYSTEM")
+    echo
+    echo "Found $name on $SYSTEM."
+    echo "It will stay on disk in an @old- folder, but it will no longer boot."
+    ask_yes_no "Install Arch next to your home and set that system aside?" \
+        || die "Cancelled. Nothing was changed."
 }
 
 pick_user() {
@@ -75,13 +92,24 @@ confirm_plan() {
     if [[ $MODE == new ]]; then
         echo "ERASED completely: $DISK $EXTRA_DISK"
     else
-        echo "KEPT: your home on ${HOME_DEVS[*]}"
-        echo "FORMATTED: $ESP (EFI, unless Windows uses it) ${SWAP:+$SWAP (swap)}"
-        if [[ $SHARED == yes ]]; then
+        if [[ $HOME_NEW == yes ]]; then
+            echo "NEW home (@home) on ${HOME_DEVS[*]}. The old /home stays inside the @old- folder."
+        else
+            echo "KEPT: your home on ${HOME_DEVS[*]}"
+        fi
+        if [[ $KEEP_LAYOUT == yes ]]; then
+            echo "NOT formatted: $ESP (EFI) ${SWAP:+$SWAP (swap)}"
+        else
+            echo "FORMATTED: $ESP (EFI, unless Windows uses it) ${SWAP:+$SWAP (swap)}"
+        fi
+        if [[ $SHARED == yes || $KEEP_LAYOUT == yes ]]; then
             echo "NOT formatted: $SYSTEM. The old system is moved into an @old- folder on it."
         else
             echo "FORMATTED: $SYSTEM (system, $(lsblk -dno SIZE "$SYSTEM"))"
         fi
+    fi
+    if [[ $MODE == keep ]] && keeps_system; then
+        echo "The old system can be brought back later by running this installer again."
     fi
     echo "User: $USER_NAME    Hostname: $HOST_NAME"
     ask_yes_no "Install now?" || die "Cancelled. Nothing was changed."
@@ -130,27 +158,44 @@ windows_on_esp() {
 
 # Keeps a filesystem that holds both: home goes to @home, everything else to @old-*.
 set_aside_old_system() {
-    local old item name
+    local item name
+    OLD_DEFAULT=$(btrfs subvolume get-default "$TOP" | sed -n 's/.* path //p')
     # mktemp gives a new folder even if a run a moment ago made one.
-    old=$(mktemp -d "$TOP/@old-$(date +%Y%m%d-%H%M%S)-XXXX")
-    chmod 755 "$old"
-    if [[ $HOME_SUB != @home ]]; then
+    OLD=$(mktemp -d "$TOP/@old-$(date +%Y%m%d-%H%M%S)-XXXX")
+    chmod 755 "$OLD"
+    if [[ $SHARED == yes && $HOME_SUB != @home ]]; then
         [[ ! -e $TOP/@home ]] || die "Both @home and $HOME_SUB exist. Sort that out first."
         mv "$TOP/$HOME_SUB" "$TOP/@home"
+        HOME_ORIG=$HOME_SUB
         HOME_SUB=@home
     fi
     for item in "$TOP"/* "$TOP"/.[!.]*; do
         name=${item##*/}
         [[ -e $item || -L $item ]] || continue
-        case $name in @home | @old-* | @home-before-*) continue ;; esac
-        mv "$item" "$old/"
+        case $name in @old-*) continue ;; esac
+        if [[ $SHARED == yes ]]; then
+            case $name in @home | @home-before-*) continue ;; esac
+        fi
+        mv "$item" "$OLD/"
     done
+}
+
+# True when the system filesystem already exists and must not be formatted.
+keeps_system() { [[ $SHARED == yes || $KEEP_LAYOUT == yes ]]; }
+
+# Moves the old system aside and saves what a restore needs, before anything is formatted.
+set_aside_system() {
+    if [[ $HOME_NEW == no && -n $HOME_SUB ]]; then HOME_SNAP=@home-before-arch-$(date +%Y%m%d-%H%M%S); fi
+    mount -o subvolid=5 "$SYSTEM" "$TOP"
+    set_aside_old_system
+    save_restore_data
+    umount "$TOP"
 }
 
 make_subvolumes() {
     local sub
     mount -o subvolid=5 "$SYSTEM" "$TOP"
-    if [[ $MODE == keep && $SHARED == yes ]]; then set_aside_old_system; fi
+    if [[ $HOME_NEW == yes ]]; then btrfs subvolume create "$TOP/@home"; fi
     btrfs subvolume create "$TOP/@"
     mkdir -p "$TOP/@/usr"
     for sub in "${SUBVOLS[@]}"; do
@@ -173,17 +218,23 @@ home_options() {
 }
 
 build_system() {
-    local sub
-    if windows_on_esp; then
+    local sub esp_id swap_uuid
+    if [[ $MODE == keep ]] && keeps_system; then set_aside_system; fi
+    # Same IDs as before, so the old system's fstab still finds them after a restore.
+    esp_id=$(probe UUID "$ESP")
+    if [[ -n $SWAP ]]; then swap_uuid=$(probe UUID "$SWAP"); fi
+    if [[ $KEEP_LAYOUT == yes ]]; then
+        echo "Keeping $ESP and ${SWAP:-no swap} as they are."
+    elif windows_on_esp; then
         echo "Windows boot files found: $ESP is not formatted."
     else
-        mkfs.fat -F32 "$ESP"
+        mkfs.fat -F32 ${esp_id:+-i "${esp_id//-/}"} "$ESP"
     fi
-    if [[ -n $SWAP ]]; then
+    if [[ -n $SWAP && $KEEP_LAYOUT == no ]]; then
         swapoff "$SWAP" 2>/dev/null || true
-        mkswap -f "$SWAP"
+        mkswap -f ${swap_uuid:+-U "$swap_uuid"} "$SWAP"
     fi
-    if [[ $SHARED == no ]]; then mkfs.btrfs -f "$SYSTEM"; fi
+    if ! keeps_system; then mkfs.btrfs -f "$SYSTEM"; fi
     udevadm settle
     make_subvolumes
 
@@ -195,9 +246,9 @@ build_system() {
     mkdir -p "$TARGET/home" "$TARGET/boot/efi"
     mount -o "$(home_options)" "UUID=$HOME_UUID" "$TARGET/home"
     mount -o umask=0077 "$ESP" "$TARGET/boot/efi"
-    if [[ $MODE == keep && -n $HOME_SUB ]]; then
+    if [[ -n $HOME_SNAP ]]; then
         mount -o subvolid=5 "UUID=$HOME_UUID" "$HOMETOP"
-        btrfs subvolume snapshot -r "$HOMETOP/$HOME_SUB" "$HOMETOP/@home-before-arch-$(date +%Y%m%d-%H%M%S)"
+        btrfs subvolume snapshot -r "$HOMETOP/$HOME_SUB" "$HOMETOP/$HOME_SNAP"
         umount "$HOMETOP"
     fi
 }
