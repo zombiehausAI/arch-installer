@@ -1,0 +1,50 @@
+# Answers for an unattended install:  bash arch-install.sh --config my.conf --unattended
+# One key=value per line. Lines starting with # are comments. The file is read, never run.
+# Without --unattended, any question not answered here is still asked.
+# With --unattended, an unanswered question stops the script, except where a default is noted.
+#
+# Choices match a device name, the first word of a choice, or the start of its text.
+# Use /dev/disk/by-id/... for disks: nvme0 and nvme1 can swap between boots.
+
+# --- What to do with an existing system -------------------------------------------------
+# keep      keep the layout: nothing formatted, the old system moves to @old-* (btrfs only)
+# reformat  keep /home, format EFI, swap and system
+# start     start from scratch: erase a disk
+layout=start
+
+# Only when /home is kept (layout=keep or reformat):
+#home_uuid=            # filesystem UUID of the home to keep, if several are found
+#system=/dev/nvme0n1p3 # partition for the system (or the old system to set aside)
+#efi=/dev/nvme0n1p1
+#swap=/dev/nvme0n1p2
+
+# Only for layout=start: the disk to ERASE, and an optional second disk added to /home
+disk=/dev/disk/by-id/nvme-EXAMPLE
+#extra_disk=/dev/disk/by-id/nvme-EXAMPLE2   # or: none
+
+# --- The new system ---------------------------------------------------------------------
+username=alice                # with a kept home: the name of the existing home folder
+password=change-me            # or password_hash=$6$... (from: openssl passwd -6)
+#hostname=archbox             # default: the old system's hostname, else archbox
+#timezone=Europe/Berlin       # default: old system's, else the live session's
+apps=brave,vscodium          # brave, vscodium, firefox, or none (ignored with no desktop)
+desktop=KDE Plasma            # KDE Plasma, GNOME, COSMIC, Xfce, Cinnamon, MATE, LXQt, Budgie, None
+
+#copy_network=yes             # copy the live session's saved Wi-Fi/network settings (default yes)
+
+# --- Safety questions (no default: must be answered) -------------------------------------
+# Only asked when an old system on the formatted partition would be erased:
+#backup=no                    # yes: save a tar of the old system first
+#backup_folder=               # empty = in the kept /home
+# Only asked when Secure Boot is off in the firmware (default no):
+#secure_boot=no
+# Restoring a set-aside system instead of installing (default no):
+#restore=no
+#restore_which=@old-20260101-120000
+#rollback_home=no
+
+# Final go-ahead for the plan. Nothing is changed before this is yes.
+confirm=no
+
+# Reboot when finished (default yes, after 30 seconds)
+#reboot=yes

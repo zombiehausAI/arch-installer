@@ -56,7 +56,7 @@ find_restore_esp() {
         if [[ $(probe PART_ENTRY_TYPE "$dev") == "$ESP_GUID" ]]; then esps+=("$(describe "$dev")"); fi
     done < <(list_parts)
     ((${#esps[@]})) || die "No EFI partition found."
-    choose "EFI partition" "${esps[@]}"
+    choose efi "EFI partition" "${esps[@]}"
     ESP=${CHOICE%% *}
 }
 
@@ -71,7 +71,7 @@ restore_boot_entries() {
         label=${BASH_REMATCH[1]} file=${BASH_REMATCH[2]}
         case $label in Arch | "Windows Boot Manager") continue ;; esac
         [[ -e $WORK/esp/${file//\\//} ]] || continue
-        if efibootmgr | grep -qF " $label"; then continue; fi
+        if grep -qF " $label" < <(efibootmgr); then continue; fi
         efibootmgr -c -d "$disk" -p "$part" -L "$label" -l "$file" >/dev/null \
             || echo "Warning: could not recreate the boot entry $label."
     done < "$1/efibootmgr.txt"
@@ -90,7 +90,7 @@ plan_restore() {
     if home_snapshot_exists; then
         echo
         echo "A snapshot of /home from just before Arch was installed exists ($R_HOME_SNAP)."
-        if ask_yes_no "Also roll /home back to it? (the current home is kept as @home-after-restore-*)"; then
+        if ask_yes_no rollback_home "Also roll /home back to it? (the current home is kept as @home-after-restore-*)" no; then
             ROLLBACK_HOME=yes
         fi
     fi
@@ -99,7 +99,7 @@ plan_restore() {
     echo "Arch is moved into an @arch- folder on $RESTORE_DEV. Nothing is deleted."
     echo "Brought back: $RESTORE_NAME on $RESTORE_DEV, and its EFI files on $ESP."
     echo "Home rolled back: $ROLLBACK_HOME"
-    ask_yes_no "Restore now?" || die "Cancelled. Nothing was changed."
+    ask_yes_no confirm "Restore now?" || die "Cancelled. Nothing was changed."
 }
 
 rollback_home() {
@@ -162,8 +162,8 @@ offer_restore() {
         items+=("$dev $name $(restore_label "$dev" "$name")")
     done
     printf '  %s\n' "${items[@]}"
-    ask_yes_no "Restore one of them instead of installing?" || return 1
-    choose "Which one" "${items[@]}"
+    ask_yes_no restore "Restore one of them instead of installing?" no || return 1
+    choose restore_which "Which one" "${items[@]}"
     RESTORE_DEV=${CHOICE%% *}
     name=${CHOICE#* }
     RESTORE_NAME=${name%% *}

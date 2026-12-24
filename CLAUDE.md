@@ -9,12 +9,18 @@ so a mistake here destroys data.
 | File | Purpose |
 |---|---|
 | `arch-install.sh` | Entry point; only the order of steps |
+| `arch-install.conf.example` | Every prompt key for `--config` / `--unattended` |
 | `lib/common.sh` | Settings, shared globals, cleanup, questions, preflight |
 | `lib/detect.sh` | Read-only discovery of disks and home data |
 | `lib/disk.sh` | Planning, partitioning, formatting, subvolumes, mounting |
 | `lib/restore.sh` | Saves restore data (manifest, EFI files); restores a set-aside system |
+| `lib/backup.sh` | Optional tar of an old non-kept system, saved before formatting |
+| `lib/restore-tar.sh` | Copied next to each tar as `restore.sh`; recreates the filesystem and unpacks |
 | `lib/remove-old.sh` | Installed as `arch-remove-old` on the new system; deletes the kept old data |
-| `lib/system.sh` | pacstrap, configuration, bootloader, reboot |
+| `lib/desktop.sh` | Desktop list (minimal package sets), apps (brave, vscodium, firefox), display manager, AUR helper (paru-bin) |
+| `lib/boot.sh` | GRUB, Plymouth, Secure Boot (reuses an existing shim, else Fedora's; own MOK key) |
+| `lib/sign-boot.sh` | Installed as `arch-sign-boot`; builds and signs the GRUB image and kernel |
+| `lib/system.sh` | pacstrap, configuration, reboot |
 | `VERSION` | Release number; changing it on `main` publishes `v<version>` and the tar |
 | `.github/workflows/release.yml` | Checks on push; a new `VERSION` (or a matching `v*` tag) publishes the tar |
 
@@ -24,6 +30,9 @@ so a mistake here destroys data.
 - Strict OTBS: an opening brace never sits on its own line.
 - `set -euo pipefail`; 4-space indent; quote expansions; `local` in functions.
 - No placeholders for the user to fill in. Detect values or ask for them.
+- Every prompt goes through `choose`, `ask_yes_no` or `ask_text` with a key, so it can be
+  answered from a config file. Never call `read` directly in an install step, and keep
+  `arch-install.conf.example` in step with the keys. Destructive questions get no default.
 
 ## Working rules
 
@@ -33,7 +42,7 @@ so a mistake here destroys data.
 
 ```bash
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
-shellcheck -x arch-install.sh lib/remove-old.sh
+shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh
 ```
 
 - Search for current information before relying on memory for Arch or Fedora
@@ -87,5 +96,7 @@ Each run that keeps a home must leave a marker file in it intact.
 - Not yet run on real hardware. Package install, GRUB and boot are unverified.
 - A home already mounted in the live session may not be detected.
 - Only one user from a kept home is created.
-- Booting into a Snapper snapshot to roll back is not set up.
+- Booting into snapshots (grub-btrfs), Secure Boot (shim + MOK) and Plymouth are written from
+  documentation only and have never been booted.
+- No NVIDIA driver; TPM and disk encryption are not handled.
 - No support for encrypted drives, LVM or RAID, or `/home` as a folder on a non-btrfs system partition.

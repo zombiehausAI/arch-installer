@@ -154,7 +154,7 @@ ask_layout() {
         options+=("Keep the current layout: nothing is formatted, the old system is moved aside")
     fi
     options+=("Reformat everything except /home" "Start from scratch: ERASES a disk, home is NOT kept")
-    choose "What should happen" "${options[@]}"
+    choose layout "What should happen" "${options[@]}"
     case $CHOICE in
         Keep*) MODE=keep KEEP_LAYOUT=yes ;;
         Reformat*) MODE=keep KEEP_LAYOUT=no ;;
@@ -176,10 +176,10 @@ ask_system_layout() {
         options+=("Keep the current layout: nothing is formatted, the old system (and any /home in it) is moved aside")
     fi
     options+=("Start from scratch: ERASES a disk")
-    choose "What should happen" "${options[@]}"
+    choose layout "What should happen" "${options[@]}"
     [[ $CHOICE == Keep* ]] || return 0
     for dev in "${!systems[@]}"; do systems[dev]=$(describe "${systems[dev]}"); done
-    choose "Which system to set aside" "${systems[@]}"
+    choose system "Which system to set aside" "${systems[@]}"
     dev=${CHOICE%% *}
     MODE=keep KEEP_LAYOUT=yes HOME_NEW=yes SHARED=yes HOME_TYPE=btrfs HOME_SUB=@home
     HOME_UUID=$(probe UUID "$dev")
@@ -187,15 +187,20 @@ ask_system_layout() {
 }
 
 offer_homes() {
-    local entry users
+    local entry users keep_default=""
+    # An answer for the layout settles "keep it?": "start" means no, anything else yes.
+    if answered layout; then
+        if [[ ${ANSWERS[layout],,} == start* ]]; then keep_default=no; else keep_default=yes; fi
+    fi
     for entry in "${FOUND[@]}"; do
         IFS='|' read -r HOME_UUID HOME_TYPE HOME_SUB SHARED users <<< "$entry"
+        if answered home_uuid && [[ ${ANSWERS[home_uuid]} != "$HOME_UUID" ]]; then continue; fi
         home_devices
         echo
         echo "Found home folders for: $users"
         echo "  on ${HOME_DEVS[*]} ($HOME_TYPE${HOME_SUB:+, subvolume $HOME_SUB})"
         if [[ $SHARED == yes ]]; then echo "  This filesystem also holds the old system."; fi
-        if ask_yes_no "Keep it?"; then
+        if ask_yes_no keep_home "Keep it?" "$keep_default"; then
             ask_layout
             if [[ $MODE == keep ]]; then return; fi
             break

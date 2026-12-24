@@ -54,8 +54,25 @@ clean_filesystem() {
     return 0
 }
 
+# Old-system tar backups the installer saved in /home.
+clean_backups() {
+    local dir answer
+    for dir in /home/.arch-installer-backups/old-system-*; do
+        [[ -d $dir ]] || continue
+        echo
+        echo "$dir: tar backup of the old system ($(du -sh "$dir" | cut -f1))"
+        read -rp "Delete it? [y/N]: " answer || answer=n
+        case $answer in
+            [yY] | [yY][eE][sS]) rm -rf "$dir"; echo "Deleted $dir." ;;
+            *) echo "Kept $dir." ;;
+        esac
+    done
+    return 0
+}
+
 main() {
     local uuid seen=" " dev target
+    clean_backups
     for target in / /home; do
         uuid=$(findmnt -no UUID "$target" 2>/dev/null || true)
         [[ -n $uuid && $seen != *" $uuid "* ]] || continue

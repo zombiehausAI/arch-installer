@@ -20,20 +20,41 @@ bash arch-installer/arch-install.sh
 
 All questions come first. Nothing is changed until you answer yes to the plan.
 
+## Unattended
+
+Every question has a key (see `arch-install.conf.example`). Put the answers in a file
+and nothing is asked:
+
+```bash
+cp arch-installer/arch-install.conf.example my.conf   # edit it, then:
+bash arch-installer/arch-install.sh --config my.conf --unattended
+```
+
+With `--unattended` an unanswered question stops the script before anything is changed,
+unless it has a default (hostname, timezone, secure boot, restore). The disk, the layout,
+the backup choice and `confirm=yes` have no default on purpose: they decide what is
+erased. Without `--unattended`, the file only pre-answers and the rest is asked. The file
+is read, never run, and may hold a plain `password`; use `password_hash` or keep the file
+private.
+
 ## Choices
 
-When a home is found you pick one of three:
+When a home or an existing Linux system is found you pick one of three:
 
 - **Keep the current layout:** nothing is formatted. The old system moves to `@old-*`
-  on its partition and a fresh system is created next to your home.
-- **Reformat everything except /home:** EFI, swap and system are formatted.
-If a Linux system is found but no home can be kept (for example `/home` is inside
-the system partition), you are asked too: keep the layout (the old system, with its
-/home, moves to `@old-*` and a new `@home` is made) or start from scratch.
-
+  on its partition and a fresh system is created next to your home. Moving into
+  `@old-*` needs a btrfs system partition, so this is offered only for btrfs. A
+  system on ext4, XFS or another filesystem cannot be kept in place: it is listed,
+  and you can only reformat it or start from scratch.
+- **Reformat everything except /home:** EFI, swap and system are formatted. The old
+  system is erased and cannot be restored. Needs a separate home to keep.
 - **Start from scratch:** a disk is erased and laid out like the author's machine
   (EFI 488M, swap ~60G, btrfs system ~240G with openSUSE-style subvolumes, btrfs
   `@home` for the rest; disks under 400 GB get a smaller one-filesystem layout).
+
+If a btrfs Linux system is found but no home can be kept (for example `/home` is
+inside the system partition), keeping the layout moves the whole old system, with its
+`/home`, to `@old-*` and makes a new `@home`.
 
 ## Going back, and cleaning up
 
@@ -47,6 +68,21 @@ the install. This only works on btrfs.
 Once you trust the new system, run `sudo arch-remove-old`. It lists the old system,
 the home snapshot and any leftovers, and deletes each one only if you say yes.
 Deleting `@old-*` ends the ability to restore.
+
+## Backup tar of an old system
+
+When the old system's partition is going to be formatted (so it cannot go to `@old-*`,
+for example it is ext4 or XFS), the installer asks whether to save a tar of it first.
+You choose where: your kept `/home` (default, in `.arch-installer-backups`) or any
+writable folder, such as another drive. The warnings are shown before you decide. The
+tar is read back and checked before anything is formatted. Next to it are the EFI
+files, the firmware entries and `restore.sh`.
+
+To restore, boot a live USB and run `bash restore.sh` from that folder. It erases the
+partition you pick, recreates the old filesystem (same type, UUID and label where the
+filesystem allows), unpacks the tar and brings back the EFI files and boot entries.
+`sudo arch-remove-old` offers to delete tars kept in `/home`; a tar saved elsewhere
+you delete yourself.
 
 ## What can be kept
 
@@ -64,20 +100,68 @@ the swap partition is recreated.
 
 ## What you get
 
-Plasma with Plasma Login Manager, PipeWire, NetworkManager, Bluetooth, GRUB, and
-Snapper with automatic snapshots. Booting into a snapshot to roll back is not set up.
-Timezone, locale and keymap (America/Chicago, en_US, us) are set in `lib/common.sh`.
+- **Desktop of your choice, kept minimal:** KDE Plasma, GNOME, COSMIC, Xfce, Cinnamon,
+  MATE, LXQt, Budgie, or none (boots to a text console login). Each gets the desktop, a
+  terminal, a file manager and the network, sound and Bluetooth bits, and nothing else:
+  no office suite, mail client, games or software store. PipeWire, NetworkManager and
+  Bluetooth come with every desktop choice. The lists are in `lib/desktop.sh`.
+- **Your applications:** you are asked which to install: `brave` and `vscodium` (both
+  from the AUR, built with `paru`) and `firefox`. The default is brave and vscodium.
+- **AUR ready:** `paru` is built from the AUR for your user during the install.
+- **Boot splash:** Plymouth (`bgrt` theme), a quiet kernel command line and a hidden GRUB
+  menu (press Esc during boot to show it).
+- **Snapshots:** Snapper with `snap-pac` (a snapshot before and after each pacman run).
+  `grub-btrfs` adds the snapshots to the GRUB menu so you can boot into one.
+- **All firmware:** every `linux-firmware` part (including the server NIC ones),
+  `sof-firmware`, `alsa-firmware`, `alsa-ucm-conf`, `wireless-regdb`, `fwupd`, both AMD and
+  Intel microcode, and the three AUR firmware packages that silence mkinitcpio warnings.
+- **Network:** NetworkManager runs on every install, with its own front end per desktop
+  (Plasma's `plasma-nm`, GNOME and COSMIC built in, `nm-applet` on the rest). With no
+  desktop, `nmtui` (a menu) and `nmcli` connect to Wi-Fi from the console, and a note in
+  `/etc/motd` says how. The Wi-Fi regulatory country is copied from the live session. The
+  Wi-Fi and network connections saved in the live session are copied to
+  the new system (you are asked), after any found on your old system.
+- **Graphics:** Mesa with the AMD and Intel drivers. NVIDIA is not set up; install its
+  driver yourself.
+- **Timezone** is asked: your old system's, else the live session's, else
+  America/Chicago. Locale and keymap (en_US, us) are set in `lib/common.sh`.
+
+## Secure Boot
+
+Arch has no boot loader that firmware trusts, so the installer boots it through **shim**,
+the same way openSUSE and Fedora do, with GRUB and the kernel signed by a key made during
+the install. Secure Boot can stay on, and no firmware reset is needed.
+
+- **shim:** if any EFI partition already has one (for example openSUSE's), it is reused.
+  Otherwise Fedora's signed shim is downloaded. It is copied before anything is formatted.
+- **First boot:** shim starts a blue key screen once. Choose *Enroll MOK*, *Continue*,
+  *Yes*, type **your account password** (US keyboard), then *Reboot*. Arch starts after that.
+- **Updates:** a pacman hook (`arch-sign-boot`) rebuilds and re-signs GRUB and the kernel
+  whenever either is upgraded. The key is in `/etc/secure-boot`; back it up.
+- **Revoked shims:** Microsoft's 2011 signing CA expired in June 2026 and some older shims
+  were then revoked. A shim that already boots on this computer works; one copied from
+  elsewhere may not. If shim will not start, enable "Microsoft 3rd party UEFI CA" in the
+  firmware setup (some Secured-core PCs ship with it off).
+- **Not signed:** the initramfs and `grub.cfg` are not checked by shim, the same as on
+  other distributions.
+- If Secure Boot is off you are asked whether to set it up for later. A TPM is not
+  needed: it only matters for disk encryption, which is not supported.
 
 ## Files
 
 | File | Purpose |
 |---|---|
 | `arch-install.sh` | Entry point and order of steps |
+| `arch-install.conf.example` | Every answer key, for `--config` |
 | `lib/common.sh` | Settings, cleanup and questions |
 | `lib/detect.sh` | Finds home data |
 | `lib/disk.sh` | Partitions, formats and mounts |
 | `lib/restore.sh` | Saves what a restore needs; restores a set-aside system |
+| `lib/backup.sh` | Optional tar of the old system before it is formatted |
+| `lib/restore-tar.sh` | Saved beside the tar as `restore.sh` |
 | `lib/remove-old.sh` | Becomes `arch-remove-old` on the new system |
+| `lib/desktop.sh` | Desktop choice, display manager, AUR helper |
+| `lib/boot.sh` | GRUB, Plymouth and Secure Boot |
 | `lib/system.sh` | Packages and configuration |
 
 ## Release

@@ -14,14 +14,14 @@ plan_new() {
         mounted "$disk" || disks+=("$(describe "$disk")")
     done < <(list_disks)
     lsblk -o NAME,SIZE,MODEL,FSTYPE,LABEL
-    choose "Disk to install on (will be ERASED)" "${disks[@]}"
+    choose disk "Disk to install on (will be ERASED)" "${disks[@]}"
     DISK=${CHOICE%% *}
     (($(blockdev --getsize64 "$DISK") > 40 * 1000 ** 3)) || die "The disk must be larger than 40 GB."
     for disk in "${disks[@]}"; do
         [[ ${disk%% *} == "$DISK" ]] || others+=("$disk")
     done
     if ((${#others[@]})); then
-        choose "Second disk to add to /home (will be ERASED)" none "${others[@]}"
+        choose extra_disk "Second disk to add to /home (will be ERASED)" none "${others[@]}"
         if [[ $CHOICE != none ]]; then EXTRA_DISK=${CHOICE%% *}; fi
     fi
 }
@@ -41,10 +41,10 @@ plan_keep() {
     done < <(list_parts)
 
     ((${#esps[@]})) || die "No EFI partition found."
-    choose "EFI partition" "${esps[@]}"
+    choose efi "EFI partition" "${esps[@]}"
     ESP=${CHOICE%% *}
     if ((${#swaps[@]})); then
-        choose "Swap partition" "${swaps[@]}"
+        choose swap "Swap partition" "${swaps[@]}"
         SWAP=${CHOICE%% *}
     fi
     if [[ $SHARED == yes ]]; then
@@ -52,11 +52,11 @@ plan_keep() {
     elif [[ $KEEP_LAYOUT == yes ]]; then
         mapfile -t systems < <(system_candidates)
         for dev in "${!systems[@]}"; do systems[dev]=$(describe "${systems[dev]}"); done
-        choose "Partition holding the old system (kept, not formatted)" "${systems[@]}"
+        choose system "Partition holding the old system (kept, not formatted)" "${systems[@]}"
         SYSTEM=${CHOICE%% *}
     else
         ((${#systems[@]})) || die "No partition over 20 GB is free for the system."
-        choose "Partition for the system (will be FORMATTED)" "${systems[@]}"
+        choose system "Partition for the system (will be FORMATTED)" "${systems[@]}"
         SYSTEM=${CHOICE%% *}
     fi
     if [[ $KEEP_LAYOUT == yes && $HOME_NEW == no ]]; then confirm_old_system; fi
@@ -69,7 +69,7 @@ confirm_old_system() {
     echo
     echo "Found $name on $SYSTEM."
     echo "It will stay on disk in an @old- folder, but it will no longer boot."
-    ask_yes_no "Install Arch next to your home and set that system aside?" \
+    ask_yes_no confirm "Install Arch next to your home and set that system aside?" \
         || die "Cancelled. Nothing was changed."
 }
 
@@ -78,7 +78,7 @@ pick_user() {
     if [[ $HOME_TYPE == btrfs ]]; then opts=ro,subvolid=5; fi
     mount -o "$opts" "UUID=$HOME_UUID" "$HOMETOP"
     mapfile -t found < <(user_dirs "$HOMETOP/$HOME_SUB")
-    choose "Which home folder is yours" "${found[@]}"
+    choose username "Which home folder is yours" "${found[@]}"
     USER_NAME=$CHOICE
     USER_ID=$(stat -c %u "$HOMETOP/$HOME_SUB/$USER_NAME")
     GROUP_ID=$(stat -c %g "$HOMETOP/$HOME_SUB/$USER_NAME")
@@ -108,11 +108,15 @@ confirm_plan() {
             echo "FORMATTED: $SYSTEM (system, $(lsblk -dno SIZE "$SYSTEM"))"
         fi
     fi
+    if [[ $BACKUP_ON == yes ]]; then
+        echo "BACKUP: a tar of the old system on $SYSTEM is saved in ${BACKUP_PATH:-your kept /home}."
+    fi
     if [[ $MODE == keep ]] && keeps_system; then
         echo "The old system can be brought back later by running this installer again."
     fi
-    echo "User: $USER_NAME    Hostname: $HOST_NAME"
-    ask_yes_no "Install now?" || die "Cancelled. Nothing was changed."
+    echo "User: $USER_NAME    Hostname: $HOST_NAME    Timezone: $TIMEZONE"
+    echo "Desktop: $DESKTOP    Secure Boot: $SB_PLAN (shim = key enrolled at first boot, skip = off)"
+    ask_yes_no confirm "Install now?" || die "Cancelled. Nothing was changed."
 }
 
 # Large disks get the openSUSE-style layout; small ones keep home beside the system.
@@ -219,6 +223,7 @@ home_options() {
 
 build_system() {
     local sub esp_id swap_uuid
+    backup_old_system
     if [[ $MODE == keep ]] && keeps_system; then set_aside_system; fi
     # Same IDs as before, so the old system's fstab still finds them after a restore.
     esp_id=$(probe UUID "$ESP")

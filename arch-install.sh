@@ -10,7 +10,27 @@ source "$HERE/lib/common.sh"
 source "$HERE/lib/detect.sh"
 source "$HERE/lib/disk.sh"
 source "$HERE/lib/restore.sh"
+source "$HERE/lib/backup.sh"
+source "$HERE/lib/desktop.sh"
+source "$HERE/lib/boot.sh"
 source "$HERE/lib/system.sh"
+
+usage() {
+    echo "Usage: bash arch-install.sh [--config FILE] [--unattended]"
+    echo "  --config FILE   answers for the questions (see arch-install.conf.example)"
+    echo "  --unattended    never ask: every question needs an answer or a default"
+}
+
+parse_args() {
+    while (($#)); do
+        case $1 in
+            --config) (($# >= 2)) || die "--config needs a file."; load_answers "$2"; shift 2 ;;
+            --unattended) UNATTENDED=yes; shift ;;
+            -h | --help) usage; exit 0 ;;
+            *) usage; die "Unknown option: $1" ;;
+        esac
+    done
+}
 
 main() {
     [[ $EUID -eq 0 ]] || exec sudo bash "$0" "$@"
@@ -19,8 +39,11 @@ main() {
         INHIBITED=1 exec systemd-inhibit --what=sleep:idle bash "$0" "$@"
     fi
     exec > >(tee -a "$LOG") 2>&1
+    parse_args "$@"
     echo "arch-installer $(tr -d '[:space:]' < "$HERE/VERSION")"
     preflight
+    ask_secure_boot
+    collect_shim
     find_homes
     if offer_restore; then return 0; fi
     offer_homes
@@ -34,6 +57,11 @@ main() {
     ask_password
     load_previous
     ask_hostname
+    ask_timezone
+    ask_network
+    ask_desktop
+    ask_apps
+    ask_backup
     confirm_plan
     if [[ $MODE == new ]]; then partition_new; fi
     build_system

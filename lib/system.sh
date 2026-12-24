@@ -1,19 +1,70 @@
 # Installs packages, configures the new system and reboots into it.
 # shellcheck shell=bash
 
+# All firmware Arch packages, and both CPU microcode packages (the initramfs uses the right one).
+FIRMWARE_PKGS=(linux-firmware linux-firmware-liquidio linux-firmware-marvell linux-firmware-mellanox
+    linux-firmware-nfp linux-firmware-qcom linux-firmware-qlogic sof-firmware alsa-firmware
+    alsa-ucm-conf wireless-regdb iw fwupd amd-ucode intel-ucode)
+
 # Hostname and network profiles from the system being replaced, if readable.
 load_previous() {
     [[ $MODE == keep ]] || return 0
     if mount -o ro "$SYSTEM" "$TOP" 2>/dev/null; then
         HOST_NAME=$(head -n 1 "$TOP/etc/hostname" 2>/dev/null || true)
+        OLD_TZ=$(readlink "$TOP/etc/localtime" 2>/dev/null | sed 's#.*/zoneinfo/##' || true)
         cp -a "$TOP/etc/NetworkManager/system-connections" "$WORK/connections" 2>/dev/null || true
         umount "$TOP"
     fi
 }
 
+# Offers to bring this live session's saved Wi-Fi and network settings to the new system.
+ask_network() {
+    local file name
+    COPY_NET=no
+    compgen -G "$LIVE_NET/*.nmconnection" >/dev/null || return 0
+    echo
+    echo "Network connections saved in this live session:"
+    for file in "$LIVE_NET"/*.nmconnection; do
+        name=$(sed -n 's/^id=//p' "$file" | head -n 1)
+        echo "  ${name:-${file##*/}}"
+    done
+    if ask_yes_no copy_network "Copy them to the new system? (Wi-Fi passwords are saved there too)" yes; then
+        COPY_NET=yes
+    fi
+}
+
+# Wi-Fi at the console and elsewhere: this live session's regulatory country (so every channel
+# and power level is allowed), and a note on how to connect when there is no desktop.
+setup_wifi() {
+    local country
+    country=$(iw reg get 2>/dev/null | sed -n 's/^country \([A-Z][A-Z]\):.*/\1/p' | head -n 1 || true)
+    if [[ -n $country ]]; then
+        echo "options cfg80211 ieee80211_regdom=$country" > "$TARGET/etc/modprobe.d/cfg80211.conf"
+    fi
+    if [[ -z $DISPLAY_MANAGER ]]; then
+        printf '%s\n' 'Network: run nmtui for a menu, or' \
+            '  nmcli device wifi connect "SSID" password "PASSWORD"' \
+            '  nmcli device status' > "$TARGET/etc/motd"
+    fi
+}
+
+copy_live_network() {
+    local file target dir=$TARGET/etc/NetworkManager/system-connections
+    [[ $COPY_NET == yes ]] || return 0
+    install -d -m 700 "$dir"
+    for file in "$LIVE_NET"/*.nmconnection; do
+        target=$dir/${file##*/}
+        install -m 600 "$file" "$target"
+        # Made for the live user only; the new system needs them for everyone.
+        sed -i '/^permissions=/d' "$target"
+        if grep -qE '^(psk|password)-flags=[12]$' "$target"; then
+            echo "Note: ${file##*/} keeps its password in the live user's keyring, so it was not copied."
+        fi
+    done
+}
+
 install_packages() {
-    local ucode=amd-ucode
-    grep -q GenuineIntel /proc/cpuinfo && ucode=intel-ucode
+    local pkgs
     mkdir -p /etc/pacman.d
     curl -fsSL "https://archlinux.org/mirrorlist/?country=US&protocol=https&use_mirror_status=on" \
         | sed 's/^#Server/Server/' > /etc/pacman.d/mirrorlist
@@ -23,16 +74,16 @@ install_packages() {
         '[extra]' 'Include = /etc/pacman.d/mirrorlist' > "$WORK/pacman.conf"
     pacman-key --init
     pacman-key --populate archlinux
+    select_desktop_packages
+    pkgs=(base base-devel linux "${FIRMWARE_PKGS[@]}" btrfs-progs e2fsprogs xfsprogs f2fs-tools jfsutils
+        dosfstools grub efibootmgr networkmanager bluez sudo nano git man-db plymouth sbsigntools mokutil
+        snapper snap-pac grub-btrfs inotify-tools mesa vulkan-radeon vulkan-intel intel-media-driver
+        "${DESKTOP_PKGS[@]}")
     mkdir -p "$TARGET/etc"
     echo "KEYMAP=$KEYMAP" > "$TARGET/etc/vconsole.conf"
     local attempt
     for attempt in 1 2 3; do
-        pacstrap -C "$WORK/pacman.conf" -K "$TARGET" \
-            base base-devel linux linux-firmware "$ucode" btrfs-progs e2fsprogs xfsprogs f2fs-tools jfsutils dosfstools grub efibootmgr \
-            networkmanager bluez sudo nano git man-db \
-            plasma-meta plasma-login-manager konsole dolphin kate ark firefox noto-fonts \
-            pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber \
-            mesa vulkan-radeon vulkan-intel vulkan-nouveau && return
+        pacstrap -C "$WORK/pacman.conf" -K "$TARGET" "${pkgs[@]}" && return
         echo "Package install failed (attempt $attempt of 3)."
         sleep 15
     done
@@ -65,7 +116,6 @@ create_user() {
 }
 
 setup_snapper() {
-    arch-chroot "$TARGET" pacman -S --noconfirm snapper snap-pac
     cp "$TARGET/usr/share/snapper/config-templates/default" "$TARGET/etc/snapper/configs/root"
     sed -i 's/^SNAPPER_CONFIGS=.*/SNAPPER_CONFIGS="root"/' "$TARGET/etc/conf.d/snapper"
     chmod 750 "$TARGET/.snapshots" "$TARGET/root"
@@ -78,7 +128,6 @@ install_cleanup_tool() {
 }
 
 configure_system() {
-    local entry
     write_fstab
     install_cleanup_tool
     ln -sf "/usr/share/zoneinfo/$TIMEZONE" "$TARGET/etc/localtime"
@@ -91,18 +140,17 @@ configure_system() {
     arch-chroot "$TARGET" locale-gen
     create_user
     setup_snapper
-    arch-chroot "$TARGET" systemctl enable NetworkManager bluetooth plasmalogin fstrim.timer systemd-timesyncd
+    arch-chroot "$TARGET" systemctl enable NetworkManager bluetooth fstrim.timer systemd-timesyncd
+    enable_desktop
     if [[ -d $WORK/connections ]]; then
         cp -a "$WORK/connections/." "$TARGET/etc/NetworkManager/system-connections/"
     fi
+    copy_live_network
+    setup_wifi
+    setup_plymouth
     arch-chroot "$TARGET" mkinitcpio -P
-
-    # The old ESP was formatted, so drop openSUSE's dead firmware entries.
-    for entry in $(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\? *opensuse.*/\1/Ip'); do
-        efibootmgr -b "$entry" -B >/dev/null
-    done
-    arch-chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Arch
-    arch-chroot "$TARGET" grub-mkconfig -o /boot/grub/grub.cfg
+    setup_boot
+    setup_aur
 }
 
 # Keeps the log and boots straight into Arch.
@@ -110,10 +158,22 @@ finish() {
     local entry
     entry=$(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\? Arch\([[:space:]].*\)\?$/\1/p' | head -n 1)
     if [[ -n $entry ]]; then efibootmgr --bootnext "$entry" >/dev/null; fi
+    if [[ -n $BACKUP_DIR ]]; then echo "Old system backup: $BACKUP_DIR (run restore.sh there from a live USB)."; fi
+    case $SB_PLAN in
+        shim)
+            echo "Secure Boot: on the first boot a blue screen appears. Choose Enroll MOK, Continue, Yes,"
+            echo "type your account password, then Reboot. Then turn Secure Boot on if it is off." ;;
+        failed) echo "Secure Boot: setup failed. Keep Secure Boot off in the firmware." ;;
+        *) echo "Secure Boot: not set up. Keep it off in the firmware." ;;
+    esac
     echo "Arch is installed. The log is at /var/log/arch-install.log."
     cp "$LOG" "$TARGET/var/log/arch-install.log" 2>/dev/null || true
     sync
     cleanup
+    if answered reboot && [[ ${ANSWERS[reboot]} == no ]]; then
+        echo "Done. Reboot when you are ready."
+        return 0
+    fi
     countdown "Rebooting" 30
     systemctl reboot
 }
