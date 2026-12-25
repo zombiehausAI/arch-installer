@@ -7,6 +7,7 @@
 set -euo pipefail
 
 [[ $EUID -eq 0 ]] || exec sudo bash "$0" "$@"
+command -v snapper >/dev/null || { echo "snapper is not installed; there are no snapshots to roll back to."; exit 1; }
 number=${1:-}
 if [[ -z $number ]]; then
     snapper -c root list

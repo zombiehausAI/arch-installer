@@ -26,6 +26,9 @@ A failed install is safe to run again.
 
 ## Unattended
 
+The defaults (apps, packages, setup) are the owner's choices; the config file below is how you
+install your own. See [customizing](customizing.md).
+
 Every question has a key (see [`arch-install.conf.example`](../arch-install.conf.example)).
 Put the answers in a file and nothing is asked:
 
@@ -35,7 +38,7 @@ bash arch-installer/arch-install.sh --config my.conf --unattended
 ```
 
 - With `--unattended`, an unanswered question stops the script before anything is changed,
-  unless the question has a default (hostname, timezone, apps, copy_network, secure_boot,
+  unless the question has a default (hostname, timezone, apps, home_snapshots, copy_network, secure_boot,
   restore, rollback_home).
 - The disk, the layout, the backup choice and `confirm=yes` have **no default on purpose**:
   they decide what is erased.
@@ -59,6 +62,7 @@ bash arch-installer/arch-install.sh --config my.conf --unattended
 | `apps` | Comma list, or `none` (see [system](system.md)) |
 | `extra_packages`, `extra_aur`, `extra_services` | More packages, AUR packages and units |
 | `post_install` | A script run as root inside the new system at the very end |
+| `home_snapshots` | Snapshot `/home` too (one daily, one weekly); only asked when `/home` is btrfs (default no) |
 | `copy_network` | Copy the live session's saved Wi-Fi/network settings (default yes) |
 | `backup`, `backup_folder` | Save a tar of an old system first (see [backup](backup-and-restore.md)) |
 | `secure_boot` | Set up Secure Boot while it is off in the firmware (default no) |

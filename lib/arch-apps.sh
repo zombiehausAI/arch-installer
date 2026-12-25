@@ -55,6 +55,15 @@ for app in ${defaults//,/ }; do
         if ! pacman -Qq "$pkg" >/dev/null 2>&1; then missing+=("$app"); break; fi
     done
 done
+# Flatpak comes with every desktop; with Flathub for this user only (never system-wide).
+need_flatpak=no
+if [[ -z $only && $(systemctl get-default) == graphical.target ]]; then
+    if ! pacman -Qq flatpak >/dev/null 2>&1 \
+        || ! runuser -u "$USER_NAME" -- flatpak remote-list --user 2>/dev/null | grep '^flathub' >/dev/null; then
+        need_flatpak=yes
+        missing+=(flatpak)
+    fi
+fi
 if ((${#missing[@]} == 0)); then echo "Every default application is installed."; exit 0; fi
 echo "Default applications that are not installed: ${missing[*]}"
 [[ $list_only == no ]] || exit 0
@@ -64,6 +73,11 @@ if [[ $assume_yes == no ]]; then
 fi
 # shellcheck disable=SC2034  # read by has_app in the sourced functions
 APPS=$(IFS=,; echo "${missing[*]}")
+if [[ $need_flatpak == yes ]]; then
+    pacman -S --needed --noconfirm flatpak
+    setup_flathub
+    mapfile -t missing < <(printf '%s\n' "${missing[@]}" | grep -vx flatpak || true)
+fi
 install_repo_apps
 if [[ -n $(for app in "${missing[@]}"; do echo "${APP_AUR[$app]:-}"; done | tr -d '[:space:]') ]]; then
     command -v paru >/dev/null || { echo "paru is not installed, so the AUR applications were skipped."; exit 1; }

@@ -65,6 +65,7 @@ main() {
     ask_network
     ask_desktop
     ask_apps
+    ask_home_snapshots
     ask_backup
     confirm_plan
     backup_old_system

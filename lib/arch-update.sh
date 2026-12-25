@@ -20,8 +20,8 @@ fi
 echo "Refreshing mirrors..."
 sudo systemctl start reflector.service || echo "(mirror refresh failed; continuing with the current list)"
 echo "Updates waiting: $(checkupdates 2>/dev/null | wc -l)"
-paru -Syu
-sudo paccache -rk2
+if command -v paru >/dev/null; then paru -Syu; else sudo pacman -Syu; fi
+sudo paccache -rk2 || echo "(paccache is not installed: pacman-contrib)"
 if [[ -n $(systemctl --failed --no-legend) ]]; then
     echo "Failed units after the update:"
     systemctl --failed --no-legend

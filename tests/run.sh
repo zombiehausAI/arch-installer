@@ -15,8 +15,8 @@ die() { echo "error: $*" >&2; exit 1; }
 
 check_host() {
     local tool
-    for tool in qemu-system-x86_64 qemu-img mkisofs 7z python3; do
-        command -v "$tool" >/dev/null || die "missing $tool"
+    for tool in qemu-system-x86_64 qemu-img mkisofs 7z python3 virt-fw-vars; do
+        command -v "$tool" >/dev/null || die "missing $tool (Arch: pacman -S qemu-desktop edk2-ovmf swtpm cdrtools 7zip virt-firmware python)"
     done
     [[ -w /dev/kvm ]] || die "/dev/kvm is not usable"
     [[ -f $ISO ]] || die "missing $ISO"

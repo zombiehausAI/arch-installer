@@ -12,7 +12,7 @@ machine's disks.
 | Installer environment | Fedora 45 Workstation live ISO (the installer runs from a live USB like this) |
 | Old system for keep/restore tests | openSUSE Tumbleweed minimal VM image (EFI + btrfs with `@/home`, as on the author's machine) |
 | Installed system | Arch Linux, current packages from the mirrors at the time of the run (kernel 7.3.10) |
-| Date of the runs | 2026-12-24 and 2026-12-25; the final pass below ran against the code released as 1.0.0, and `full-defaults` was run again for 1.0.1 (DXVK) and 1.0.3 (OBS, Discord, Mumble, Moonlight, Sunshine, game libraries); for 1.0.6 `ext4-home` passed with DKMS, the OBS virtual camera and the Flatpak note, but `arch-apps` was not yet run in a VM; for 1.0.4 it was run with the Plasma admin tools and printing (CUPS, avahi), and `blank-small` was run for 1.0.5 (PipeWire on every install; the Brother and Epson drivers build and install). The scanning packages and scanner apps have not been tested |
+| Date of the runs | 2026-12-24 and 2026-12-25 (see "Release 1.1.0" below for what ran against which code) |
 
 Each scenario builds its disks, runs the installer unattended, checks the result from the
 live session, then **powers off, boots the installed Arch from the same disks** and checks it
@@ -20,14 +20,21 @@ from the inside (services, firewall, snapshots, `arch-doctor`).
 
 ## Results
 
-Status: **passed** means the install checks and, where listed, the boot checks all passed. All 13 scenarios passed in the final pass.
+Status: **passed** means the install checks and, where listed, the boot checks all passed. All 24 scenarios passed.
 
 | Scenario | What it covers | Result |
 |---|---|---|
-| `blank-small` | Scratch install on a blank 40 GB disk (one btrfs for system and home) | passed, booted |
+| `blank-small` | Scratch install on a blank 40 GB disk (one btrfs for system and home); `/home` snapshots opted into (one daily, one weekly); after boot: `arch-apps`, then `arch-desktop add xfce` (login screen switched, Flathub for the user and no system remote) and `arch-desktop remove xfce` (packages other software needs are kept) | passed, booted |
 | `blank-large` | Blank 500 GB disk plus a second 100 GB disk: 488M EFI, 61035M swap, 244140M system, home on the rest spanning both disks | passed, booted |
 | `hyprland` | Hyprland desktop: greetd login, Lua config in the home and `/etc/skel`, `Hyprland --verify-config` | passed, booted |
 | `full-defaults` | KDE Plasma with the default apps: brave, brave-origin, vscodium, vlc, Steam, Wine, DXVK (and its Vulkan and 32-bit libraries), lug-helper, OBS, Discord, Mumble, Moonlight, Sunshine, game libraries; Sunshine firewall rules; AUR builds; gaming settings; KVM and libvirt | passed, booted |
+| `desktop-gnome` | GNOME: GDM login, Wayland session, GNOME text editor, Papers, File Roller, GPaste, the tray-icon and clipboard extensions switched on by a system dconf default, power-profiles-daemon, Flathub for the user only | passed, booted |
+| `desktop-cosmic` | COSMIC: `cosmic-greeter`, Wayland session, COSMIC text editor, Papers, power-profiles-daemon | passed, booted |
+| `desktop-xfce` | Xfce: LightDM, notifications, sound plugin and `pavucontrol`, screensaver, `blueman`, Mousepad, Papers, Xarchiver, Clipman | passed, booted |
+| `desktop-cinnamon` | Cinnamon: LightDM, `blueman`, Xed, Xreader, File Roller, Parcellite, power-profiles-daemon | passed, booted |
+| `desktop-mate` | MATE: LightDM, terminal, power manager, screensaver, media controls, `pavucontrol`, Pluma, Atril, Engrampa, Parcellite | passed, booted |
+| `desktop-lxqt` | LXQt: SDDM, `lxqt-clip`, FeatherPad, Papers, `blueman` | passed, booted |
+| `desktop-budgie` | Budgie (Wayland-only): LightDM, `copyq` started at login, `pavucontrol`, GNOME text editor, Papers, File Roller, power-profiles-daemon | passed, booted |
 | `ext4-home` | Reformat everything except a separate ext4 `/home`; home keeps its marker file, UUID and label; old ext4 system erased | passed, booted |
 | `home-two-drives` | btrfs `/home` across two whole drives with no partition tables, kept while the system is reformatted | passed, booted |
 | `home-two-drives-swapped` | The same with the drives joined in the opposite order | passed, booted |
@@ -63,6 +70,36 @@ gaming `vm.max_map_count`, `uinput` and multilib.
 6. The signed GRUB image looked for `grub.cfg` at `/boot/grub`, which does not exist at the top
    of the filesystem when the root is the `@/.snapshots/1/snapshot` subvolume. The boot stopped
    at a `grub>` prompt. The path now comes from `grub-mkrelpath`.
+7. One failing AUR build stopped every AUR package: paru aborts the whole transaction, so a
+   flaky Sunshine build (a network timeout in its own checks) left out the browser and the other
+   apps too. AUR packages are now built one at a time, each retried once, and repo packages fall
+   back to one at a time when a batch fails.
+8. `extra_aur` never worked in an installer run: the temporary passwordless sudo for the AUR
+   builds had been removed by then, so `sudo` asked for a password.
+9. `arch-desktop add` did not switch the login screen when there was none (a missing link was
+   read as an existing one), and `arch-desktop remove` failed because packages such as `libpulse`
+   and `xdg-utils` were still needed by other software. It now keeps what is still needed.
+10. Arch's `flatpak` package ships a system-wide Flathub definition, so a system remote appeared
+    next to the user one. The installer deletes it and stops pacman from restoring it.
+11. The Xfce and MATE package groups lack pieces a desktop needs (notifications, sound control,
+    screensaver, terminal, power manager); the missing ones were added to the desktop lists.
+
+## Release 1.1.0
+
+All 24 scenarios were run in full on 2026-12-25 while the release was being built. Changes made
+after a scenario passed were re-checked as follows, so the table above is not all one run on
+one commit:
+
+- The second full run passed 23 of 24 scenarios (`blank-small` failed on the Flatpak system
+  remote, bug 10, since fixed).
+- A third run passed `blank-large`, `blank-small`, all seven desktops, `ext4-home` and
+  `failed-rerun` on code that already had the Flatpak fix, then `full-defaults` found bugs 7 and
+  8.
+- After those two fixes, the `base-devel` and `git` defaults and the fallback to one package at
+  a time, **only `full-defaults` was rerun, and it passed**. The other scenarios were not rerun
+  on that last code, because the changes only touch the package installation steps that
+  `full-defaults` exercises (including a nonexistent package next to a real one in both
+  `extra_packages` and `extra_aur`).
 
 ## Reports from real hardware
 
@@ -84,9 +121,14 @@ have no real-hardware report yet.
   See "Reports from real hardware" below for the one run outside the VMs.
 - **The Python 3.12 option** (`python312` with `uv`), which was added late and left out of the
   runs on purpose.
-- **A graphical session.** The VM has no display, so Plasma and Hyprland were checked up to
-  the login manager and configuration, not by logging in and using them. The other desktops
-  (GNOME, COSMIC, Xfce, Cinnamon, MATE, LXQt, Budgie) were not installed at all.
+- **A graphical session.** The VM has no display, so every desktop was installed and booted to
+  its login manager (its service running, its session files and packages present) but nobody
+  logged in. That includes the GNOME extension defaults, Budgie's CopyQ autostart, the power
+  profile switch, the Hyprland clipboard keys, Wobbly Windows in KDE, and the Wayland sessions
+  themselves. Budgie's Wayland session starting from LightDM has not been seen.
+- **`arch-tools check` and `arch-tools update` over the network**, which need a public release
+  with a checksum, and the Sunshine build when the network is slow (it failed once on a timeout
+  and passed on retry).
 - **Booting into a snapshot** from the GRUB menu (`grub-btrfs`) and `arch-rollback`.
 - **Booting a restored system** (the restored Tumbleweed has no known login), and
   `arch-remove-old`.

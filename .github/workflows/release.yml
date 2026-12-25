@@ -19,7 +19,7 @@ jobs:
       - name: ShellCheck
         run: |
           shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
-              lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-tools.sh lib/install-tools.sh lib/apps.sh lib/tuning.sh \
+              lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/install-tools.sh lib/apps.sh lib/tuning.sh \
               lib/hyprland.sh tests/run.sh tests/clean.sh
 
   # Runs when VERSION changes on main (or a v* tag is pushed) and the release is missing.

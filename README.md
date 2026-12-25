@@ -18,6 +18,13 @@ restore them.
 > - **Third-Party Software**: The installer downloads and installs packages from the Arch repositories and the AUR, plus Fedora's signed shim. It does not distribute those programs. You are responsible for the licenses of what you install, and all trademarks belong to their owners.
 > - **AI-Assisted Development**: This installer and its documentation were created with AI assistance. In the spirit of complete transparency: if you prefer not to use AI-assisted code, please feel free to pass on this project.
 
+> [!IMPORTANT]
+> **The defaults are curated for the owner.** The app list, the packages every install gets and
+> the way things are set up are what the owner wants on their own machines. You are not expected
+> to agree. Pick another desktop, set `apps=none`, add your own packages, or change anything else
+> in a config file and run the installer with `--unattended`: it then builds the system exactly
+> as the file says. See [docs/customizing.md](docs/customizing.md).
+
 ## Quick start
 
 1. Boot a Fedora live USB in UEFI mode. Secure Boot can stay on.
@@ -39,6 +46,18 @@ For a fully automated install, put the answers in a file
 (see `arch-install.conf.example`) and run
 `bash arch-installer/arch-install.sh --config my.conf --unattended`.
 
+### Only the helper commands, on an Arch system you already have
+
+The commands do not need the installer. On a working Arch system, download and unpack the same
+tar, then:
+
+```bash
+sudo bash arch-installer/lib/install-tools.sh
+```
+
+That installs `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps`, `arch-desktop` and
+`arch-tools` and nothing else. After that, `arch-tools update` keeps them current.
+
 ## What it does
 
 - **Keeps your data:** finds an existing `/home` (btrfs, ext2/3/4, XFS, F2FS or JFS) and
@@ -54,6 +73,7 @@ For a fully automated install, put the answers in a file
 - **Adds helper commands** you can run from the terminal on the new system:
   - `arch-doctor`: checks the install (boot, Secure Boot, snapshots, services, network, gaming) and prints ok or FAIL for each check.
   - `arch-apps`: installs any default apps you are missing.
+  - `arch-desktop`: `arch-desktop add xfce` installs another desktop; `arch-desktop remove xfce` removes it and the packages only it needed.
   - `arch-tools`: `arch-tools update` brings these commands (and the default app list) up to the latest release.
   - `arch-update`: shows the latest Arch news, then updates the system and AUR packages in one go, with snapshots around it.
   - `arch-rollback`: rolls the system back to a snapper snapshot.
@@ -65,6 +85,7 @@ For a fully automated install, put the answers in a file
 | Page | Covers |
 |---|---|
 | [docs/installing.md](docs/installing.md) | Interactive and unattended installs, every answer key |
+| [docs/customizing.md](docs/customizing.md) | Making it yours: the config file, unattended installs, what you can change and what is not optional |
 | [docs/layouts.md](docs/layouts.md) | The three choices, what can be kept, the new layout |
 | [docs/backup-and-restore.md](docs/backup-and-restore.md) | Restoring a set-aside system, tar backups, `arch-remove-old` |
 | [docs/system.md](docs/system.md) | Desktops, apps, gaming setup, defaults and helper commands |

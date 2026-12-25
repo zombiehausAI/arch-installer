@@ -37,11 +37,11 @@ Hyprland (a tiling Wayland compositor) comes ready to use, set up in `lib/hyprla
 ## Applications
 
 You are asked which to install (answers key `apps`; `none` installs none). The default is
-`brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,python312` (with no desktop: just `python312`).
+`brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,vulkan-tools,btrbk,base-devel,git,python312` (with no desktop: `base-devel`, `git`, `btrbk` and `python312`).
 
 | Group | Choices |
 |---|---|
-| Browser, editor, media | `brave` (installs `brave-bin` and `brave-origin-bin`; the only browser), `vscodium`, `vlc`, `obs` (`obs-studio`, native) |
+| Browser, editor, media | `brave` (installs `brave-bin` and `brave-origin-bin`; the only browser, and Brave Origin is the default browser of a new install), `vscodium`, `vlc`, `obs` (`obs-studio`, native) |
 | Chat and streaming | `discord` and `mumble` (native), `moonlight` (`moonlight-qt`, client), `sunshine` (game streaming host, AUR; its ports, including the 47990 web UI, are opened in `ufw` at first boot and its user service is enabled for every login) |
 | Games | `steam`, `wine` (with winetricks, mono and gecko), `game-libs` (OpenAL, SDL2/SDL3 and VA-API, with the 32-bit SDL3 and VA-API libraries Wine and Steam games load), `dxvk` (Direct3D 9/10/11 on Vulkan, with `vkd3d` for Direct3D 12 and the 32-bit Vulkan, GnuTLS, PulseAudio and PipeWire libraries it needs; `dxvk-bin` from the AUR), `lug-helper` (Star Citizen Linux Users Group helper), `lutris`, `gamescope`, `gamemode`, `mangohud`, `protontricks`, `protonup-qt`, `lact`, `vulkan-tools` |
 | System | `btrbk`, `linux-lts`, `linux-zen` (both get GRUB entries and re-signing), `zram-generator`, `nftables` |
@@ -49,7 +49,7 @@ You are asked which to install (answers key `apps`; `none` installs none). The d
 | Python | `python312`: Python 3.12 (`python3.12`) next to the system Python 3.14, for AI and ML projects that need it; `uv` comes with it |
 
 `brave`, `vscodium`, `sunshine`, `lug-helper`, `protonup-qt` and `python312` come from the AUR and are built with
-`paru`; the rest come from the repos. Steam and gamemode turn on the `multilib` repo and
+`paru`, one package at a time and each retried once, so one broken or flaky build (a network timeout inside a package's own checks, for example) only skips that package and prints the `paru -S` line to run later; the rest come from the repos, where a failed batch falls back to one package at a time for the same reason. Steam and gamemode turn on the `multilib` repo and
 install the 32-bit Mesa and Vulkan drivers first. `lug-helper` brings `zenity` and `polkit`.
 
 The answers file can add more with `extra_packages`, `extra_aur`, `extra_services` and a
@@ -64,16 +64,37 @@ changes anything else: not the system, the boot setup or your files. `arch-tools
 release it downloads as much as you trusted the installer, and verifies it against the
 published SHA-256.
 
-There is no Flatpak and no software store. If Flatpak is ever added it will be user-scope
-only.
+Every install with a desktop has `flatpak`, with **only** the Flathub remote and only for your
+user (`flatpak remote-add --user`). There is no system-wide Flatpak remote and no software store;
+always use `flatpak --user`. Arch's `flatpak` package ships a system-wide Flathub definition; the installer deletes it and adds a `NoExtract` line to `pacman.conf` so upgrades do not bring it back.
+
+### Adding and removing desktops later
+
+`arch-desktop list` shows which desktops are installed. `arch-desktop add xfce` installs another
+one (names: `kde gnome cosmic xfce cinnamon mate budgie lxqt hyprland`); `arch-desktop remove xfce`
+removes it with the packages only it needed. The lists are the installer's own. Packages another
+installed desktop uses (a shared login screen, file manager or terminal) stay, and so do
+`virt-manager`, `flatpak` and the fonts. Your home folder and settings are never touched. A new
+desktop shows up in the session menu of the login screen you already have; `--login` makes its
+own login screen the one used from now on (the default only when there was none). Removing the
+desktop that owns the login screen hands it to one that remains, or boots to a text console when
+none is left. Do the removal from a text console (Ctrl+Alt+F3), not from the desktop itself.
+
+### Using the tools on another Arch system
+
+The helper commands do not need this installer. On any working Arch system: download the release
+tar, unpack it, and run `sudo bash arch-installer/lib/install-tools.sh`. It refuses on anything
+that is not Arch and changes nothing but the commands (and their lists). `arch-doctor`,
+`arch-update` and `arch-rollback` skip what the system lacks (snapper, paru, the installer's boot
+setup). See the README.
 
 ## Flatpak apps in a kept home
 
 When a kept home holds user Flatpak apps and this install added the native version of the same
 app (OBS, Moonlight, Sunshine, Discord, Mumble, VLC, Steam, Lutris, Brave, VSCodium, ProtonUp-Qt),
-the installer writes `~/FLATPAK-CONFLICTS.txt` listing them. Flatpak is not installed here, so the
-Flatpak copies cannot start, and the native apps read other settings folders. The note explains
-how to remove either copy. Nothing is deleted, and an existing note is never overwritten.
+the installer writes `~/FLATPAK-CONFLICTS.txt` listing them. Both copies can start, but the
+native apps read other settings folders than the Flatpak copies. The note explains how to remove
+either copy. Nothing is deleted, and an existing note is never overwritten.
 
 ## Gaming setup
 
@@ -112,6 +133,8 @@ When any game application is chosen, matched to a working gaming install:
   network), UEFI firmware (`edk2-ovmf`), a TPM emulator (`swtpm`), `dnsmasq`, `dmidecode` and
   `virtiofsd`. Your user is in the `kvm` and `libvirt` groups, so `virsh` and VMs work
   without a password. With a desktop, `virt-manager` and `virt-viewer` are added too.
+  The tools the VM test suite needs on the host are installed as well (`cdrtools`, `7zip`,
+  `virt-firmware`, `python`, `shellcheck`); see [testing.md](testing.md).
 - **Package manager:** pacman `Color`, `ParallelDownloads` and `VerbosePkgLists`;
   `makepkg` uses all cores.
 - **All firmware:** every `linux-firmware` part (including the server NIC ones),
@@ -125,8 +148,9 @@ When any game application is chosen, matched to a working gaming install:
 
 Snapper with `snap-pac` takes a snapshot before and after each pacman run. `grub-btrfs`
 adds the snapshots to the GRUB menu so you can boot into one. A separate btrfs `/home`
-gets its own light snapper config (3 daily, 1 weekly); a big game library there makes
-snapshots costly, so keep games on their own subvolume if that matters.
+can get its own light snapper config (one daily and one weekly snapshot, only the newest of each
+kept). It is opt-in (the `home_snapshots` question, default no), because a big game library in
+`/home` makes snapshots costly.
 
 ## Network
 
@@ -150,6 +174,7 @@ Gentoo-style: a green `user@host` and blue path prompt (red host for root), colo
 | `arch-doctor` | Checks boot, Secure Boot signing, snapshots, services, network and the gaming setup |
 | `arch-tools` | `arch-tools check` compares the installed tools with the latest GitHub release; `arch-tools update` downloads it, checks its SHA-256 and replaces only the helper commands and their lists. `--file TARBALL` updates from a release you already downloaded |
 | `arch-apps` | Installs the default applications you are missing, from the lists of your release (`--list` only shows them, `--only a,b` installs just those). For a newer release's defaults, run `arch-tools update` first. It updates the system first |
+| `arch-desktop` | `list`, `add NAME` and `remove NAME` for desktop environments (see above); `--login` and `--yes` options |
 | `arch-update` | Shows Arch news, refreshes mirrors, runs `paru -Syu`, cleans the package cache |
 | `arch-rollback` | A snapper rollback of `/` plus a rebuilt boot menu |
 | `arch-sign-boot` | Rebuilds and signs GRUB and the kernel (run by a pacman hook) |

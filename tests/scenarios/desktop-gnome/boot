@@ -1,0 +1,5 @@
+extra_checks() {
+    check "gdm is running" systemctl is-active gdm
+    check "the display manager unit is the gdm one" bash -c '[[ $(readlink /etc/systemd/system/display-manager.service) == *gdm.service ]]'
+    check "power profile tool answers" bash -c '! pacman -Q power-profiles-daemon || powerprofilesctl list'
+}

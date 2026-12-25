@@ -1,0 +1,5 @@
+extra_checks() {
+    check "cosmic-greeter is running" systemctl is-active cosmic-greeter
+    check "the display manager unit is the cosmic-greeter one" bash -c '[[ $(readlink /etc/systemd/system/display-manager.service) == *cosmic-greeter.service ]]'
+    check "power profile tool answers" bash -c '! pacman -Q power-profiles-daemon || powerprofilesctl list'
+}

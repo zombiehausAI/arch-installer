@@ -27,8 +27,8 @@ username=alice                # with a kept home: the name of the existing home 
 password=change-me            # or password_hash=$6$... (from: openssl passwd -6)
 #hostname=archbox             # default: the old system's hostname, else archbox
 #timezone=Europe/Berlin       # default: old system's, else the live session's
-apps=brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,python312   # or none. Also: lutris, gamescope, gamemode,
-                              # mangohud, protontricks, protonup-qt, lact, vulkan-tools, btrbk,
+apps=brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,vulkan-tools,btrbk,base-devel,git,python312   # or none. Also: lutris, gamescope, gamemode,
+                              # mangohud, protontricks, protonup-qt, lact,
                               # linux-lts, linux-zen, zram-generator, nftables, zsh, tmux,
                               # neovim, btop, ripgrep, fastfetch
 #extra_packages=htop,git      # more repo packages (comma list)
@@ -38,6 +38,8 @@ apps=brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,ga
 desktop=KDE Plasma            # KDE Plasma, GNOME, COSMIC, Xfce, Cinnamon, MATE, LXQt, Budgie, Hyprland, None
 
 #copy_network=yes             # copy the live session's saved Wi-Fi/network settings (default yes)
+
+#home_snapshots=no            # yes: snapshot /home too (1 daily, 1 weekly); only asked when /home is btrfs (default no)
 
 # --- Safety questions (no default: must be answered) -------------------------------------
 # Only asked when an old system on the formatted partition would be erased:

@@ -157,7 +157,9 @@ configure_system() {
     setup_virtualization
     install_repo_apps
     setup_aur
+    setup_default_browser
     install_extras
+    setup_flathub
     note_flatpak_conflicts
 }
 

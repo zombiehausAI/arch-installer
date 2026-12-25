@@ -13,6 +13,7 @@ check "sshd listening on 22" bash -c 'ss -ltn | grep -q ":22 "'
 check "firewall active" bash -c 'ufw status | grep -q "Status: active"'
 check "firewall allows ssh" bash -c 'ufw status | grep -q "22"'
 check "snapper works" snapper -c root list
+check "KVM test tools are installed" bash -c 'command -v qemu-system-x86_64 qemu-img mkisofs 7z python3 virt-fw-vars shellcheck && pacman -Q swtpm edk2-ovmf'
 check "dkms and kernel headers installed" bash -c 'pacman -Q dkms linux-headers'
 check "tools and their version are installed" bash -c 'test -x /usr/local/bin/arch-tools && test -s /usr/local/lib/arch-installer/VERSION'
 check "arch-apps runs" bash -c 'arch-apps --list'

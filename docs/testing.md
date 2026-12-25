@@ -23,7 +23,7 @@ disks and runs checks inside it (services, firewall, snapshots, `arch-doctor`).
 
 ### Host needs
 
-`qemu-system-x86_64`, `qemu-img`, OVMF firmware, `mkisofs`, `7z`, `python3`, a usable
+`qemu-system-x86_64`, `qemu-img`, OVMF firmware, `mkisofs`, `7z`, `virt-fw-vars`, `python3`, a usable
 `/dev/kvm`, and in `~/vm-tests/images` (override the folder with `VMDIR`):
 
 - `Fedora-Workstation-Live-45-1.4.x86_64.iso` (check it against Fedora's published SHA-256)
@@ -32,6 +32,10 @@ disks and runs checks inside it (services, firewall, snapshots, `arch-doctor`).
   as the default subvolume
 
 On openSUSE: `zypper install qemu-x86 qemu-img qemu-ovmf-x86_64 swtpm virt-firmware`.
+On Arch installed by this installer, all of it is already there (`qemu-desktop`, `edk2-ovmf`, `swtpm`,
+`cdrtools`, `7zip`, `virt-firmware`, `python`); only the two images below are yours to download. `vm.py`
+looks for the firmware in `/usr/share/qemu` (openSUSE) and `/usr/share/edk2` (Arch, Fedora). The Arch
+paths have not been run on a real Arch install yet.
 Disk images, ISOs and logs live in `~/vm-tests`, outside the repository, and are ignored by
 git.
 
@@ -88,7 +92,7 @@ inside a chroot.
 ```bash
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
 shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
-    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-tools.sh lib/install-tools.sh
+    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/install-tools.sh
 ```
 
 These also run in GitHub Actions on every push.

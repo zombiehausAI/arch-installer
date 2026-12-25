@@ -26,6 +26,13 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
 end)
 
+-- Clipboard history (cliphist); Super+Shift+V picks an entry.
+hl.on("hyprland.start", function ()
+  hl.exec_cmd("wl-paste --type text --watch cliphist store")
+  hl.exec_cmd("wl-paste --type image --watch cliphist store")
+end)
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("sh -c 'cliphist list | wofi --dmenu | cliphist decode | wl-copy'"))
+
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind("Print",           hl.dsp.exec_cmd("grim - | wl-copy"))
 hl.bind("SHIFT + Print",   hl.dsp.exec_cmd("grim -g \"$(slurp)\" - | wl-copy"))
@@ -40,7 +47,7 @@ waybar_config() {
     "height": 30,
     "modules-left": ["hyprland/workspaces", "hyprland/window"],
     "modules-center": ["clock"],
-    "modules-right": ["pulseaudio", "network", "battery", "tray"],
+    "modules-right": ["pulseaudio", "network", "power-profiles-daemon", "battery", "tray"],
     "clock": {"format": "{:%a %d %b  %H:%M}"},
     "pulseaudio": {"format": "{icon} {volume}%", "format-muted": "muted", "on-click": "pavucontrol",
         "format-icons": {"default": ["", "", ""]}},

@@ -11,10 +11,26 @@ import subprocess
 import sys
 import time
 
-CODE = "/usr/share/qemu/ovmf-x86_64-4m-code.bin"
-VARS = "/usr/share/qemu/ovmf-x86_64-4m-vars.bin"
-MS_CODE = "/usr/share/qemu/ovmf-x86_64-ms-4m-code.bin"
-MS_VARS = "/usr/share/qemu/ovmf-x86_64-ms-4m-vars.bin"
+
+def firmware(*candidates):
+    """The first firmware file that exists: openSUSE keeps them in /usr/share/qemu, Arch (edk2-ovmf)
+    and Fedora in /usr/share/edk2."""
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    raise SystemExit("no UEFI firmware found; install edk2-ovmf (Arch) or qemu-ovmf-x86_64 (openSUSE): " + candidates[0])
+
+
+CODE = firmware("/usr/share/qemu/ovmf-x86_64-4m-code.bin", "/usr/share/edk2/x64/OVMF_CODE.4m.fd",
+                "/usr/share/edk2/ovmf/OVMF_CODE.fd")
+VARS = firmware("/usr/share/qemu/ovmf-x86_64-4m-vars.bin", "/usr/share/edk2/x64/OVMF_VARS.4m.fd",
+                "/usr/share/edk2/ovmf/OVMF_VARS.fd")
+# Secure Boot firmware; Arch has no variables file with Microsoft's keys pre-enrolled, which is fine:
+# drive.py enrolls them with virt-fw-vars.
+MS_CODE = firmware("/usr/share/qemu/ovmf-x86_64-ms-4m-code.bin", "/usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd",
+                   "/usr/share/edk2/ovmf/OVMF_CODE.secboot.fd")
+MS_VARS = firmware("/usr/share/qemu/ovmf-x86_64-ms-4m-vars.bin", "/usr/share/edk2/x64/OVMF_VARS.4m.fd",
+                   "/usr/share/edk2/ovmf/OVMF_VARS.fd")
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[\]P][^\x07\x1b]*(\x07|\x1b\\)?|\x1b.")
 
 

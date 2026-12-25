@@ -1,5 +1,11 @@
 extra_checks() {
     check "arch-apps sees the missing default (python312)" bash -c 'arch-apps --list | grep -q python312'
     check "arch-apps installs an app" bash -c 'arch-apps --only mumble --yes && pacman -Q mumble'
+    check "arch-desktop lists desktops" bash -c 'arch-desktop list | grep -q "Xfce"'
+    check "arch-desktop adds Xfce" bash -c 'arch-desktop add xfce --yes && pacman -Q xfce4-notifyd lightdm flatpak mousepad papers xarchiver xfce4-clipman-plugin'
+    check "Xfce became the login screen (there was none)" bash -c '[[ $(readlink /etc/systemd/system/display-manager.service) == *lightdm.service ]]'
+    check "Flathub added for the user, not the system" bash -c 'runuser -l tester -c "flatpak remote-list --user" | grep -q flathub && [[ -z $(flatpak remote-list --system) ]]'
+    check "arch-desktop removes Xfce" bash -c 'arch-desktop remove xfce --yes && ! pacman -Q xfce4-notifyd lightdm'
+    check "removal leaves flatpak and boots to a text console" bash -c 'pacman -Q flatpak && [[ $(systemctl get-default) == multi-user.target ]]'
     check "arch-apps reports nothing missing for it afterwards" bash -c 'arch-apps --only mumble --list | grep -q "Every default"'
 }

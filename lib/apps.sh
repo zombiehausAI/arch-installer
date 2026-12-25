@@ -3,8 +3,8 @@
 
 APPS=""
 # What the install offers as its answer to "Applications" (arch-apps uses the same lists).
-DEFAULT_APPS="brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,python312"
-DEFAULT_APPS_CONSOLE="python312"
+DEFAULT_APPS="brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,vulkan-tools,btrbk,base-devel,git,python312"
+DEFAULT_APPS_CONSOLE="base-devel,git,btrbk,python312"
 # Repo packages for each choice (a name can also be in APP_AUR). 32-bit ones need multilib.
 declare -A APP_REPO=(
     [steam]="lib32-mesa lib32-vulkan-radeon lib32-vulkan-intel steam steam-devices ttf-liberation ntsync-autoload"
@@ -26,6 +26,8 @@ declare -A APP_REPO=(
     [lact]="lact"
     [vulkan-tools]="vulkan-tools mesa-utils"
     [btrbk]="btrbk"
+    [base-devel]="base-devel"
+    [git]="git"
     [linux-lts]="linux-lts linux-lts-headers"
     [linux-zen]="linux-zen linux-zen-headers"
     [zram-generator]="zram-generator"
@@ -53,6 +55,7 @@ GAMING_APPS=(steam wine dxvk game-libs sunshine lug-helper lutris gamescope game
 BASE_EXTRAS=(reflector pacman-contrib bluez-utils pciutils usbutils man-pages smartmontools
     nvme-cli lm_sensors rsync wget unzip zip bash-completion openssh ufw ffmpeg
     qemu-desktop libvirt edk2-ovmf swtpm dnsmasq dmidecode virtiofsd cabextract 7zip
+    cdrtools virt-firmware python shellcheck
     cups cups-filters ghostscript gutenprint avahi nss-mdns ipp-usb sane sane-airscan dkms linux-headers
     pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber rtkit alsa-utils)
 
@@ -62,8 +65,9 @@ show_app_choices() {
     echo "  browser, editor, media: brave (with brave-origin) vscodium vlc obs"
     echo "  chat and streaming: discord mumble moonlight sunshine (game streaming host)"
     echo "  games: steam wine dxvk game-libs lug-helper lutris gamescope gamemode mangohud protontricks"
-    echo "         protonup-qt lact vulkan-tools"
-    echo "  system: btrbk linux-lts linux-zen zram-generator nftables"
+    echo "         protonup-qt lact"
+    echo "  tools (all default): vulkan-tools btrbk base-devel git"
+    echo "  system: linux-lts linux-zen zram-generator nftables"
     echo "  shell and tools: zsh tmux neovim btop ripgrep fastfetch"
     echo "  python: python312 (Python 3.12 next to the system Python, with uv)"
 }
@@ -109,6 +113,26 @@ setup_gaming_system() {
     setup_sunshine
 }
 
+# Brave Origin (the slim, free Brave) is the default browser for every user of a new install. It is
+# the system default (/etc/xdg/mimeapps.list); a user's own ~/.config/mimeapps.list, such as one in
+# a kept home, still wins. Only the installer does this: arch-apps never changes a default browser.
+setup_default_browser() {
+    local list=$TARGET/etc/xdg/mimeapps.list type
+    [[ -f $TARGET/usr/share/applications/brave-origin.desktop ]] || return 0
+    if [[ -e $list ]]; then
+        echo "Note: $list exists, so the default browser was left as it is."
+        return 0
+    fi
+    install -d "$TARGET/etc/xdg"
+    {
+        echo '[Default Applications]'
+        for type in text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https x-scheme-handler/about x-scheme-handler/unknown; do
+            echo "$type=brave-origin.desktop"
+        done
+    } > "$list"
+    echo "Default browser: Brave Origin."
+}
+
 # Sunshine (game streaming host): the firewall opens its default ports (streaming and the 47990 web UI) once, at first boot
 # (ufw cannot add rules in a chroot), and its user service is enabled after the AUR build (install_aur_apps).
 setup_sunshine() {
@@ -122,6 +146,19 @@ setup_sunshine() {
         'ExecStartPost=/usr/bin/systemctl disable arch-firewall-sunshine.service' '' '[Install]' \
         'WantedBy=multi-user.target' > "$TARGET/etc/systemd/system/arch-firewall-sunshine.service"
     enable_units arch-firewall-sunshine.service
+}
+
+# Installs repo packages in one go; if that fails (one missing or conflicting package fails the
+# whole transaction), tries them one by one, so one bad package never costs the others. Only warns.
+pacman_install_safe() {
+    local pkg failed=()
+    if arch-chroot "$TARGET" pacman -Sy --noconfirm --needed "$@"; then return 0; fi
+    echo "Installing the packages one at a time instead ..."
+    for pkg in "$@"; do
+        if ! arch-chroot "$TARGET" pacman -S --noconfirm --needed "$pkg"; then failed+=("$pkg"); fi
+    done
+    if ((${#failed[@]})); then echo "Warning: ${failed[*]} was not installed. Later: pacman -S ${failed[*]}"; fi
+    return 0
 }
 
 # Repo applications, in the new system. Steam and gamemode are 32-bit, so multilib is turned
@@ -138,10 +175,7 @@ install_repo_apps() {
     ((${#pkgs[@]})) || return 0
     mapfile -t pkgs < <(printf '%s\n' "${pkgs[@]}" | awk '!seen[$0]++')
     sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//}' "$TARGET/etc/pacman.conf"
-    if ! arch-chroot "$TARGET" pacman -Sy --noconfirm --needed "${pkgs[@]}"; then
-        echo "Warning: ${pkgs[*]} was not all installed. Run pacman -S on them later."
-        return 0
-    fi
+    pacman_install_safe "${pkgs[@]}"
     if has_app obs; then
         # The virtual camera: the module loads at boot, as one device that apps see as a camera.
         echo v4l2loopback > "$TARGET/etc/modules-load.d/v4l2loopback.conf"
@@ -160,15 +194,38 @@ install_repo_apps() {
 }
 
 # AUR applications, as the new user (paru is already built). Failure only warns.
+# AUR packages are installed one at a time, each retried once: one broken or flaky build (a
+# network timeout in a package's own checks, say) must not take the others down with it, because
+# paru stops the whole transaction when a single build fails. Failures are warnings.
+aur_install_each() {
+    local pkg failed=() sudoers=$TARGET/etc/sudoers.d/99-aur-build made=no
+    # paru runs sudo for pacman. In the new system the user has no sudo without a password yet, so
+    # it is allowed for the build (setup_aur has its own copy; one made here is removed here).
+    if [[ -n $TARGET && ! -e $sudoers ]]; then
+        echo "$USER_NAME ALL=(ALL:ALL) NOPASSWD: ALL" > "$sudoers"
+        chmod 440 "$sudoers"
+        made=yes
+    fi
+    for pkg in "$@"; do
+        if arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "paru -S --noconfirm --needed $pkg"; then continue; fi
+        echo "Retrying $pkg once ..."
+        if ! arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "paru -S --noconfirm --needed $pkg"; then failed+=("$pkg"); fi
+    done
+    if [[ $made == yes ]]; then rm -f "$sudoers"; fi
+    if ((${#failed[@]})); then echo "Warning: ${failed[*]} was not installed. Later: paru -S ${failed[*]}"; fi
+    return 0
+}
+
 install_aur_apps() {
-    local aur=() app
+    local aur=() app words
     for app in ${APPS//,/ }; do
-        if [[ -n ${APP_AUR[$app]:-} ]]; then aur+=("${APP_AUR[$app]}"); fi
+        if [[ -n ${APP_AUR[$app]:-} ]]; then
+            read -ra words <<< "${APP_AUR[$app]}"
+            aur+=("${words[@]}")
+        fi
     done
     ((${#aur[@]})) || return 0
-    if ! arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "paru -S --noconfirm --needed ${aur[*]}"; then
-        echo "Warning: ${aur[*]} was not installed. Later: paru -S ${aur[*]}"
-    fi
+    aur_install_each "${aur[@]}"
     if has_app sunshine; then
         arch-chroot "$TARGET" systemctl --global enable sunshine.service \
             || echo "Warning: the Sunshine user service was not enabled."
@@ -183,12 +240,12 @@ install_extras() {
     IFS=', ' read -r -a xpkgs <<< "${ANSWERS[extra_packages]:-}"
     IFS=', ' read -r -a xservices <<< "${ANSWERS[extra_services]:-}"
     if ((${#xpkgs[@]})); then
-        arch-chroot "$TARGET" pacman -S --noconfirm --needed "${xpkgs[@]}" \
-            || echo "Warning: extra_packages were not all installed."
+        pacman_install_safe "${xpkgs[@]}"
     fi
     if [[ -n $xaur ]]; then
-        arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "paru -S --noconfirm --needed ${xaur//,/ }" \
-            || echo "Warning: extra_aur were not all installed."
+        local -a xa
+        IFS=', ' read -r -a xa <<< "$xaur"
+        aur_install_each "${xa[@]}"
     fi
     if ((${#xservices[@]})); then enable_units "${xservices[@]}"; fi
     if [[ -n $script ]]; then
@@ -215,9 +272,27 @@ declare -A FLATPAK_NATIVE=(
     [net.davidotek.pupgui2]="protonup-qt protonup-qt"
 )
 
-# A kept home can hold user Flatpaks. This system has no Flatpak, so they cannot run, and the
-# native versions installed here read other folders. Nothing is deleted: a note in the home
-# lists the apps that exist twice and what to do. An existing note is never overwritten.
+# Flatpak is user-scope only: the Flathub remote is added for the user, never for the system.
+# (Does nothing without a desktop, where flatpak is not installed.)
+setup_flathub() {
+    local url=https://dl.flathub.org/repo/flathub.flatpakrepo
+    arch-chroot "$TARGET" pacman -Q flatpak >/dev/null 2>&1 || return 0
+    # Arch's flatpak package ships a system-wide Flathub definition (remotes.d), which flatpak turns
+    # into a system remote on first use. Never wanted here: drop it, and keep pacman from restoring it.
+    rm -f "$TARGET/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
+    if ! grep -qs '^NoExtract.*flatpak/remotes.d/flathub' "$TARGET/etc/pacman.conf"; then
+        sed -i '/^\[options\]/a NoExtract = usr/share/flatpak/remotes.d/flathub.flatpakrepo' "$TARGET/etc/pacman.conf"
+    fi
+    if arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "flatpak remote-add --user --if-not-exists flathub $url"; then
+        echo "Flathub added for $USER_NAME (user scope)."
+    else
+        echo "Warning: Flathub was not added. Later, as your user: flatpak remote-add --user --if-not-exists flathub $url"
+    fi
+}
+
+# A kept home can hold user Flatpaks, and the native versions installed here read other folders.
+# Nothing is deleted: a note in the home lists the apps that exist twice and what to do. An
+# existing note is never overwritten.
 note_flatpak_conflicts() {
     local home=$TARGET/home/$USER_NAME note=$TARGET/home/$USER_NAME/FLATPAK-CONFLICTS.txt
     local id choice pkg lines=()
@@ -235,9 +310,14 @@ note_flatpak_conflicts() {
         echo
         printf '%s\n' "${lines[@]}" | sort
         echo
-        echo "Flatpak is not installed on this system, so the Flatpak copies cannot start. The native"
-        echo "versions keep their settings in ~/.config, not in ~/.var/app, so old settings were not"
-        echo "carried over. Nothing was deleted. Pick one for each app:"
+        if arch-chroot "$TARGET" pacman -Q flatpak >/dev/null 2>&1; then
+            echo "Flatpak is installed here, so both copies can start. The native versions keep their"
+        else
+            echo "Flatpak is not installed on this system, so the Flatpak copies cannot start. The native"
+            echo "versions keep their"
+        fi
+        echo "settings in ~/.config, not in ~/.var/app, so old settings were not carried over."
+        echo "Nothing was deleted. Pick one for each app:"
         echo
         echo "KEEP THE NATIVE VERSION and remove the Flatpak copy:"
         echo "  rm -rf ~/.local/share/flatpak/app/<id>"
@@ -246,7 +326,7 @@ note_flatpak_conflicts() {
         echo "  If no Flatpak apps are left, ~/.local/share/flatpak (the runtimes) can go too."
         echo
         echo "KEEP THE FLATPAK VERSION and remove the native one:"
-        echo "  sudo pacman -S flatpak"
+        echo "  sudo pacman -S --needed flatpak   (if it is not installed)"
         echo "  sudo pacman -Rns <native package>"
         echo "  Flatpak must stay user-scope: use 'flatpak --user ...' only."
         echo

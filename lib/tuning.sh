@@ -41,6 +41,10 @@ setup_tuning() {
     if [[ $HOME_TYPE == btrfs && $HOME_UUID != "$(probe UUID "$SYSTEM")" ]]; then
         enable_units btrfs-scrub@home.timer
     fi
+    # nano is installed on every system; make it the editor git, sudoedit and friends use.
+    # shellcheck disable=SC2016
+    printf '%s\n' '# Default editor (set by the installer)' 'export EDITOR="${EDITOR:-nano}"' 'export VISUAL="${VISUAL:-$EDITOR}"' \
+        > "$TARGET/etc/profile.d/editor.sh"
     install_shell_colors
     install_tools
     setup_ssh_firewall
@@ -88,15 +92,26 @@ setup_virtualization() {
     enable_units libvirtd.service virtlogd.socket
 }
 
-# Snapshots of /home too, but few: a game library inside it makes every snapshot expensive.
-setup_home_snapper() {
+# Snapshots of /home are opt-in: a game library inside it makes snapshots expensive. Only asked
+# when /home is a btrfs subvolume (the only kind snapper can snapshot).
+ask_home_snapshots() {
+    HOME_SNAPSHOTS=no
     [[ $HOME_TYPE == btrfs && -n $HOME_SUB ]] || return 0
+    echo
+    if ask_yes_no home_snapshots "Take snapshots of /home too? (one daily and one weekly, only the newest of each kept; large game folders make them costly)" no; then
+        HOME_SNAPSHOTS=yes
+    fi
+}
+
+# Light snapshots of /home: one daily and one weekly, nothing else.
+setup_home_snapper() {
+    [[ $HOME_SNAPSHOTS == yes && $HOME_TYPE == btrfs && -n $HOME_SUB ]] || return 0
     if ! arch-chroot "$TARGET" snapper --no-dbus -c home create-config /home; then
         echo "Warning: no snapshots of /home were set up."
         return 0
     fi
     arch-chroot "$TARGET" snapper --no-dbus -c home set-config \
-        TIMELINE_LIMIT_HOURLY=0 TIMELINE_LIMIT_DAILY=3 TIMELINE_LIMIT_WEEKLY=1 \
+        TIMELINE_LIMIT_HOURLY=0 TIMELINE_LIMIT_DAILY=1 TIMELINE_LIMIT_WEEKLY=1 \
         TIMELINE_LIMIT_MONTHLY=0 TIMELINE_LIMIT_YEARLY=0
     sed -i 's/^SNAPPER_CONFIGS=.*/SNAPPER_CONFIGS="root home"/' "$TARGET/etc/conf.d/snapper"
 }

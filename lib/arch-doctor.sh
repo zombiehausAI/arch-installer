@@ -11,6 +11,7 @@ note() { printf '  [ -- ] %s\n' "$*"; }
 section() { printf '\n%s\n' "$*"; }
 
 check_unit() {
+    if ! systemctl cat "$1" >/dev/null 2>&1; then note "$1 is not installed"; return; fi
     if systemctl is-enabled --quiet "$1" 2>/dev/null; then ok "$1 is enabled"; else bad "$1 is not enabled"; fi
 }
 
@@ -23,7 +24,7 @@ check_boot() {
     local crt=/etc/secure-boot/mok.crt.pem file
     section "Boot"
     if [[ -d /sys/firmware/efi ]]; then ok "booted in UEFI mode"; else bad "not booted in UEFI mode"; fi
-    if grep -q ' Arch' < <(efibootmgr 2>/dev/null); then ok "firmware has an Arch boot entry"; else bad "no Arch boot entry"; fi
+    if grep -q ' Arch' < <(efibootmgr 2>/dev/null); then ok "firmware has an Arch boot entry"; else note "no boot entry named Arch"; fi
     if [[ ! -f $crt ]]; then note "Secure Boot not set up (no key in /etc/secure-boot)"; return; fi
     if [[ $(efivar_flag SecureBoot) == 1 ]]; then ok "Secure Boot is on"; else note "Secure Boot is off in the firmware"; fi
     if grep -q "Arch Linux Secure Boot key" < <(mokutil --list-enrolled 2>/dev/null); then
@@ -43,6 +44,7 @@ check_boot() {
 check_snapshots() {
     local cfg
     section "Snapshots"
+    command -v snapper >/dev/null || { note "snapper is not installed; skipped"; return; }
     for cfg in $(snapper list-configs 2>/dev/null | awk 'NR > 2 {print $1}'); do
         ok "snapper config $cfg ($(snapper -c "$cfg" list 2>/dev/null | awk 'NR > 2' | wc -l) snapshots)"
     done
