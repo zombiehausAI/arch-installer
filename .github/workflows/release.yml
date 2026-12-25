@@ -52,7 +52,7 @@ jobs:
         if: steps.version.outputs.publish == 'yes'
         run: |
           git archive --format=tar.gz --prefix=arch-installer/ \
-              -o arch-installer.tar.gz HEAD arch-install.sh arch-install.conf.example lib docs README.md VERSION
+              -o arch-installer.tar.gz HEAD arch-install.sh arch-install.conf.example lib docs README.md LICENSE VERSION
       - name: Publish the release
         if: steps.version.outputs.publish == 'yes'
         run: |

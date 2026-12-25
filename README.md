@@ -2,6 +2,7 @@
 
 [![Platform](https://img.shields.io/badge/Platform-Linux-FCC624?logo=linux&logoColor=black)](#)
 [![Shell](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnubash&logoColor=white)](#)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zombiehaus)
 
 Installs Arch Linux from a Fedora live USB, with the desktop you choose (or none). UEFI only.
@@ -75,3 +76,7 @@ For a fully automated install, put the answers in a file
 If this installer saved you time, consider supporting ongoing development:
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/zombiehaus)
+
+## License
+
+[MIT](LICENSE)
