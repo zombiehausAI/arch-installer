@@ -1,10 +1,22 @@
 # arch-installer
 
+[![Platform](https://img.shields.io/badge/Platform-Linux-FCC624?logo=linux&logoColor=black)](#)
+[![Shell](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnubash&logoColor=white)](#)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zombiehaus)
+
 Installs Arch Linux from a Fedora live USB, with the desktop you choose (or none). UEFI only.
 It looks for existing `/home` data and old Linux systems, and offers to keep, back up or
 restore them.
 
 > **This erases disks and partitions.** Back up your data first.
+
+> [!NOTE]
+> **Project Context & Disclaimer**:
+> - **Solo Developer Side Project**: arch-installer is an independent side project created and maintained by a single developer. Due to full-time work and outside commitments, I'm unable to dedicate full-time hours to it. Updates, bug fixes, and maintenance happen as personal time permits. Your patience and understanding are greatly appreciated!
+> - **Proof of Concept**: This installer and its documentation are an early **proof of concept**. It has been tested in virtual machines (see [test results](docs/test-results.md)) and has not yet been run on real hardware. Firmware, disk layouts, GPUs and existing installs differ a lot, so what works in one setup may need adjustments in yours. Issue reports and real-world test reports are warmly welcomed!
+> - **Use at Your Own Risk**: The installer formats and partitions disks, and a mistake can destroy data. Back up first, read the plan it shows before you confirm it, and never run it on a disk you cannot afford to lose.
+> - **Third-Party Software**: The installer downloads and installs packages from the Arch repositories and the AUR, plus Fedora's signed shim. It does not distribute those programs. You are responsible for the licenses of what you install, and all trademarks belong to their owners.
+> - **AI-Assisted Development**: This installer and its documentation were created with AI assistance. In the spirit of complete transparency: if you prefer not to use AI-assisted code, please feel free to pass on this project.
 
 ## Quick start
 
@@ -58,3 +70,9 @@ For a fully automated install, put the answers in a file
 | [docs/testing.md](docs/testing.md) | The KVM test suite |
 | [docs/test-results.md](docs/test-results.md) | What was tested, the results, the bugs found, and what is not tested |
 | [docs/development.md](docs/development.md) | File layout, code style, safety rules, releases, known gaps |
+
+## Support
+
+If this installer saved you time, consider supporting ongoing development:
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/zombiehaus)
