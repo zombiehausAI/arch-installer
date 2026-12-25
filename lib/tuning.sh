@@ -46,6 +46,7 @@ setup_tuning() {
     install_shell_colors
     install_tools
     setup_ssh_firewall
+    setup_printing
 }
 
 # SSH and a firewall on by default: incoming traffic denied except SSH, no root login over SSH.
@@ -56,10 +57,18 @@ setup_ssh_firewall() {
     sed -i 's/^DEFAULT_INPUT_POLICY=.*/DEFAULT_INPUT_POLICY="DROP"/' "$TARGET/etc/default/ufw"
     # ufw cannot add rules inside a chroot, so a one-time service adds the SSH rule at first boot.
     printf '%s\n' '[Unit]' 'Description=Allow SSH through the firewall (first boot)' 'After=ufw.service' \
-        'Requires=ufw.service' '' '[Service]' 'Type=oneshot' 'ExecStart=/usr/bin/ufw allow ssh' \
+        'Requires=ufw.service' '' '[Service]' 'Type=oneshot' 'ExecStart=/usr/bin/ufw allow ssh' 'ExecStart=/usr/bin/ufw allow 5353/udp' \
         'ExecStartPost=/usr/bin/systemctl disable arch-firewall-ssh.service' '' '[Install]' \
         'WantedBy=multi-user.target' > "$TARGET/etc/systemd/system/arch-firewall-ssh.service"
     enable_units sshd.service ufw.service arch-firewall-ssh.service
+}
+
+# Printing: CUPS starts on demand (socket), network printers are found over mDNS (avahi, with
+# hostname lookups through nss-mdns; the firewall rule for 5353/udp is in setup_ssh_firewall),
+# and USB printers that speak IPP are set up by ipp-usb.
+setup_printing() {
+    sed -i '/^hosts:/{/mdns_minimal/!s/\bresolve\b/mdns_minimal [NOTFOUND=return] resolve/}' "$TARGET/etc/nsswitch.conf"
+    enable_units cups.socket avahi-daemon.service ipp-usb.service
 }
 
 # KVM: the packages come with every install (BASE_EXTRAS). Your user may use KVM and manage

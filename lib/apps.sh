@@ -49,7 +49,8 @@ GAMING_APPS=(steam wine dxvk game-libs sunshine lug-helper lutris gamescope game
 # Packages every install gets, besides the desktop and firmware.
 BASE_EXTRAS=(reflector pacman-contrib bluez-utils pciutils usbutils man-pages smartmontools
     nvme-cli lm_sensors rsync wget unzip zip bash-completion openssh ufw ffmpeg
-    qemu-desktop libvirt edk2-ovmf swtpm dnsmasq dmidecode virtiofsd cabextract 7zip)
+    qemu-desktop libvirt edk2-ovmf swtpm dnsmasq dmidecode virtiofsd cabextract 7zip
+    cups cups-filters ghostscript gutenprint avahi nss-mdns ipp-usb sane sane-airscan)
 
 show_app_choices() {
     echo

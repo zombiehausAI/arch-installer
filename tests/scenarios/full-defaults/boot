@@ -1,5 +1,10 @@
 extra_checks() {
     check "login manager running" systemctl is-active plasmalogin
+    check "cups socket enabled" systemctl is-enabled cups.socket
+    check "avahi running" systemctl is-active avahi-daemon
+    check "cups answers" bash -c 'lpstat -r | grep -q "is running"'
+    check "mDNS in hosts lookup" bash -c 'grep -q "^hosts:.*mdns_minimal" /etc/nsswitch.conf'
+    check "firewall allows mDNS" bash -c 'ufw status | grep -q "5353"'
     check "vm.max_map_count is high" bash -c '[[ $(cat /proc/sys/vm/max_map_count) -ge 16777216 ]]'
     check "uinput loaded" bash -c 'lsmod | grep -q "^uinput"'
     check "multilib packages usable" bash -c 'pacman -Si lib32-mesa >/dev/null'

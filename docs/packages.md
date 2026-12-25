@@ -15,9 +15,11 @@ Everything is installed with `pacstrap` unless it says AUR (built with `paru`).
 | Snapshots | `snapper`, `snap-pac`, `grub-btrfs`, `inotify-tools` |
 | Graphics drivers | `mesa`, `vulkan-radeon`, `vulkan-intel`, `intel-media-driver` |
 | Network and Bluetooth | `networkmanager`, `bluez`, `bluez-utils`, `openssh`, `ufw` |
+| Printing | `cups`, `cups-filters`, `ghostscript`, `gutenprint`, `avahi`, `nss-mdns`, `ipp-usb`, `sane`, `sane-airscan`; with a desktop also `print-manager` (KDE Plasma) or `system-config-printer` and `simple-scan` (the others) |
 | Tools | `reflector`, `pacman-contrib`, `pciutils`, `usbutils`, `smartmontools`, `nvme-cli`, `lm_sensors`, `rsync`, `wget`, `unzip`, `zip`, `7zip`, `cabextract`, `bash-completion`, `ffmpeg` |
 | Virtualization | `qemu-desktop`, `libvirt`, `edk2-ovmf`, `swtpm`, `dnsmasq`, `dmidecode`, `virtiofsd` |
 | AUR helper | `paru-bin` (AUR) |
+| Printer drivers | AUR: `brlaser` (Brother lasers such as the HL-2270DW), `epson-inkjet-printer-escpr2` (Epson ESC/P-R such as the M2170) |
 
 ## Desktop
 
@@ -27,7 +29,7 @@ Chosen at install time. Every desktop gets `noto-fonts`, `pipewire`, `pipewire-p
 
 | Desktop | Packages | Login |
 |---|---|---|
-| KDE Plasma (default) | `plasma-desktop`, `plasma-login-manager`, `plasma-nm`, `plasma-pa`, `bluedevil`, `kscreen`, `kwallet-pam`, `xdg-desktop-portal-kde`, `konsole`, `dolphin` | `plasmalogin` |
+| KDE Plasma (default) | `plasma-desktop`, `plasma-login-manager`, `plasma-nm`, `plasma-pa`, `bluedevil`, `kscreen`, `kwallet-pam`, `xdg-desktop-portal-kde`, `konsole`, `dolphin`; admin tools: `systemsettings`, `kinfocenter`, `plasma-systemmonitor`, `ksystemlog`, `partitionmanager`, `plasma-firewall`, `plasma-disks`, `plymouth-kcm`, `print-manager`, `skanpage`, `kde-gtk-config`, `breeze-gtk`, `kdeplasma-addons`, `drkonqi`, `kwalletmanager`; apps: `okular`, `kate`, `ark`, `gwenview`, `spectacle`, `kcalc` | `plasmalogin` |
 | GNOME | `gnome-shell`, `gnome-session`, `gdm`, `gnome-control-center`, `nautilus`, `gnome-console`, `gnome-keyring`, `xdg-desktop-portal-gnome`, `gvfs` | `gdm` |
 | COSMIC | `cosmic-session`, `cosmic-greeter`, `cosmic-settings`, `cosmic-terminal` | `cosmic-greeter` |
 | Xfce | `xfce4` | `lightdm` |

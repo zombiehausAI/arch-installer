@@ -25,7 +25,10 @@ select_desktop_packages() {
     case $DESKTOP in
         "KDE Plasma")
             DESKTOP_PKGS=("${gui[@]}" plasma-desktop plasma-login-manager plasma-nm plasma-pa bluedevil
-                kscreen kwallet-pam xdg-desktop-portal-kde konsole dolphin)
+                kscreen kwallet-pam xdg-desktop-portal-kde konsole dolphin
+                systemsettings kinfocenter plasma-systemmonitor ksystemlog partitionmanager
+                plasma-firewall plasma-disks plymouth-kcm kde-gtk-config breeze-gtk kdeplasma-addons
+                drkonqi kwalletmanager print-manager skanpage okular kate ark gwenview spectacle kcalc)
             DISPLAY_MANAGER=plasmalogin ;;
         GNOME)
             DESKTOP_PKGS=("${gui[@]}" gnome-shell gnome-session gdm gnome-control-center nautilus
@@ -48,6 +51,7 @@ select_desktop_packages() {
     esac
     # The graphical front ends for virtual machines, when there is a desktop to show them on.
     if [[ -n $DISPLAY_MANAGER ]]; then DESKTOP_PKGS+=(virt-manager virt-viewer); fi
+    if [[ -n $DISPLAY_MANAGER && $DESKTOP != "KDE Plasma" ]]; then DESKTOP_PKGS+=(system-config-printer simple-scan); fi
 }
 
 # Turns on the display manager, or boots to a text console when there is none.
@@ -70,6 +74,11 @@ setup_aur() {
         echo "Warning: the AUR helper was not installed. Later: git clone https://aur.archlinux.org/paru-bin.git"
     fi
     install_aur_apps
+    # Printer drivers: brlaser for Brother lasers (HL-2270DW and more), ESC/P-R for Epson (M2170, ET, L series).
+    if ! arch-chroot "$TARGET" runuser -l "$USER_NAME" -c \
+        'paru -S --noconfirm --needed brlaser epson-inkjet-printer-escpr2'; then
+        echo "Warning: the printer drivers were not installed. Later: paru -S brlaser epson-inkjet-printer-escpr2"
+    fi
     # Firmware for old storage controllers; it only silences mkinitcpio warnings, so it may fail.
     if ! arch-chroot "$TARGET" runuser -l "$USER_NAME" -c \
         'paru -S --noconfirm --needed wd719x-firmware aic94xx-firmware upd72020x-fw'; then
