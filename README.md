@@ -22,12 +22,13 @@ restore them.
 
 1. Boot a Fedora live USB in UEFI mode. Secure Boot can stay on.
 2. Connect to the network.
-3. Download `arch-installer.tar.gz` from the latest release in the live session's browser. It
-   lands in `~/Downloads`, so the terminal has to look there first:
+3. Download `arch-installer.tar.gz` from the latest release, either in the live session's browser
+   (it lands in `~/Downloads`) or from the terminal:
 
 ```bash
-cd ~/Downloads
-ls arch-installer.tar.gz        # must list the file; "No such file" means the download did not finish
+cd ~/Downloads        # or any folder you like
+curl -fLO https://github.com/zombiehausAI/arch-installer/releases/latest/download/arch-installer.tar.gz
+ls arch-installer.tar.gz        # must list the file
 tar -xzf arch-installer.tar.gz
 bash arch-installer/arch-install.sh
 ```
@@ -52,7 +53,8 @@ For a fully automated install, put the answers in a file
   through shim, and Gentoo-style console colors, and a hardware clock kept in local time.
 - **Adds helper commands** you can run from the terminal on the new system:
   - `arch-doctor`: checks the install (boot, Secure Boot, snapshots, services, network, gaming) and prints ok or FAIL for each check.
-  - `arch-apps`: installs any default apps you are missing; run a newer release's `lib/arch-apps.sh` to pick up its new defaults.
+  - `arch-apps`: installs any default apps you are missing.
+  - `arch-tools`: `arch-tools update` brings these commands (and the default app list) up to the latest release.
   - `arch-update`: shows the latest Arch news, then updates the system and AUR packages in one go, with snapshots around it.
   - `arch-rollback`: rolls the system back to a snapper snapshot.
   - `arch-sign-boot`: re-signs the boot files for Secure Boot; a hook runs it after kernel and GRUB upgrades, so you rarely need it.

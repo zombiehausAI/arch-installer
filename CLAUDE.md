@@ -21,7 +21,8 @@ so a mistake here destroys data.
 | `lib/apps.sh` | Optional apps and extras (games, kernels, tools), gaming sysctl/groups, `extra_*` and `post_install` |
 | `lib/tuning.sh` | pacman/makepkg/reflector settings, upkeep timers, home snapper, installs shell colors and helper scripts |
 | `lib/shell-colors.sh` | Installed as `/etc/profile.d/gentoo-colors.sh` |
-| `lib/arch-doctor.sh`, `arch-update.sh`, `arch-rollback.sh`, `arch-apps.sh` | Installed as `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps` (installs missing default apps from `DEFAULT_APPS` in `apps.sh`) |
+| `lib/arch-doctor.sh`, `arch-update.sh`, `arch-rollback.sh`, `arch-apps.sh`, `arch-tools.sh` | Installed as `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps` (installs missing default apps from `DEFAULT_APPS` in `apps.sh`), `arch-tools` (updates the installed tools from the latest release) |
+| `lib/install-tools.sh` | Installs all the helper commands; used by the installer and to update an installed system from an unpacked release |
 | `lib/boot.sh` | GRUB, Plymouth, Secure Boot (reuses an existing shim, else Fedora's; own MOK key) |
 | `lib/sign-boot.sh` | Installed as `arch-sign-boot`; builds and signs the GRUB image and kernel |
 | `lib/system.sh` | pacstrap, configuration, reboot |
@@ -49,7 +50,7 @@ so a mistake here destroys data.
 ```bash
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
 shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
-    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/apps.sh lib/tuning.sh \
+    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-tools.sh lib/install-tools.sh lib/apps.sh lib/tuning.sh \
     lib/hyprland.sh tests/run.sh tests/clean.sh
 ```
 

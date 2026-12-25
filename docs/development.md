@@ -20,7 +20,8 @@
 | `lib/boot.sh` | GRUB, Plymouth, Secure Boot |
 | `lib/sign-boot.sh` | Installed as `arch-sign-boot` |
 | `lib/shell-colors.sh` | Installed as `/etc/profile.d/gentoo-colors.sh` |
-| `lib/arch-doctor.sh`, `arch-update.sh`, `arch-rollback.sh`, `arch-apps.sh` | Installed as the helper commands |
+| `lib/arch-doctor.sh`, `arch-update.sh`, `arch-rollback.sh`, `arch-apps.sh`, `arch-tools.sh` | Installed as the helper commands |
+| `lib/install-tools.sh` | Installs the helper commands (the installer calls it; it also updates an installed system from an unpacked release) |
 | `lib/system.sh` | pacstrap, configuration, reboot |
 | `tests/` | The KVM test suite ([testing](testing.md)); `tests/clean.sh` frees its space |
 | `VERSION` | Release number |

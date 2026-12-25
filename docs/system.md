@@ -55,6 +55,15 @@ install the 32-bit Mesa and Vulkan drivers first. `lug-helper` brings `zenity` a
 The answers file can add more with `extra_packages`, `extra_aur`, `extra_services` and a
 `post_install` script (see [installing](installing.md)).
 
+### Updating the helper commands
+
+The helper commands are copies made at install time. `arch-tools update` brings them (and the
+lists `arch-apps` uses) to the latest release. A system installed before `arch-tools` existed
+unpacks a release and runs `sudo bash arch-installer/lib/install-tools.sh` once. Neither
+changes anything else: not the system, the boot setup or your files. `arch-tools` trusts the
+release it downloads as much as you trusted the installer, and verifies it against the
+published SHA-256.
+
 There is no Flatpak and no software store. If Flatpak is ever added it will be user-scope
 only.
 
@@ -139,7 +148,8 @@ Gentoo-style: a green `user@host` and blue path prompt (red host for root), colo
 | Command | What it does |
 |---|---|
 | `arch-doctor` | Checks boot, Secure Boot signing, snapshots, services, network and the gaming setup |
-| `arch-apps` | Installs the default applications you are missing, from the lists of your release (`--list` only shows them, `--only a,b` installs just those). For a newer release's defaults, unpack that release and run its `lib/arch-apps.sh`. It updates the system first |
+| `arch-tools` | `arch-tools check` compares the installed tools with the latest GitHub release; `arch-tools update` downloads it, checks its SHA-256 and replaces only the helper commands and their lists. `--file TARBALL` updates from a release you already downloaded |
+| `arch-apps` | Installs the default applications you are missing, from the lists of your release (`--list` only shows them, `--only a,b` installs just those). For a newer release's defaults, run `arch-tools update` first. It updates the system first |
 | `arch-update` | Shows Arch news, refreshes mirrors, runs `paru -Syu`, cleans the package cache |
 | `arch-rollback` | A snapper rollback of `/` plus a rebuilt boot menu |
 | `arch-sign-boot` | Rebuilds and signs GRUB and the kernel (run by a pacman hook) |
