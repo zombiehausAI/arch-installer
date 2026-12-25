@@ -2,7 +2,7 @@ mount_new "$(part "$D0" 3)" "$(part "$D0" 1)"
 verify_base_system tester
 pq() { pacman -r "$CHECK" --dbpath "$CHECK/var/lib/pacman" -Q "$@"; }
 for pkg in plasma-desktop steam wine vlc ffmpeg qemu-desktop libvirt virt-manager swtpm edk2-ovmf \
-    paru-bin brave-bin brave-origin-bin vscodium-bin lug-helper steam-devices ntsync-autoload; do
+    paru-bin brave-bin brave-origin-bin vscodium-bin lug-helper steam-devices ntsync-autoload dxvk-bin vkd3d lib32-vkd3d lib32-vulkan-icd-loader lib32-gnutls; do
     check "package installed: $pkg" pq "$pkg"
 done
 check "no firefox" bash -c "! pacman -r $CHECK --dbpath $CHECK/var/lib/pacman -Q firefox"

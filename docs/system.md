@@ -31,12 +31,12 @@ Hyprland (a tiling Wayland compositor) comes ready to use, set up in `lib/hyprla
 ## Applications
 
 You are asked which to install (answers key `apps`; `none` installs none). The default is
-`brave,vscodium,vlc,steam,wine,lug-helper,python312` (with no desktop: just `python312`).
+`brave,vscodium,vlc,steam,wine,dxvk,lug-helper,python312` (with no desktop: just `python312`).
 
 | Group | Choices |
 |---|---|
 | Browser, editor, media | `brave` (installs `brave-bin` and `brave-origin-bin`; the only browser), `vscodium`, `vlc` |
-| Games | `steam`, `wine` (with winetricks, mono and gecko), `lug-helper` (Star Citizen Linux Users Group helper), `lutris`, `gamescope`, `gamemode`, `mangohud`, `protontricks`, `protonup-qt`, `lact`, `vulkan-tools` |
+| Games | `steam`, `wine` (with winetricks, mono and gecko), `dxvk` (Direct3D 9/10/11 on Vulkan, with `vkd3d` for Direct3D 12 and the 32-bit Vulkan, GnuTLS, PulseAudio and PipeWire libraries it needs; `dxvk-bin` from the AUR), `lug-helper` (Star Citizen Linux Users Group helper), `lutris`, `gamescope`, `gamemode`, `mangohud`, `protontricks`, `protonup-qt`, `lact`, `vulkan-tools` |
 | System | `btrbk`, `linux-lts`, `linux-zen` (both get GRUB entries and re-signing), `zram-generator`, `nftables` |
 | Shell and tools | `zsh`, `tmux`, `neovim`, `btop`, `ripgrep`, `fastfetch` |
 | Python | `python312`: Python 3.12 (`python3.12`) next to the system Python 3.14, for AI and ML projects that need it; `uv` comes with it |
@@ -60,6 +60,8 @@ When any game application is chosen, matched to a working gaming install:
 - `uinput` loaded for Steam Input.
 - Controller and VR udev rules (`steam-devices`).
 - `ntsync` loaded (`ntsync-autoload`).
+- DXVK for Windows games under Wine: `dxvk-bin` is installed, but a Wine prefix only uses it
+  after `setup_dxvk install` is run in that prefix (Steam and Proton bring their own DXVK).
 - Your user in the `video`, `render` and `input` groups.
 
 ## Every install also gets

@@ -7,6 +7,7 @@ declare -A APP_REPO=(
     [steam]="lib32-mesa lib32-vulkan-radeon lib32-vulkan-intel steam steam-devices ttf-liberation ntsync-autoload"
     [wine]="wine winetricks wine-mono wine-gecko ntsync-autoload"
     [lug-helper]="zenity polkit"
+    [dxvk]="vulkan-icd-loader lib32-vulkan-icd-loader vkd3d lib32-vkd3d lib32-gnutls lib32-libpulse lib32-pipewire lib32-alsa-plugins"
     [python312]="uv"
     [vlc]="vlc"
     [lutris]="lutris"
@@ -33,10 +34,11 @@ declare -A APP_AUR=(
     [vscodium]="vscodium-bin"
     [lug-helper]="lug-helper"
     [protonup-qt]="protonup-qt"
+    [dxvk]="dxvk-bin"
     [python312]="python312"
 )
 declare -A APP_SERVICE=([nftables]="nftables.service" [lact]="lactd.service")
-GAMING_APPS=(steam wine lug-helper lutris gamescope gamemode mangohud protontricks protonup-qt lact)
+GAMING_APPS=(steam wine dxvk lug-helper lutris gamescope gamemode mangohud protontricks protonup-qt lact)
 
 # Packages every install gets, besides the desktop and firmware.
 BASE_EXTRAS=(reflector pacman-contrib bluez-utils pciutils usbutils man-pages smartmontools
@@ -47,7 +49,7 @@ show_app_choices() {
     echo
     echo "Applications and extras (comma list, or none). Choose from:"
     echo "  browser, editor, media: brave (with brave-origin) vscodium vlc"
-    echo "  games: steam wine lug-helper lutris gamescope gamemode mangohud protontricks"
+    echo "  games: steam wine dxvk lug-helper lutris gamescope gamemode mangohud protontricks"
     echo "         protonup-qt lact vulkan-tools"
     echo "  system: btrbk linux-lts linux-zen zram-generator nftables"
     echo "  shell and tools: zsh tmux neovim btop ripgrep fastfetch"
@@ -55,7 +57,7 @@ show_app_choices() {
 }
 
 ask_apps() {
-    local app default="brave,vscodium,vlc,steam,wine,lug-helper,python312" bad
+    local app default="brave,vscodium,vlc,steam,wine,dxvk,lug-helper,python312" bad
     if [[ $DESKTOP == None* ]]; then default="python312"; fi
     APPS=""
     show_app_choices

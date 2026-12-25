@@ -12,7 +12,7 @@ machine's disks.
 | Installer environment | Fedora 45 Workstation live ISO (the installer runs from a live USB like this) |
 | Old system for keep/restore tests | openSUSE Tumbleweed minimal VM image (EFI + btrfs with `@/home`, as on the author's machine) |
 | Installed system | Arch Linux, current packages from the mirrors at the time of the run (kernel 7.3.10) |
-| Date of the runs | 2026-12-24 and 2026-12-25; the final pass below ran against the code released as 1.0.0 |
+| Date of the runs | 2026-12-24 and 2026-12-25; the final pass below ran against the code released as 1.0.0, and `full-defaults` was run again for 1.0.1 (DXVK) |
 
 Each scenario builds its disks, runs the installer unattended, checks the result from the
 live session, then **powers off, boots the installed Arch from the same disks** and checks it
@@ -27,7 +27,7 @@ Status: **passed** means the install checks and, where listed, the boot checks a
 | `blank-small` | Scratch install on a blank 40 GB disk (one btrfs for system and home) | passed, booted |
 | `blank-large` | Blank 500 GB disk plus a second 100 GB disk: 488M EFI, 61035M swap, 244140M system, home on the rest spanning both disks | passed, booted |
 | `hyprland` | Hyprland desktop: greetd login, Lua config in the home and `/etc/skel`, `Hyprland --verify-config` | passed, booted |
-| `full-defaults` | KDE Plasma with the default apps: brave, brave-origin, vscodium, vlc, Steam, Wine, lug-helper; AUR builds; gaming settings; KVM and libvirt | passed, booted |
+| `full-defaults` | KDE Plasma with the default apps: brave, brave-origin, vscodium, vlc, Steam, Wine, DXVK (and its Vulkan and 32-bit libraries), lug-helper; AUR builds; gaming settings; KVM and libvirt | passed, booted |
 | `ext4-home` | Reformat everything except a separate ext4 `/home`; home keeps its marker file, UUID and label; old ext4 system erased | passed, booted |
 | `home-two-drives` | btrfs `/home` across two whole drives with no partition tables, kept while the system is reformatted | passed, booted |
 | `home-two-drives-swapped` | The same with the drives joined in the opposite order | passed, booted |

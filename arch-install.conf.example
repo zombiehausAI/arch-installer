@@ -27,7 +27,7 @@ username=alice                # with a kept home: the name of the existing home 
 password=change-me            # or password_hash=$6$... (from: openssl passwd -6)
 #hostname=archbox             # default: the old system's hostname, else archbox
 #timezone=Europe/Berlin       # default: old system's, else the live session's
-apps=brave,vscodium,vlc,steam,wine,lug-helper,python312   # or none. Also: lutris, gamescope, gamemode,
+apps=brave,vscodium,vlc,steam,wine,dxvk,lug-helper,python312   # or none. Also: lutris, gamescope, gamemode,
                               # mangohud, protontricks, protonup-qt, lact, vulkan-tools, btrbk,
                               # linux-lts, linux-zen, zram-generator, nftables, zsh, tmux,
                               # neovim, btop, ripgrep, fastfetch
