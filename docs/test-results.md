@@ -64,6 +64,15 @@ gaming `vm.max_map_count`, `uinput` and multilib.
    of the filesystem when the root is the `@/.snapshots/1/snapshot` subvolume. The boot stopped
    at a `grub>` prompt. The path now comes from `grub-mkrelpath`.
 
+## Reports from real hardware
+
+| Date | What was run | Result |
+|---|---|---|
+| 2026-12-25 | A fresh install (new layout) from a Fedora live USB, KDE Plasma | Took about 7 minutes and booted into a KDE Plasma desktop. **Secure Boot did not work**: the blue key enrollment screen did not let the tester through, so the system was booted with Secure Boot off. Cause not yet known (the enrollment password is the suspect; see the [Secure Boot page](boot-and-secure-boot.md)). |
+
+Keeping an existing home, the set-aside (`@old-*`), tar backups, restoring and `arch-remove-old`
+have no real-hardware report yet.
+
 ## Not tested
 
 - **The blue MokManager key-enrollment screen.** The Secure Boot test puts the installer's key
@@ -72,6 +81,7 @@ gaming `vm.max_map_count`, `uinput` and multilib.
   not tested: a shim reused from another distribution's EFI partition, and firmware where the
   Microsoft 3rd party UEFI CA is off. See [boot and Secure Boot](boot-and-secure-boot.md).
 - **Real hardware.** Everything above is virtual: virtio disks, QEMU's UEFI firmware, no GPU.
+  See "Reports from real hardware" below for the one run outside the VMs.
 - **The Python 3.12 option** (`python312` with `uv`), which was added late and left out of the
   runs on purpose.
 - **A graphical session.** The VM has no display, so Plasma and Hyprland were checked up to

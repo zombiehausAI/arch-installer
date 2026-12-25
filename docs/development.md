@@ -64,7 +64,8 @@ Pushing a `v*` tag by hand also works, but the tag must match `VERSION`.
 - The blue MokManager enrollment screen, Plymouth, and booting into snapshots with
   `grub-btrfs` have not been exercised; plain and Secure Boot boots are covered by the VM
   tests ([results](test-results.md)).
-- Not yet run on real hardware.
+- Real hardware: one fresh install has been reported working (Secure Boot enrollment failed, see
+  [test results](test-results.md)); keep-home, backup and restore have only run in VMs.
 - A home already mounted in the live session may not be detected.
 - Only one user from a kept home is created.
 - No NVIDIA driver; no TPM or disk encryption; no encrypted drives, LVM or RAID; no

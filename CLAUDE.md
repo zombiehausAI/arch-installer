@@ -106,7 +106,9 @@ Each run that keeps a home must leave a marker file in it intact.
 
 ## Known gaps
 
-- Not yet run on real hardware. The VM suite (`tests/run.sh`, results in `docs/test-results.md`)
+- Real hardware: one fresh install (2026-12-25 report, `MODE=new`) worked and booted KDE, but Secure Boot
+  enrollment failed at the blue MokManager screen. Keeping a home, the set-aside, tar backup and
+  restore have no real-hardware report. The VM suite (`tests/run.sh`, results in `docs/test-results.md`)
   installs and boots every scenario, including Secure Boot.
 - A home already mounted in the live session may not be detected.
 - Only one user from a kept home is created.
