@@ -1,0 +1,5 @@
+extra_checks() {
+    check "arch-apps sees the missing default (python312)" bash -c 'arch-apps --list | grep -q python312'
+    check "arch-apps installs an app" bash -c 'arch-apps --only mumble --yes && pacman -Q mumble'
+    check "arch-apps reports nothing missing for it afterwards" bash -c 'arch-apps --only mumble --list | grep -q "Every default"'
+}

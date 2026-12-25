@@ -2,6 +2,9 @@
 # shellcheck shell=bash disable=SC2034
 
 APPS=""
+# What the install offers as its answer to "Applications" (arch-apps uses the same lists).
+DEFAULT_APPS="brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,python312"
+DEFAULT_APPS_CONSOLE="python312"
 # Repo packages for each choice (a name can also be in APP_AUR). 32-bit ones need multilib.
 declare -A APP_REPO=(
     [steam]="lib32-mesa lib32-vulkan-radeon lib32-vulkan-intel steam steam-devices ttf-liberation ntsync-autoload"
@@ -11,7 +14,7 @@ declare -A APP_REPO=(
     [game-libs]="openal libva lib32-libva sdl2-compat sdl3 lib32-sdl3"
     [discord]="discord"
     [mumble]="mumble"
-    [obs]="obs-studio"
+    [obs]="obs-studio v4l2loopback-dkms"
     [moonlight]="moonlight-qt"
     [python312]="uv"
     [vlc]="vlc"
@@ -23,8 +26,8 @@ declare -A APP_REPO=(
     [lact]="lact"
     [vulkan-tools]="vulkan-tools mesa-utils"
     [btrbk]="btrbk"
-    [linux-lts]="linux-lts"
-    [linux-zen]="linux-zen"
+    [linux-lts]="linux-lts linux-lts-headers"
+    [linux-zen]="linux-zen linux-zen-headers"
     [zram-generator]="zram-generator"
     [nftables]="nftables"
     [zsh]="zsh"
@@ -50,7 +53,7 @@ GAMING_APPS=(steam wine dxvk game-libs sunshine lug-helper lutris gamescope game
 BASE_EXTRAS=(reflector pacman-contrib bluez-utils pciutils usbutils man-pages smartmontools
     nvme-cli lm_sensors rsync wget unzip zip bash-completion openssh ufw ffmpeg
     qemu-desktop libvirt edk2-ovmf swtpm dnsmasq dmidecode virtiofsd cabextract 7zip
-    cups cups-filters ghostscript gutenprint avahi nss-mdns ipp-usb sane sane-airscan
+    cups cups-filters ghostscript gutenprint avahi nss-mdns ipp-usb sane sane-airscan dkms linux-headers
     pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber rtkit alsa-utils)
 
 show_app_choices() {
@@ -66,8 +69,8 @@ show_app_choices() {
 }
 
 ask_apps() {
-    local app default="brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,python312" bad
-    if [[ $DESKTOP == None* ]]; then default="python312"; fi
+    local app default=$DEFAULT_APPS bad
+    if [[ $DESKTOP == None* ]]; then default=$DEFAULT_APPS_CONSOLE; fi
     APPS=""
     show_app_choices
     while true; do
@@ -138,6 +141,12 @@ install_repo_apps() {
     if ! arch-chroot "$TARGET" pacman -Sy --noconfirm --needed "${pkgs[@]}"; then
         echo "Warning: ${pkgs[*]} was not all installed. Run pacman -S on them later."
         return 0
+    fi
+    if has_app obs; then
+        # The virtual camera: the module loads at boot, as one device that apps see as a camera.
+        echo v4l2loopback > "$TARGET/etc/modules-load.d/v4l2loopback.conf"
+        echo 'options v4l2loopback exclusive_caps=1 card_label="OBS Virtual Camera"' \
+            > "$TARGET/etc/modprobe.d/v4l2loopback.conf"
     fi
     if has_app linux-lts || has_app linux-zen; then
         arch-chroot "$TARGET" grub-mkconfig -o /boot/grub/grub.cfg

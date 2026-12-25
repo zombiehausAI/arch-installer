@@ -13,6 +13,8 @@ check "sshd listening on 22" bash -c 'ss -ltn | grep -q ":22 "'
 check "firewall active" bash -c 'ufw status | grep -q "Status: active"'
 check "firewall allows ssh" bash -c 'ufw status | grep -q "22"'
 check "snapper works" snapper -c root list
+check "dkms and kernel headers installed" bash -c 'pacman -Q dkms linux-headers'
+check "arch-apps runs" bash -c 'arch-apps --list'
 check "pipewire units enabled for users" bash -c 'systemctl --global is-enabled pipewire.socket pipewire-pulse.socket wireplumber.service'
 check "no pulseaudio daemon installed" bash -c '! pacman -Q pulseaudio'
 check "printer drivers installed" bash -c 'pacman -Q brlaser epson-inkjet-printer-escpr2'

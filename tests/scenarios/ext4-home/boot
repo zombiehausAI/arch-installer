@@ -1,0 +1,5 @@
+extra_checks() {
+    check "v4l2loopback built by dkms" bash -c 'dkms status | grep -q "v4l2loopback.*installed"'
+    check "virtual camera module loaded" bash -c 'lsmod | grep -q "^v4l2loopback"'
+    check "virtual camera device exists" bash -c 'ls /dev/video* >/dev/null'
+}

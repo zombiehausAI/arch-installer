@@ -12,7 +12,7 @@ machine's disks.
 | Installer environment | Fedora 45 Workstation live ISO (the installer runs from a live USB like this) |
 | Old system for keep/restore tests | openSUSE Tumbleweed minimal VM image (EFI + btrfs with `@/home`, as on the author's machine) |
 | Installed system | Arch Linux, current packages from the mirrors at the time of the run (kernel 7.3.10) |
-| Date of the runs | 2026-12-24 and 2026-12-25; the final pass below ran against the code released as 1.0.0, and `full-defaults` was run again for 1.0.1 (DXVK) and 1.0.3 (OBS, Discord, Mumble, Moonlight, Sunshine, game libraries); for 1.0.4 it was run with the Plasma admin tools and printing (CUPS, avahi), and `blank-small` was run for 1.0.5 (PipeWire on every install; the Brother and Epson drivers build and install). The scanning packages and scanner apps have not been tested |
+| Date of the runs | 2026-12-24 and 2026-12-25; the final pass below ran against the code released as 1.0.0, and `full-defaults` was run again for 1.0.1 (DXVK) and 1.0.3 (OBS, Discord, Mumble, Moonlight, Sunshine, game libraries); for 1.0.6 `ext4-home` passed with DKMS, the OBS virtual camera and the Flatpak note, but `arch-apps` was not yet run in a VM; for 1.0.4 it was run with the Plasma admin tools and printing (CUPS, avahi), and `blank-small` was run for 1.0.5 (PipeWire on every install; the Brother and Epson drivers build and install). The scanning packages and scanner apps have not been tested |
 
 Each scenario builds its disks, runs the installer unattended, checks the result from the
 live session, then **powers off, boots the installed Arch from the same disks** and checks it

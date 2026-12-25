@@ -83,6 +83,10 @@ setup_shim() {
         -keyout "$TARGET/etc/secure-boot/mok.key.pem" -out "$TARGET/etc/secure-boot/mok.crt.pem" 2>/dev/null
     chmod 600 "$TARGET/etc/secure-boot/mok.key.pem"
     openssl x509 -outform DER -in "$TARGET/etc/secure-boot/mok.crt.pem" -out "$TARGET/etc/secure-boot/mok.crt.der"
+    # DKMS signs the modules it builds with the same key, so they load with Secure Boot on.
+    install -d "$TARGET/etc/dkms/framework.conf.d"
+    printf '%s\n' 'mok_signing_key="/etc/secure-boot/mok.key.pem"' 'mok_certificate="/etc/secure-boot/mok.crt.pem"' \
+        > "$TARGET/etc/dkms/framework.conf.d/10-arch-installer.conf"
     install -m 755 "$HERE/lib/sign-boot.sh" "$TARGET/usr/local/sbin/arch-sign-boot"
     cat > "$TARGET/etc/pacman.d/hooks/99-sign-boot.hook" <<'HOOK'
 [Trigger]

@@ -84,6 +84,11 @@ When any game application is chosen, matched to a working gaming install:
 - **Packages:** `reflector`, `pacman-contrib`, `bluez-utils`, `pciutils`, `usbutils`,
   `man-pages`, `smartmontools`, `nvme-cli`, `lm_sensors`, `rsync`, `wget`, `unzip`, `zip`, `7zip`, `cabextract`,
   `bash-completion`, `openssh`, `ufw` and `ffmpeg`, plus the printing and virtualization packages below.
+- **DKMS:** `dkms` and `linux-headers` (plus the headers for `linux-lts` or `linux-zen` when you
+  choose them), so out-of-tree kernel modules such as `v4l2loopback-dkms` (OBS virtual camera)
+  build on install and on every kernel update. With Secure Boot set up, DKMS signs the modules
+  with the installer's own key, the one you enroll at the blue screen. Choosing `obs` also
+  installs `v4l2loopback-dkms` and loads it at boot, for OBS's virtual camera.
 - **Printing:** CUPS (started on demand by `cups.socket`) with `cups-filters`, Ghostscript and
   Gutenprint drivers. `avahi` and `nss-mdns` find network printers (the firewall allows
   5353/udp for it), and `ipp-usb` handles USB printers that speak IPP. Add printers in System
@@ -134,6 +139,7 @@ Gentoo-style: a green `user@host` and blue path prompt (red host for root), colo
 | Command | What it does |
 |---|---|
 | `arch-doctor` | Checks boot, Secure Boot signing, snapshots, services, network and the gaming setup |
+| `arch-apps` | Installs the default applications you are missing, from the lists of your release (`--list` only shows them, `--only a,b` installs just those). For a newer release's defaults, unpack that release and run its `lib/arch-apps.sh`. It updates the system first |
 | `arch-update` | Shows Arch news, refreshes mirrors, runs `paru -Syu`, cleans the package cache |
 | `arch-rollback` | A snapper rollback of `/` plus a rebuilt boot menu |
 | `arch-sign-boot` | Rebuilds and signs GRUB and the kernel (run by a pacman hook) |

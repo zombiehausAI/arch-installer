@@ -26,6 +26,8 @@ install_tools() {
     install -D -m 755 "$HERE/lib/arch-doctor.sh" "$TARGET/usr/local/sbin/arch-doctor"
     install -D -m 755 "$HERE/lib/arch-rollback.sh" "$TARGET/usr/local/sbin/arch-rollback"
     install -D -m 755 "$HERE/lib/arch-update.sh" "$TARGET/usr/local/bin/arch-update"
+    install -D -m 755 "$HERE/lib/arch-apps.sh" "$TARGET/usr/local/bin/arch-apps"
+    install -D -m 644 "$HERE/lib/apps.sh" "$TARGET/usr/local/lib/arch-installer/apps.sh"
 }
 
 # Runs early in configure_system, before anything installs packages in the chroot.

@@ -16,6 +16,7 @@ Everything is installed with `pacstrap` unless it says AUR (built with `paru`).
 | Graphics drivers | `mesa`, `vulkan-radeon`, `vulkan-intel`, `intel-media-driver` |
 | Network and Bluetooth | `networkmanager`, `bluez`, `bluez-utils`, `openssh`, `ufw` |
 | Audio | `pipewire`, `pipewire-pulse`, `pipewire-alsa`, `pipewire-jack`, `wireplumber`, `rtkit`, `alsa-utils` (every install, with or without a desktop) |
+| Kernel modules | `dkms`, `linux-headers`; with `linux-lts` or `linux-zen` also `linux-lts-headers` or `linux-zen-headers` |
 | Printing | `cups`, `cups-filters`, `ghostscript`, `gutenprint`, `avahi`, `nss-mdns`, `ipp-usb`, `sane`, `sane-airscan`; with a desktop also `print-manager` (KDE Plasma) or `system-config-printer` and `simple-scan` (the others) |
 | Tools | `reflector`, `pacman-contrib`, `pciutils`, `usbutils`, `smartmontools`, `nvme-cli`, `lm_sensors`, `rsync`, `wget`, `unzip`, `zip`, `7zip`, `cabextract`, `bash-completion`, `ffmpeg` |
 | Virtualization | `qemu-desktop`, `libvirt`, `edk2-ovmf`, `swtpm`, `dnsmasq`, `dmidecode`, `virtiofsd` |
@@ -53,7 +54,7 @@ all but LXQt get `lightdm` and `lightdm-gtk-greeter`.
 | `brave` | AUR: `brave-bin`, `brave-origin-bin` |
 | `vscodium` | AUR: `vscodium-bin` |
 | `vlc` | `vlc` |
-| `obs` | `obs-studio` |
+| `obs` | `obs-studio`, `v4l2loopback-dkms` (virtual camera, loaded at boot) |
 | `discord`, `mumble` | `discord`, `mumble` |
 | `moonlight` | `moonlight-qt` |
 | `sunshine` | AUR: `sunshine` |
