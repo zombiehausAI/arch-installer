@@ -67,7 +67,7 @@ When any game application is chosen, matched to a working gaming install:
 ## Every install also gets
 
 - **Packages:** `reflector`, `pacman-contrib`, `bluez-utils`, `pciutils`, `usbutils`,
-  `man-pages`, `smartmontools`, `nvme-cli`, `lm_sensors`, `rsync`, `wget`, `unzip`, `zip`,
+  `man-pages`, `smartmontools`, `nvme-cli`, `lm_sensors`, `rsync`, `wget`, `unzip`, `zip`, `7zip`, `cabextract`,
   `bash-completion`, `openssh`, `ufw` and `ffmpeg`, plus the virtualization packages below.
 - **Services on by default:** NetworkManager, `sshd` (no root login over SSH), the `ufw`
   firewall (incoming denied, SSH allowed; the SSH rule is added by a one-time service at
