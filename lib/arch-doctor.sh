@@ -26,11 +26,14 @@ check_boot() {
     if [[ -d /sys/firmware/efi ]]; then ok "booted in UEFI mode"; else bad "not booted in UEFI mode"; fi
     if grep -q ' Arch' < <(efibootmgr 2>/dev/null); then ok "firmware has an Arch boot entry"; else note "no boot entry named Arch"; fi
     if [[ ! -f $crt ]]; then note "Secure Boot not set up (no key in /etc/secure-boot)"; return; fi
-    if [[ $(efivar_flag SecureBoot) == 1 ]]; then ok "Secure Boot is on"; else note "Secure Boot is off in the firmware"; fi
+    local sb_on=no
+    if [[ $(efivar_flag SecureBoot) == 1 ]]; then sb_on=yes; ok "Secure Boot is on"; else note "Secure Boot is off in the firmware"; fi
     if grep -q "Arch Linux Secure Boot key" < <(mokutil --list-enrolled 2>/dev/null); then
         ok "the signing key is enrolled"
+    elif [[ $sb_on == yes ]]; then
+        bad "the signing key is not enrolled (finish the blue screen at boot, or: mokutil --import /etc/secure-boot/mok.crt.der)"
     else
-        bad "the signing key is not enrolled (finish the blue screen at boot, or: mokutil --import)"
+        note "the signing key is not enrolled yet; do that before turning Secure Boot on (mokutil --import /etc/secure-boot/mok.crt.der, then reboot)"
     fi
     for file in /boot/efi/EFI/Arch/grubx64.efi /boot/efi/EFI/Arch/grub.efi /boot/vmlinuz-*; do
         [[ -f $file ]] || continue

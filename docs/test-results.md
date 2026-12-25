@@ -107,8 +107,10 @@ one commit:
 |---|---|---|
 | 2026-12-25 | A fresh install (new layout) from a Fedora live USB, KDE Plasma | Took about 7 minutes and booted into a KDE Plasma desktop. **Secure Boot did not work**: the blue key enrollment screen did not let the tester through, so the system was booted with Secure Boot off. Cause not yet known (the enrollment password is the suspect; see the [Secure Boot page](boot-and-secure-boot.md)). |
 
-Keeping an existing home, the set-aside (`@old-*`), tar backups, restoring and `arch-remove-old`
-have no real-hardware report yet.
+| 2026-12-25 | Release 1.1.0, "reformat but keep home" on the tester's main machine | The kept `@home` subvolume was left intact and the machine booted straight into it. `arch-doctor` passed except the signing key, which was not enrolled because Secure Boot was left off and the enrollment was skipped. Secure Boot enrollment has not been retried yet. |
+
+The set-aside (`@old-*`) on real hardware, tar backups, restoring and `arch-remove-old` have no
+real-hardware report yet.
 
 ## Not tested
 
