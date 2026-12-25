@@ -158,6 +158,7 @@ configure_system() {
     install_repo_apps
     setup_aur
     install_extras
+    note_flatpak_conflicts
 }
 
 # Keeps the log and boots straight into Arch.

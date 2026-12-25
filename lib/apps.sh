@@ -189,3 +189,60 @@ install_extras() {
     fi
     return 0
 }
+
+# Flatpak apps in a kept home whose native version this install added: the Flatpak id, and
+# the application choice (see APP_REPO) that brings the native one.
+declare -A FLATPAK_NATIVE=(
+    [com.obsproject.Studio]="obs obs-studio"
+    [com.moonlight_stream.Moonlight]="moonlight moonlight-qt"
+    [dev.lizardbyte.app.Sunshine]="sunshine sunshine"
+    [com.discordapp.Discord]="discord discord"
+    [info.mumble.Mumble]="mumble mumble"
+    [org.videolan.VLC]="vlc vlc"
+    [com.valvesoftware.Steam]="steam steam"
+    [net.lutris.Lutris]="lutris lutris"
+    [com.brave.Browser]="brave brave-bin"
+    [com.vscodium.codium]="vscodium vscodium-bin"
+    [net.davidotek.pupgui2]="protonup-qt protonup-qt"
+)
+
+# A kept home can hold user Flatpaks. This system has no Flatpak, so they cannot run, and the
+# native versions installed here read other folders. Nothing is deleted: a note in the home
+# lists the apps that exist twice and what to do. An existing note is never overwritten.
+note_flatpak_conflicts() {
+    local home=$TARGET/home/$USER_NAME note=$TARGET/home/$USER_NAME/FLATPAK-CONFLICTS.txt
+    local id choice pkg lines=()
+    [[ -d $home/.local/share/flatpak/app && ! -e $note ]] || return 0
+    for id in "${!FLATPAK_NATIVE[@]}"; do
+        read -r choice pkg <<< "${FLATPAK_NATIVE[$id]}"
+        if [[ -d $home/.local/share/flatpak/app/$id ]] && has_app "$choice"; then
+            lines+=("  $id   (native: $pkg)")
+        fi
+    done
+    ((${#lines[@]})) || return 0
+    {
+        echo "Apps installed twice: Flatpak (from your old system) and native (from this install)"
+        echo "======================================================================================"
+        echo
+        printf '%s\n' "${lines[@]}" | sort
+        echo
+        echo "Flatpak is not installed on this system, so the Flatpak copies cannot start. The native"
+        echo "versions keep their settings in ~/.config, not in ~/.var/app, so old settings were not"
+        echo "carried over. Nothing was deleted. Pick one for each app:"
+        echo
+        echo "KEEP THE NATIVE VERSION and remove the Flatpak copy:"
+        echo "  rm -rf ~/.local/share/flatpak/app/<id>"
+        echo "  Your old settings stay in ~/.var/app/<id>. Copy what you want to the native app's"
+        echo "  folder in ~/.config first, then delete ~/.var/app/<id> when you no longer need it."
+        echo "  If no Flatpak apps are left, ~/.local/share/flatpak (the runtimes) can go too."
+        echo
+        echo "KEEP THE FLATPAK VERSION and remove the native one:"
+        echo "  sudo pacman -S flatpak"
+        echo "  sudo pacman -Rns <native package>"
+        echo "  Flatpak must stay user-scope: use 'flatpak --user ...' only."
+        echo
+        echo "Delete this file when you are done; it is only written once."
+    } > "$note"
+    arch-chroot "$TARGET" chown "$USER_NAME:" "/home/$USER_NAME/FLATPAK-CONFLICTS.txt" || true
+    echo "Note written to ~/FLATPAK-CONFLICTS.txt: some apps exist as Flatpak and native."
+}

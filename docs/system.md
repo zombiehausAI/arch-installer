@@ -58,6 +58,14 @@ The answers file can add more with `extra_packages`, `extra_aur`, `extra_service
 There is no Flatpak and no software store. If Flatpak is ever added it will be user-scope
 only.
 
+## Flatpak apps in a kept home
+
+When a kept home holds user Flatpak apps and this install added the native version of the same
+app (OBS, Moonlight, Sunshine, Discord, Mumble, VLC, Steam, Lutris, Brave, VSCodium, ProtonUp-Qt),
+the installer writes `~/FLATPAK-CONFLICTS.txt` listing them. Flatpak is not installed here, so the
+Flatpak copies cannot start, and the native apps read other settings folders. The note explains
+how to remove either copy. Nothing is deleted, and an existing note is never overwritten.
+
 ## Gaming setup
 
 When any game application is chosen, matched to a working gaming install:
