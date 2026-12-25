@@ -10,9 +10,12 @@ restore them.
 
 1. Boot a Fedora live USB in UEFI mode. Secure Boot can stay on.
 2. Connect to the network.
-3. Download `arch-installer.tar.gz` from the latest release, then:
+3. Download `arch-installer.tar.gz` from the latest release in the live session's browser. It
+   lands in `~/Downloads`, so the terminal has to look there first:
 
 ```bash
+cd ~/Downloads
+ls arch-installer.tar.gz        # must list the file; "No such file" means the download did not finish
 tar -xzf arch-installer.tar.gz
 bash arch-installer/arch-install.sh
 ```
