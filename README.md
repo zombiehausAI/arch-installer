@@ -35,8 +35,12 @@ For a fully automated install, put the answers in a file
 - **Sets up the basics:** NetworkManager, SSH, a firewall, KVM with libvirt, snapshots (Snapper with
   `grub-btrfs`), the AUR (`paru`), all firmware, a Plymouth boot splash, Secure Boot
   through shim, and Gentoo-style console colors, and a hardware clock kept in local time.
-- **Adds helper commands:** `arch-doctor`, `arch-update`, `arch-rollback`,
-  `arch-sign-boot` and `arch-remove-old`.
+- **Adds helper commands** you can run from the terminal on the new system:
+  - `arch-doctor`: checks the install (boot, Secure Boot, snapshots, services, network, gaming) and prints ok or FAIL for each check.
+  - `arch-update`: shows the latest Arch news, then updates the system and AUR packages in one go, with snapshots around it.
+  - `arch-rollback`: rolls the system back to a snapper snapshot.
+  - `arch-sign-boot`: re-signs the boot files for Secure Boot; a hook runs it after kernel and GRUB upgrades, so you rarely need it.
+  - `arch-remove-old`: deletes the old system and other data the installer kept; this cannot be undone.
 
 ## Documentation
 
