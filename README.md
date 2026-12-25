@@ -46,6 +46,7 @@ For a fully automated install, put the answers in a file
 | [docs/layouts.md](docs/layouts.md) | The three choices, what can be kept, the new layout |
 | [docs/backup-and-restore.md](docs/backup-and-restore.md) | Restoring a set-aside system, tar backups, `arch-remove-old` |
 | [docs/system.md](docs/system.md) | Desktops, apps, gaming setup, defaults and helper commands |
+| [docs/packages.md](docs/packages.md) | Every package a default install gets |
 | [docs/boot-and-secure-boot.md](docs/boot-and-secure-boot.md) | GRUB, Plymouth, shim and MOK |
 | [docs/testing.md](docs/testing.md) | The KVM test suite |
 | [docs/test-results.md](docs/test-results.md) | What was tested, the results, the bugs found, and what is not tested |

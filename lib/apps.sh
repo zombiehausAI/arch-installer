@@ -8,6 +8,11 @@ declare -A APP_REPO=(
     [wine]="wine winetricks wine-mono wine-gecko ntsync-autoload"
     [lug-helper]="zenity polkit"
     [dxvk]="vulkan-icd-loader lib32-vulkan-icd-loader vkd3d lib32-vkd3d lib32-gnutls lib32-libpulse lib32-pipewire lib32-alsa-plugins"
+    [game-libs]="openal libva lib32-libva sdl2-compat sdl3 lib32-sdl3"
+    [discord]="discord"
+    [mumble]="mumble"
+    [obs]="obs-studio"
+    [moonlight]="moonlight-qt"
     [python312]="uv"
     [vlc]="vlc"
     [lutris]="lutris"
@@ -35,10 +40,11 @@ declare -A APP_AUR=(
     [lug-helper]="lug-helper"
     [protonup-qt]="protonup-qt"
     [dxvk]="dxvk-bin"
+    [sunshine]="sunshine"
     [python312]="python312"
 )
 declare -A APP_SERVICE=([nftables]="nftables.service" [lact]="lactd.service")
-GAMING_APPS=(steam wine dxvk lug-helper lutris gamescope gamemode mangohud protontricks protonup-qt lact)
+GAMING_APPS=(steam wine dxvk game-libs sunshine lug-helper lutris gamescope gamemode mangohud protontricks protonup-qt lact)
 
 # Packages every install gets, besides the desktop and firmware.
 BASE_EXTRAS=(reflector pacman-contrib bluez-utils pciutils usbutils man-pages smartmontools
@@ -48,8 +54,9 @@ BASE_EXTRAS=(reflector pacman-contrib bluez-utils pciutils usbutils man-pages sm
 show_app_choices() {
     echo
     echo "Applications and extras (comma list, or none). Choose from:"
-    echo "  browser, editor, media: brave (with brave-origin) vscodium vlc"
-    echo "  games: steam wine dxvk lug-helper lutris gamescope gamemode mangohud protontricks"
+    echo "  browser, editor, media: brave (with brave-origin) vscodium vlc obs"
+    echo "  chat and streaming: discord mumble moonlight sunshine (game streaming host)"
+    echo "  games: steam wine dxvk game-libs lug-helper lutris gamescope gamemode mangohud protontricks"
     echo "         protonup-qt lact vulkan-tools"
     echo "  system: btrbk linux-lts linux-zen zram-generator nftables"
     echo "  shell and tools: zsh tmux neovim btop ripgrep fastfetch"
@@ -57,7 +64,7 @@ show_app_choices() {
 }
 
 ask_apps() {
-    local app default="brave,vscodium,vlc,steam,wine,dxvk,lug-helper,python312" bad
+    local app default="brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,python312" bad
     if [[ $DESKTOP == None* ]]; then default="python312"; fi
     APPS=""
     show_app_choices
@@ -94,6 +101,22 @@ setup_gaming_system() {
     echo 'vm.max_map_count = 16777216' > "$TARGET/etc/sysctl.d/80-gaming.conf"
     echo uinput > "$TARGET/etc/modules-load.d/uinput.conf"
     arch-chroot "$TARGET" usermod -aG video,render,input "$USER_NAME"
+    setup_sunshine
+}
+
+# Sunshine (game streaming host): the firewall opens its default ports (streaming and the 47990 web UI) once, at first boot
+# (ufw cannot add rules in a chroot), and its user service is enabled after the AUR build (install_aur_apps).
+setup_sunshine() {
+    has_app sunshine || return 0
+    local rule="" r
+    for r in 47984/tcp 47989/tcp 47990/tcp 48010/tcp 47998:48000/udp 48002/udp 48010/udp; do
+        rule+="ExecStart=/usr/bin/ufw allow $r"$'\n'
+    done
+    printf '%s\n' '[Unit]' 'Description=Open the Sunshine streaming ports (first boot)' 'After=ufw.service arch-firewall-ssh.service' \
+        'Requires=ufw.service' '' '[Service]' 'Type=oneshot' "${rule%$'\n'}" \
+        'ExecStartPost=/usr/bin/systemctl disable arch-firewall-sunshine.service' '' '[Install]' \
+        'WantedBy=multi-user.target' > "$TARGET/etc/systemd/system/arch-firewall-sunshine.service"
+    enable_units arch-firewall-sunshine.service
 }
 
 # Repo applications, in the new system. Steam and gamemode are 32-bit, so multilib is turned
@@ -134,6 +157,10 @@ install_aur_apps() {
     ((${#aur[@]})) || return 0
     if ! arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "paru -S --noconfirm --needed ${aur[*]}"; then
         echo "Warning: ${aur[*]} was not installed. Later: paru -S ${aur[*]}"
+    fi
+    if has_app sunshine; then
+        arch-chroot "$TARGET" systemctl --global enable sunshine.service \
+            || echo "Warning: the Sunshine user service was not enabled."
     fi
 }
 

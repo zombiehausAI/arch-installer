@@ -31,17 +31,18 @@ Hyprland (a tiling Wayland compositor) comes ready to use, set up in `lib/hyprla
 ## Applications
 
 You are asked which to install (answers key `apps`; `none` installs none). The default is
-`brave,vscodium,vlc,steam,wine,dxvk,lug-helper,python312` (with no desktop: just `python312`).
+`brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,python312` (with no desktop: just `python312`).
 
 | Group | Choices |
 |---|---|
-| Browser, editor, media | `brave` (installs `brave-bin` and `brave-origin-bin`; the only browser), `vscodium`, `vlc` |
-| Games | `steam`, `wine` (with winetricks, mono and gecko), `dxvk` (Direct3D 9/10/11 on Vulkan, with `vkd3d` for Direct3D 12 and the 32-bit Vulkan, GnuTLS, PulseAudio and PipeWire libraries it needs; `dxvk-bin` from the AUR), `lug-helper` (Star Citizen Linux Users Group helper), `lutris`, `gamescope`, `gamemode`, `mangohud`, `protontricks`, `protonup-qt`, `lact`, `vulkan-tools` |
+| Browser, editor, media | `brave` (installs `brave-bin` and `brave-origin-bin`; the only browser), `vscodium`, `vlc`, `obs` (`obs-studio`, native) |
+| Chat and streaming | `discord` and `mumble` (native), `moonlight` (`moonlight-qt`, client), `sunshine` (game streaming host, AUR; its ports, including the 47990 web UI, are opened in `ufw` at first boot and its user service is enabled for every login) |
+| Games | `steam`, `wine` (with winetricks, mono and gecko), `game-libs` (OpenAL, SDL2/SDL3 and VA-API, with the 32-bit SDL3 and VA-API libraries Wine and Steam games load), `dxvk` (Direct3D 9/10/11 on Vulkan, with `vkd3d` for Direct3D 12 and the 32-bit Vulkan, GnuTLS, PulseAudio and PipeWire libraries it needs; `dxvk-bin` from the AUR), `lug-helper` (Star Citizen Linux Users Group helper), `lutris`, `gamescope`, `gamemode`, `mangohud`, `protontricks`, `protonup-qt`, `lact`, `vulkan-tools` |
 | System | `btrbk`, `linux-lts`, `linux-zen` (both get GRUB entries and re-signing), `zram-generator`, `nftables` |
 | Shell and tools | `zsh`, `tmux`, `neovim`, `btop`, `ripgrep`, `fastfetch` |
 | Python | `python312`: Python 3.12 (`python3.12`) next to the system Python 3.14, for AI and ML projects that need it; `uv` comes with it |
 
-`brave`, `vscodium`, `lug-helper`, `protonup-qt` and `python312` come from the AUR and are built with
+`brave`, `vscodium`, `sunshine`, `lug-helper`, `protonup-qt` and `python312` come from the AUR and are built with
 `paru`; the rest come from the repos. Steam and gamemode turn on the `multilib` repo and
 install the 32-bit Mesa and Vulkan drivers first. `lug-helper` brings `zenity` and `polkit`.
 
