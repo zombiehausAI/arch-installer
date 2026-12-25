@@ -1,0 +1,160 @@
+# Optional applications and system extras: what you can pick, and how each is installed.
+# shellcheck shell=bash disable=SC2034
+
+APPS=""
+# Repo packages for each choice (a name can also be in APP_AUR). 32-bit ones need multilib.
+declare -A APP_REPO=(
+    [steam]="lib32-mesa lib32-vulkan-radeon lib32-vulkan-intel steam steam-devices ttf-liberation ntsync-autoload"
+    [wine]="wine winetricks wine-mono wine-gecko ntsync-autoload"
+    [lug-helper]="zenity polkit"
+    [python312]="uv"
+    [vlc]="vlc"
+    [lutris]="lutris"
+    [gamescope]="gamescope"
+    [gamemode]="gamemode lib32-gamemode"
+    [mangohud]="mangohud"
+    [protontricks]="protontricks"
+    [lact]="lact"
+    [vulkan-tools]="vulkan-tools mesa-utils"
+    [btrbk]="btrbk"
+    [linux-lts]="linux-lts"
+    [linux-zen]="linux-zen"
+    [zram-generator]="zram-generator"
+    [nftables]="nftables"
+    [zsh]="zsh"
+    [tmux]="tmux"
+    [neovim]="neovim"
+    [btop]="btop"
+    [ripgrep]="ripgrep fd"
+    [fastfetch]="fastfetch"
+)
+declare -A APP_AUR=(
+    [brave]="brave-bin brave-origin-bin"
+    [vscodium]="vscodium-bin"
+    [lug-helper]="lug-helper"
+    [protonup-qt]="protonup-qt"
+    [python312]="python312"
+)
+declare -A APP_SERVICE=([nftables]="nftables.service" [lact]="lactd.service")
+GAMING_APPS=(steam wine lug-helper lutris gamescope gamemode mangohud protontricks protonup-qt lact)
+
+# Packages every install gets, besides the desktop and firmware.
+BASE_EXTRAS=(reflector pacman-contrib bluez-utils pciutils usbutils man-pages smartmontools
+    nvme-cli lm_sensors rsync wget unzip zip bash-completion openssh ufw ffmpeg
+    qemu-desktop libvirt edk2-ovmf swtpm dnsmasq dmidecode virtiofsd)
+
+show_app_choices() {
+    echo
+    echo "Applications and extras (comma list, or none). Choose from:"
+    echo "  browser, editor, media: brave (with brave-origin) vscodium vlc"
+    echo "  games: steam wine lug-helper lutris gamescope gamemode mangohud protontricks"
+    echo "         protonup-qt lact vulkan-tools"
+    echo "  system: btrbk linux-lts linux-zen zram-generator nftables"
+    echo "  shell and tools: zsh tmux neovim btop ripgrep fastfetch"
+    echo "  python: python312 (Python 3.12 next to the system Python, with uv)"
+}
+
+ask_apps() {
+    local app default="brave,vscodium,vlc,steam,wine,lug-helper,python312" bad
+    if [[ $DESKTOP == None* ]]; then default="python312"; fi
+    APPS=""
+    show_app_choices
+    while true; do
+        ask_text apps "Applications" "$default"
+        APPS=${TEXT// /}
+        if [[ ${APPS,,} == none || -z $APPS ]]; then APPS=""; break; fi
+        bad=""
+        for app in ${APPS//,/ }; do
+            if [[ -z ${APP_REPO[$app]:-} && -z ${APP_AUR[$app]:-} ]]; then bad=$app; break; fi
+        done
+        if [[ -z $bad ]]; then break; fi
+        if answered apps || [[ $UNATTENDED == yes ]]; then die "Unknown application: $bad"; fi
+        echo "Unknown application: $bad"
+    done
+}
+
+has_app() { [[ ",$APPS," == *",$1,"* ]]; }
+
+is_gaming() {
+    local app
+    for app in "${GAMING_APPS[@]}"; do
+        if has_app "$app"; then return 0; fi
+    done
+    return 1
+}
+
+# What games need from the system, as on a working gaming install: more memory maps than the
+# kernel default (Star Citizen asks for 16777216, the default is 1048576), /dev/uinput for
+# Steam Input and remappers, and the user in the groups that own GPU and input devices.
+# Controller udev rules come with steam-devices, and ntsync with ntsync-autoload.
+setup_gaming_system() {
+    is_gaming || return 0
+    echo 'vm.max_map_count = 16777216' > "$TARGET/etc/sysctl.d/80-gaming.conf"
+    echo uinput > "$TARGET/etc/modules-load.d/uinput.conf"
+    arch-chroot "$TARGET" usermod -aG video,render,input "$USER_NAME"
+}
+
+# Repo applications, in the new system. Steam and gamemode are 32-bit, so multilib is turned
+# on; the 32-bit GPU drivers come first so pacman never asks which Vulkan driver to use.
+install_repo_apps() {
+    local app words pkgs=() services=()
+    for app in ${APPS//,/ }; do
+        if [[ -n ${APP_REPO[$app]:-} ]]; then
+            read -ra words <<< "${APP_REPO[$app]}"
+            pkgs+=("${words[@]}")
+        fi
+        if [[ -n ${APP_SERVICE[$app]:-} ]]; then services+=("${APP_SERVICE[$app]}"); fi
+    done
+    ((${#pkgs[@]})) || return 0
+    mapfile -t pkgs < <(printf '%s\n' "${pkgs[@]}" | awk '!seen[$0]++')
+    sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//}' "$TARGET/etc/pacman.conf"
+    if ! arch-chroot "$TARGET" pacman -Sy --noconfirm --needed "${pkgs[@]}"; then
+        echo "Warning: ${pkgs[*]} was not all installed. Run pacman -S on them later."
+        return 0
+    fi
+    if has_app linux-lts || has_app linux-zen; then
+        arch-chroot "$TARGET" grub-mkconfig -o /boot/grub/grub.cfg
+    fi
+    if has_app zram-generator; then
+        printf '%s\n' '[zram0]' 'zram-size = min(ram / 2, 16384)' 'compression-algorithm = zstd' \
+            'swap-priority = 100' > "$TARGET/etc/systemd/zram-generator.conf"
+    fi
+    ((${#services[@]})) && enable_units "${services[@]}"
+    return 0
+}
+
+# AUR applications, as the new user (paru is already built). Failure only warns.
+install_aur_apps() {
+    local aur=() app
+    for app in ${APPS//,/ }; do
+        if [[ -n ${APP_AUR[$app]:-} ]]; then aur+=("${APP_AUR[$app]}"); fi
+    done
+    ((${#aur[@]})) || return 0
+    if ! arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "paru -S --noconfirm --needed ${aur[*]}"; then
+        echo "Warning: ${aur[*]} was not installed. Later: paru -S ${aur[*]}"
+    fi
+}
+
+# Your own additions from the answers file: extra_packages, extra_aur, extra_services, and
+# post_install (a script run inside the new system as root, at the very end).
+install_extras() {
+    local -a xpkgs xservices
+    local xaur=${ANSWERS[extra_aur]:-} script=${ANSWERS[post_install]:-}
+    IFS=', ' read -r -a xpkgs <<< "${ANSWERS[extra_packages]:-}"
+    IFS=', ' read -r -a xservices <<< "${ANSWERS[extra_services]:-}"
+    if ((${#xpkgs[@]})); then
+        arch-chroot "$TARGET" pacman -S --noconfirm --needed "${xpkgs[@]}" \
+            || echo "Warning: extra_packages were not all installed."
+    fi
+    if [[ -n $xaur ]]; then
+        arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "paru -S --noconfirm --needed ${xaur//,/ }" \
+            || echo "Warning: extra_aur were not all installed."
+    fi
+    if ((${#xservices[@]})); then enable_units "${xservices[@]}"; fi
+    if [[ -n $script ]]; then
+        install -m 755 "$script" "$TARGET/root/post-install.sh"
+        arch-chroot "$TARGET" /root/post-install.sh || echo "Warning: post_install exited with an error."
+        rm -f "$TARGET/root/post-install.sh"
+    fi
+    return 0
+}

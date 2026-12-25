@@ -1,0 +1,5 @@
+extra_checks() {
+    check "the firmware has Secure Boot on" bash -c 'mokutil --sb-state | grep -q "SecureBoot enabled"'
+    check "our key is enrolled in shim" bash -c 'mokutil --list-enrolled | grep -q "Arch Linux Secure Boot key"'
+    check "the kernel was started through shim" bash -c 'dmesg | grep -qi "secure boot enabled"'
+}

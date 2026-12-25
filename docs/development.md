@@ -1,0 +1,71 @@
+# Development
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `arch-install.sh` | Entry point; only the order of steps |
+| `arch-install.conf.example` | Every prompt key for `--config` / `--unattended` |
+| `lib/common.sh` | Settings, shared globals, cleanup, questions, preflight |
+| `lib/detect.sh` | Read-only discovery of disks and home data |
+| `lib/disk.sh` | Planning, partitioning, formatting, subvolumes, mounting |
+| `lib/restore.sh` | Saves restore data (manifest, EFI files); restores a set-aside system |
+| `lib/backup.sh` | Optional tar of an old non-kept system, saved before formatting |
+| `lib/restore-tar.sh` | Copied next to each tar as `restore.sh` |
+| `lib/remove-old.sh` | Installed as `arch-remove-old` |
+| `lib/desktop.sh` | Desktop list, display manager, AUR helper (`paru-bin`) |
+| `lib/hyprland.sh` | Hyprland packages, greetd login, the starting Lua config and Waybar config |
+| `lib/apps.sh` | Optional apps and extras, gaming setup, `extra_*` and `post_install` |
+| `lib/tuning.sh` | pacman/makepkg/reflector settings, timers, SSH and firewall, home snapper, installs colors and helper scripts |
+| `lib/boot.sh` | GRUB, Plymouth, Secure Boot |
+| `lib/sign-boot.sh` | Installed as `arch-sign-boot` |
+| `lib/shell-colors.sh` | Installed as `/etc/profile.d/gentoo-colors.sh` |
+| `lib/arch-doctor.sh`, `arch-update.sh`, `arch-rollback.sh` | Installed as the helper commands |
+| `lib/system.sh` | pacstrap, configuration, reboot |
+| `tests/` | The KVM test suite ([testing](testing.md)); `tests/clean.sh` frees its space |
+| `VERSION` | Release number |
+
+## Code style
+
+- One file, one purpose. Keep files short and readable; 500 lines is the ceiling.
+- Strict OTBS: an opening brace never sits on its own line.
+- `set -euo pipefail`; 4-space indent; quote expansions; `local` in functions.
+- No placeholders for the user to fill in. Detect values or ask for them.
+- Every prompt goes through `choose`, `ask_yes_no` or `ask_text` with a key, so it can be
+  answered from a config file. Never call `read` directly in an install step, and keep
+  `arch-install.conf.example` in step with the keys. Destructive questions get no default.
+
+## Safety rules
+
+- Ask every question first. Change nothing before the plan is confirmed.
+- Never format, wipe or partition any device of a home filesystem being kept.
+- Find things by content (blkid, `@home`, partition type), never by device name.
+- Shared btrfs (system and home together): never `mkfs`. Move the old system into
+  `@old-*`; delete nothing.
+- A failed install must be safe to run again.
+- Any old Linux system the install erases gets a tar offer, and a failed or unverifiable
+  tar stops the run.
+
+## Release
+
+Change the number in `VERSION` and push to `main`. GitHub Actions checks the scripts,
+builds `arch-installer.tar.gz`, tags the commit `v<version>` and publishes the release.
+If that release already exists nothing happens, so other pushes do not republish.
+
+```bash
+echo 0.2.0 > VERSION
+git commit -am "Release 0.2.0" && git push
+```
+
+Pushing a `v*` tag by hand also works, but the tag must match `VERSION`.
+
+## Known gaps
+
+- The blue MokManager enrollment screen, Plymouth, and booting into snapshots with
+  `grub-btrfs` have not been exercised; plain and Secure Boot boots are covered by the VM
+  tests ([results](test-results.md)).
+- Not yet run on real hardware.
+- A home already mounted in the live session may not be detected.
+- Only one user from a kept home is created.
+- No NVIDIA driver; no TPM or disk encryption; no encrypted drives, LVM or RAID; no
+  `/home` as a folder on a non-btrfs system partition; no Windows resize.

@@ -17,10 +17,16 @@ so a mistake here destroys data.
 | `lib/backup.sh` | Optional tar of an old non-kept system, saved before formatting |
 | `lib/restore-tar.sh` | Copied next to each tar as `restore.sh`; recreates the filesystem and unpacks |
 | `lib/remove-old.sh` | Installed as `arch-remove-old` on the new system; deletes the kept old data |
-| `lib/desktop.sh` | Desktop list (minimal package sets), apps (brave, vscodium, firefox), display manager, AUR helper (paru-bin) |
+| `lib/desktop.sh` | Desktop list (minimal package sets), display manager, AUR helper (paru-bin) |
+| `lib/apps.sh` | Optional apps and extras (games, kernels, tools), gaming sysctl/groups, `extra_*` and `post_install` |
+| `lib/tuning.sh` | pacman/makepkg/reflector settings, upkeep timers, home snapper, installs shell colors and helper scripts |
+| `lib/shell-colors.sh` | Installed as `/etc/profile.d/gentoo-colors.sh` |
+| `lib/arch-doctor.sh`, `arch-update.sh`, `arch-rollback.sh` | Installed as `arch-doctor`, `arch-update`, `arch-rollback` |
 | `lib/boot.sh` | GRUB, Plymouth, Secure Boot (reuses an existing shim, else Fedora's; own MOK key) |
 | `lib/sign-boot.sh` | Installed as `arch-sign-boot`; builds and signs the GRUB image and kernel |
 | `lib/system.sh` | pacstrap, configuration, reboot |
+| `docs/` | The documentation; `README.md` is the only other documentation file in the root |
+| `tests/` | KVM test suite (`tests/run.sh`); see `docs/testing.md` |
 | `VERSION` | Release number; changing it on `main` publishes `v<version>` and the tar |
 | `.github/workflows/release.yml` | Checks on push; a new `VERSION` (or a matching `v*` tag) publishes the tar |
 
@@ -42,7 +48,9 @@ so a mistake here destroys data.
 
 ```bash
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
-shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh
+shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
+    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/apps.sh lib/tuning.sh \
+    lib/hyprland.sh tests/run.sh tests/clean.sh
 ```
 
 - Search for current information before relying on memory for Arch or Fedora
@@ -59,6 +67,9 @@ shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot
 - Shared btrfs (system and home together): never `mkfs`. Move the old system into
   `@old-*`; delete nothing.
 - A failed install must be safe to run again.
+- Any old Linux system the install erases (the formatted system partition in keep mode, or any
+  on the erased disks in scratch mode) gets a tar offer. `backup_old_system` runs in `main`
+  before `partition_new` and `build_system`, and a failed or unverifiable tar stops the run.
 - Never run the installer, or any disk command, against this machine's real disks.
 
 ## Target layout
@@ -88,15 +99,18 @@ disks. Override `list_disks` to return only the loop devices, and stub `dnf`,
 4. Blank disk, both large and small
 5. A failed package install followed by a second run
 6. Keep-layout with a separate btrfs system partition and with a shared one
+7. Scratch install over a disk holding an ext4 Linux system, with the tar saved elsewhere,
+   then `restore.sh` onto a fresh partition
 
 Each run that keeps a home must leave a marker file in it intact.
 
 ## Known gaps
 
-- Not yet run on real hardware. Package install, GRUB and boot are unverified.
+- Not yet run on real hardware. The VM suite (`tests/run.sh`, results in `docs/test-results.md`)
+  installs and boots every scenario, including Secure Boot.
 - A home already mounted in the live session may not be detected.
 - Only one user from a kept home is created.
-- Booting into snapshots (grub-btrfs), Secure Boot (shim + MOK) and Plymouth are written from
-  documentation only and have never been booted.
+- Booting into snapshots (grub-btrfs), Plymouth and the MokManager enrollment screen have not
+  been exercised by any test.
 - No NVIDIA driver; TPM and disk encryption are not handled.
 - No support for encrypted drives, LVM or RAID, or `/home` as a folder on a non-btrfs system partition.

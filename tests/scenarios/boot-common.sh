@@ -1,0 +1,27 @@
+# Runs as root inside the installed system, after it has booted (serial console, tester).
+pass=0 fail=0
+check() {
+    local what=$1
+    shift
+    if "$@" >/dev/null 2>&1; then echo "  ok   $what"; pass=$((pass + 1)); else echo "  FAIL $what"; fail=$((fail + 1)); fi
+}
+echo "kernel: $(uname -r)"
+check "booted in UEFI mode" test -d /sys/firmware/efi
+check "root is the snapper snapshot" findmnt -n -o SOURCE,FSROOT /
+check "NetworkManager running" systemctl is-active NetworkManager
+check "sshd listening on 22" bash -c 'ss -ltn | grep -q ":22 "'
+check "firewall active" bash -c 'ufw status | grep -q "Status: active"'
+check "firewall allows ssh" bash -c 'ufw status | grep -q "22"'
+check "snapper works" snapper -c root list
+check "network up (DNS)" getent hosts archlinux.org
+check "/home is mounted" mountpoint -q /home
+check "KVM is available (/dev/kvm)" test -c /dev/kvm
+check "libvirt answers" virsh -c qemu:///system list
+check "the default NAT network is active" bash -c 'virsh -c qemu:///system net-list | grep -q "default *active"'
+check "UEFI firmware for VMs is there" bash -c 'ls /usr/share/edk2/x64/OVMF_CODE*.fd /usr/share/edk2/x64/OVMF*4m*.fd 2>/dev/null | grep -q .'
+check "hardware clock is local" bash -c 'timedatectl | grep -q "RTC in local TZ: yes"'
+check "no failed units" bash -c '[[ -z $(systemctl --failed --no-legend) ]]'
+if declare -F extra_checks >/dev/null; then extra_checks; fi
+echo "--- failed units:"; systemctl --failed --no-legend
+echo "--- arch-doctor:"; arch-doctor
+if ((fail)); then echo "RESULT: FAIL: $fail boot checks"; else echo "RESULT: PASS"; fi

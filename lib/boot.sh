@@ -63,7 +63,12 @@ collect_shim() {
     mkdir -p "$rpmdir"
     dnf download --destdir "$rpmdir" shim-x64 >/dev/null
     (cd "$rpmdir" && rpm2cpio ./shim-x64-*.rpm | cpio -idm --quiet)
-    take_shim_from "$rpmdir/boot/efi/EFI/fedora" || die "Could not get a signed shim for Secure Boot."
+    # Newer Fedora keeps the real files under /usr/lib/efi/shim/<version>; the /boot/efi copies
+    # are filled in by a package script, so they may be missing from the unpacked rpm.
+    for dir in "$rpmdir"/usr/lib/efi/shim/*/EFI/fedora "$rpmdir/boot/efi/EFI/fedora"; do
+        if [[ -d $dir ]] && take_shim_from "$dir"; then return 0; fi
+    done
+    die "Could not get a signed shim for Secure Boot."
 }
 
 # Makes the signing key, installs shim, the signing script and its hook, and schedules the
@@ -85,6 +90,8 @@ Operation = Install
 Operation = Upgrade
 Type = Package
 Target = linux
+Target = linux-lts
+Target = linux-zen
 Target = grub
 
 [Action]
@@ -122,10 +129,12 @@ GRUB
 
 setup_boot() {
     local entry grub_args=(--target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Arch)
-    # The old ESP was formatted, so drop openSUSE's dead firmware entries.
-    for entry in $(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\? *opensuse.*/\1/Ip'); do
+    # The old ESP was formatted, so drop openSUSE's dead firmware entries, and the "Arch" entry
+    # of an earlier run (it names a partition that no longer exists, and would be tried first).
+    for entry in $(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\? *\(opensuse.*\|Arch\(\t.*\)\?\)$/\1/Ip'); do
         efibootmgr -b "$entry" -B >/dev/null
     done
+    mkdir -p "$TARGET/boot/grub"
     arch-chroot "$TARGET" grub-mkconfig -o /boot/grub/grub.cfg.new
     mv "$TARGET/boot/grub/grub.cfg.new" "$TARGET/boot/grub/grub.cfg"
     if [[ $SB_PLAN == shim ]]; then

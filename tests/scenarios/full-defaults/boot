@@ -1,0 +1,10 @@
+extra_checks() {
+    check "login manager running" systemctl is-active plasmalogin
+    check "vm.max_map_count is high" bash -c '[[ $(cat /proc/sys/vm/max_map_count) -ge 16777216 ]]'
+    check "uinput loaded" bash -c 'lsmod | grep -q "^uinput"'
+    check "multilib packages usable" bash -c 'pacman -Si lib32-mesa >/dev/null'
+    check "brave runs" bash -c 'brave --version'
+    check "brave-origin runs" bash -c 'brave-origin --version'
+    check "vlc installed" bash -c 'command -v vlc'
+    check "paru works" bash -c 'paru --version'
+}

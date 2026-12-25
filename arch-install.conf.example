@@ -27,8 +27,15 @@ username=alice                # with a kept home: the name of the existing home 
 password=change-me            # or password_hash=$6$... (from: openssl passwd -6)
 #hostname=archbox             # default: the old system's hostname, else archbox
 #timezone=Europe/Berlin       # default: old system's, else the live session's
-apps=brave,vscodium          # brave, vscodium, firefox, or none (ignored with no desktop)
-desktop=KDE Plasma            # KDE Plasma, GNOME, COSMIC, Xfce, Cinnamon, MATE, LXQt, Budgie, None
+apps=brave,vscodium,vlc,steam,wine,lug-helper,python312   # or none. Also: lutris, gamescope, gamemode,
+                              # mangohud, protontricks, protonup-qt, lact, vulkan-tools, btrbk,
+                              # linux-lts, linux-zen, zram-generator, nftables, zsh, tmux,
+                              # neovim, btop, ripgrep, fastfetch
+#extra_packages=htop,git      # more repo packages (comma list)
+#extra_aur=spotify            # more AUR packages, built with paru
+#extra_services=sshd.service  # more units to enable
+#post_install=/path/script.sh # a script run as root inside the new system at the very end
+desktop=KDE Plasma            # KDE Plasma, GNOME, COSMIC, Xfce, Cinnamon, MATE, LXQt, Budgie, Hyprland, None
 
 #copy_network=yes             # copy the live session's saved Wi-Fi/network settings (default yes)
 

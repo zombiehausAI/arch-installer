@@ -11,7 +11,10 @@ source "$HERE/lib/detect.sh"
 source "$HERE/lib/disk.sh"
 source "$HERE/lib/restore.sh"
 source "$HERE/lib/backup.sh"
+source "$HERE/lib/apps.sh"
+source "$HERE/lib/tuning.sh"
 source "$HERE/lib/desktop.sh"
+source "$HERE/lib/hyprland.sh"
 source "$HERE/lib/boot.sh"
 source "$HERE/lib/system.sh"
 
@@ -40,6 +43,7 @@ main() {
     fi
     exec > >(tee -a "$LOG") 2>&1
     parse_args "$@"
+    if answered post_install && [[ ! -f ${ANSWERS[post_install]} ]]; then die "post_install file not found."; fi
     echo "arch-installer $(tr -d '[:space:]' < "$HERE/VERSION")"
     preflight
     ask_secure_boot
@@ -63,6 +67,7 @@ main() {
     ask_apps
     ask_backup
     confirm_plan
+    backup_old_system
     if [[ $MODE == new ]]; then partition_new; fi
     build_system
     install_packages

@@ -1,0 +1,86 @@
+# Test results
+
+What has been tested, how, and what has not. The tests run the real installer in a KVM
+virtual machine ([how the suite works](testing.md)); nothing here was run against a real
+machine's disks.
+
+## Test setup
+
+| | |
+|---|---|
+| Host | openSUSE Tumbleweed, QEMU 11.1.3 with KVM, OVMF (UEFI) firmware |
+| Installer environment | Fedora 45 Workstation live ISO (the installer runs from a live USB like this) |
+| Old system for keep/restore tests | openSUSE Tumbleweed minimal VM image (EFI + btrfs with `@/home`, as on the author's machine) |
+| Installed system | Arch Linux, current packages from the mirrors at the time of the run (kernel 7.3.10) |
+| Date of the runs | 2026-12-24 and 2026-12-25; the final pass below ran against the code released as 1.0.0 |
+
+Each scenario builds its disks, runs the installer unattended, checks the result from the
+live session, then **powers off, boots the installed Arch from the same disks** and checks it
+from the inside (services, firewall, snapshots, `arch-doctor`).
+
+## Results
+
+Status: **passed** means the install checks and, where listed, the boot checks all passed. All 13 scenarios passed in the final pass.
+
+| Scenario | What it covers | Result |
+|---|---|---|
+| `blank-small` | Scratch install on a blank 40 GB disk (one btrfs for system and home) | passed, booted |
+| `blank-large` | Blank 500 GB disk plus a second 100 GB disk: 488M EFI, 61035M swap, 244140M system, home on the rest spanning both disks | passed, booted |
+| `hyprland` | Hyprland desktop: greetd login, Lua config in the home and `/etc/skel`, `Hyprland --verify-config` | passed, booted |
+| `full-defaults` | KDE Plasma with the default apps: brave, brave-origin, vscodium, vlc, Steam, Wine, lug-helper; AUR builds; gaming settings; KVM and libvirt | passed, booted |
+| `ext4-home` | Reformat everything except a separate ext4 `/home`; home keeps its marker file, UUID and label; old ext4 system erased | passed, booted |
+| `home-two-drives` | btrfs `/home` across two whole drives with no partition tables, kept while the system is reformatted | passed, booted |
+| `home-two-drives-swapped` | The same with the drives joined in the opposite order | passed, booted |
+| `keep-separate` | Keep layout with a separate btrfs system partition and a separate btrfs home: nothing formatted, the old system set aside as `@old-*`, ESP volume ID unchanged | passed, booted |
+| `tumbleweed-keep` | Keep layout next to a real openSUSE Tumbleweed with `@/home` on the system partition; home marker intact; old system set aside | passed, booted |
+| `tumbleweed-restore` | The above, then a second run that restores Tumbleweed (default subvolume, `@arch-*`, `@restored-*`, EFI files) | passed (no boot step) |
+| `tar-backup` | Scratch install over an ext4 system with a tar saved on another drive and verified; then `restore.sh` onto a blank partition: identical data, same UUID and label | passed, booted |
+| `failed-rerun` | A second install over a finished one on the same disk (stale firmware boot entry) | passed, booted |
+| `secure-boot` | Install with the shim plan, then boot with Secure Boot enforced: shim, then our signed GRUB, then our signed kernel; key in shim's list | passed, booted (key enrolled directly, see below) |
+
+### What the installed system was checked for
+
+UEFI boot, root on the snapper snapshot, NetworkManager running, `sshd` listening on port 22
+(no root login), `ufw` active with SSH allowed, snapper working, DNS, `/home` mounted,
+hardware clock in local time, KVM available (`/dev/kvm`), libvirt answering with its default
+network, no failed systemd units, and `arch-doctor` reporting all checks passed. The
+`full-defaults` run also checked `brave --version`, `brave-origin --version`, `paru`, VLC, the
+gaming `vm.max_map_count`, `uinput` and multilib.
+
+## Bugs the tests found (all fixed)
+
+1. `/boot/grub` did not exist when `grub-mkconfig` first ran, which stopped every install.
+2. `ufw` cannot add rules inside a chroot; the SSH rule is now added by a one-time service at
+   first boot.
+3. Reformatting a partition that held an old ext4 system failed: the old signature survived
+   `mkfs.btrfs` and the new filesystem mounted as ext4. The system, EFI and swap partitions
+   are now wiped first.
+4. After a second install over an earlier one, the earlier "Arch" firmware boot entry pointed
+   at a partition that no longer existed and the machine did not boot. Stale entries are now
+   removed before installing.
+5. Secure Boot setup could not get Fedora's shim: in Fedora 45 the real files are in
+   `/usr/lib/efi/shim/<version>/EFI/fedora`, not `/boot/efi`. Both places are used now.
+6. The signed GRUB image looked for `grub.cfg` at `/boot/grub`, which does not exist at the top
+   of the filesystem when the root is the `@/.snapshots/1/snapshot` subvolume. The boot stopped
+   at a `grub>` prompt. The path now comes from `grub-mkrelpath`.
+
+## Not tested
+
+- **The blue MokManager key-enrollment screen.** The Secure Boot test puts the installer's key
+  directly into shim's key list in the VM's firmware variables, so that screen was not driven.
+  Everything else in the chain was exercised: firmware, shim, signed GRUB, signed kernel. Also
+  not tested: a shim reused from another distribution's EFI partition, and firmware where the
+  Microsoft 3rd party UEFI CA is off. See [boot and Secure Boot](boot-and-secure-boot.md).
+- **Real hardware.** Everything above is virtual: virtio disks, QEMU's UEFI firmware, no GPU.
+- **The Python 3.12 option** (`python312` with `uv`), which was added late and left out of the
+  runs on purpose.
+- **A graphical session.** The VM has no display, so Plasma and Hyprland were checked up to
+  the login manager and configuration, not by logging in and using them. The other desktops
+  (GNOME, COSMIC, Xfce, Cinnamon, MATE, LXQt, Budgie) were not installed at all.
+- **Booting into a snapshot** from the GRUB menu (`grub-btrfs`) and `arch-rollback`.
+- **Booting a restored system** (the restored Tumbleweed has no known login), and
+  `arch-remove-old`.
+- The Plymouth boot splash (needs a display).
+- Windows on the EFI partition, XFS, F2FS, JFS, ext2 and ext3 homes (only ext4 and btrfs were
+  tested), and Wi-Fi network copying.
+- NVIDIA, encrypted drives, LVM and RAID are not supported.

@@ -1,2 +1,10 @@
 *.tar.gz
 *.log
+*.qcow2
+*.iso
+*.img
+*.raw
+*.fd
+*.sock
+vm-tests/
+tests/work/

@@ -1,8 +1,8 @@
 # Desktop choice, its packages and display manager, and the AUR helper.
 # shellcheck shell=bash disable=SC2034
 
-DESKTOP="KDE Plasma" DESKTOP_PKGS=() DISPLAY_MANAGER="" APPS=""
-DESKTOPS=("KDE Plasma" "GNOME" "COSMIC" "Xfce" "Cinnamon" "MATE" "LXQt" "Budgie" "None (console login)")
+DESKTOP="KDE Plasma" DESKTOP_PKGS=() DISPLAY_MANAGER=""
+DESKTOPS=("KDE Plasma" "GNOME" "COSMIC" "Xfce" "Cinnamon" "MATE" "LXQt" "Budgie" "Hyprland" "None (console login)")
 
 ask_desktop() {
     echo
@@ -41,47 +41,22 @@ select_desktop_packages() {
         LXQt)
             DESKTOP_PKGS=("${gui[@]}" xorg-server network-manager-applet lxqt sddm)
             DISPLAY_MANAGER=sddm ;;
+        Hyprland)
+            DESKTOP_PKGS=("${gui[@]}" "${HYPRLAND_PKGS[@]}")
+            DISPLAY_MANAGER=greetd ;;
         *) ;;
     esac
-    case ",$APPS," in *,firefox,*) DESKTOP_PKGS+=(firefox) ;; esac
-}
-
-# Applications to add: brave and vscodium come from the AUR, firefox from the repos.
-ask_apps() {
-    local app
-    APPS=""
-    if [[ $DESKTOP == None* ]]; then return 0; fi
-    while true; do
-        ask_text apps "Applications to install: brave, vscodium, firefox (comma list, or none)" "brave,vscodium"
-        APPS=${TEXT// /}
-        if [[ ${APPS,,} == none || -z $APPS ]]; then APPS=""; break; fi
-        for app in ${APPS//,/ }; do
-            case $app in brave | vscodium | firefox) ;; *) APPS="?"; break ;; esac
-        done
-        if [[ $APPS != "?" ]]; then break; fi
-        if answered apps || [[ $UNATTENDED == yes ]]; then die "Unknown application in: $TEXT"; fi
-        echo "Choose from: brave, vscodium, firefox, none."
-    done
+    # The graphical front ends for virtual machines, when there is a desktop to show them on.
+    if [[ -n $DISPLAY_MANAGER ]]; then DESKTOP_PKGS+=(virt-manager virt-viewer); fi
 }
 
 # Turns on the display manager, or boots to a text console when there is none.
 enable_desktop() {
     if [[ -n $DISPLAY_MANAGER ]]; then
         arch-chroot "$TARGET" systemctl enable "$DISPLAY_MANAGER"
+        if [[ $DESKTOP == Hyprland ]]; then setup_hyprland; fi
     else
         arch-chroot "$TARGET" systemctl set-default multi-user.target
-    fi
-}
-
-# Browsers and editors from the AUR, as the new user (paru is already built). Failure only warns.
-install_aur_apps() {
-    local aur=() app
-    for app in ${APPS//,/ }; do
-        case $app in brave) aur+=(brave-bin) ;; vscodium) aur+=(vscodium-bin) ;; esac
-    done
-    ((${#aur[@]})) || return 0
-    if ! arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "paru -S --noconfirm --needed ${aur[*]}"; then
-        echo "Warning: ${aur[*]} was not installed. Later: paru -S ${aur[*]}"
     fi
 }
 

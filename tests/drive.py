@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Runs one scenario: makes its disk images, boots the live ISO, runs inside.sh, reports.
+
+usage: drive.py VMDIR SCENARIO
+A scenario directory holds: disks (one per line: a size like 40G, or 'tumbleweed' for a copy of
+the old openSUSE image), answers.conf, and optionally setup.sh and verify.sh (run in the VM).
+"""
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vm import Vm  # noqa: E402
+
+
+def make_disks(vmdir, work, scenario, spec):
+    disks = []
+    for i, line in enumerate(spec):
+        path = f"{work}/{scenario}-disk{i}.qcow2"
+        if os.path.exists(path):
+            os.remove(path)
+        if line == "tumbleweed":
+            subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2",
+                            "-b", f"{vmdir}/images/tumbleweed.qcow2", path, "40G"], check=True)
+        else:
+            subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", path, line], check=True)
+        disks.append((path, "qcow2"))
+    return disks
+
+
+def boot_installed(work, scenario, sdir, disks, secure, out_live=""):
+    """Powers off the live VM, boots the new system from the same disks, runs boot.sh in it."""
+    print("\n>>> booting the installed system", flush=True)
+    live = VMS.pop()
+    if os.path.exists(f"{sdir}/sb-boot"):
+        secure = enroll_for_secure_boot(work, scenario, out_live)
+    live.send("sync; poweroff -f\n")
+    live.wait_exit(180)
+    live.stop()
+    user, password = "tester", "testpass"
+    vm = Vm(work, scenario + "-boot", disks, secure_boot=secure, live=False,
+            vars_name=scenario + ("-sb" if secure else ""))
+    VMS.append(vm)
+    vm.login(prompt="login: ", user=user, password=password, timeout=420,
+             shell=r"\S+@\S+ \S+ [#$]")
+    script = ""
+    for part in (f"{sdir}/boot", f"{sdir}/../boot-common.sh"):
+        with open(part) as f:
+            script += f.read() + "\n"
+    status, out = vm.run("echo " + password + " | sudo -S -v 2>/dev/null; sudo bash -s <<'BOOT_EOF'\n" + script + "\nBOOT_EOF", 900)
+    return status == 0 and "RESULT: PASS" in out
+
+
+def enroll_for_secure_boot(work, scenario, out):
+    """Makes UEFI variables with Secure Boot on, Microsoft's keys (which shim is signed with)
+    and the installed system's own key already in shim's MOK list, so no blue screen is needed.
+    The live run's variables are the base, so the installer's boot entry is kept."""
+    import base64
+    import re
+    m = re.search(r"MOKCERT_B64:([A-Za-z0-9+/=]+):END", out)
+    if not m:
+        raise RuntimeError("the live run did not print the signing certificate")
+    cert = f"{work}/{scenario}-mok.pem"
+    with open(cert, "wb") as f:
+        f.write(base64.b64decode(m.group(1)))
+    subprocess.run(["virt-fw-vars", "-i", f"{work}/{scenario}-vars.fd", "-o", f"{work}/{scenario}-sb-vars.fd",
+                    "--enroll-redhat", "--sb", "--add-mok", "605dab50-e046-4300-abb6-3dd810dd8b23", cert,
+                    "-d", "MokNew", "-d", "MokAuth"], check=True)
+    return True
+
+
+VMS = []
+RESULT = {}
+
+
+def main():
+    vmdir, scenario = sys.argv[1], sys.argv[2]
+    work = f"{vmdir}/work"
+    sdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenarios", scenario)
+    with open(f"{sdir}/disks") as f:
+        spec = [l.strip() for l in f if l.strip() and not l.startswith("#")]
+    secure = False  # the live ISO's kernel is not signed for Secure Boot; see enroll_for_secure_boot
+    disks = make_disks(vmdir, work, scenario, spec)
+    if os.environ.get("VM_DISK"):  # look at an existing run's disk (through a throw-away overlay)
+        overlay = f"{work}/{scenario}-look.qcow2"
+        subprocess.run(["rm", "-f", overlay], check=True)
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b",
+                        os.environ["VM_DISK"], overlay], check=True)
+        disks = [(overlay, "qcow2")]
+    vm = Vm(work, scenario, disks, secure_boot=secure)
+    VMS.append(vm)
+    try:
+        print("booting the live ISO ...", flush=True)
+        vm.login()
+        status, _ = vm.run("mkdir -p /payload && mount -L ARCHTEST /payload && cp -a /payload /root/p && "
+                           "echo mounted", 60, show=False)
+        if status:
+            raise RuntimeError("could not mount the payload")
+        explore = os.environ.get("VM_CMD")  # run one command instead of the installer, then stop
+        status, out = vm.run(explore or f"bash /root/p/inside.sh {scenario}", 5400)
+        if explore:
+            RESULT["ok"] = True
+            sys.exit(0)
+        ok = status == 0 and "RESULT: PASS" in out
+        if ok and os.path.exists(f"{sdir}/boot"):
+            ok = boot_installed(work, scenario, sdir, disks, False, out)
+        RESULT["ok"] = ok
+        sys.exit(0 if ok else 1)
+    except Exception as e:  # noqa: BLE001
+        print(f"harness error: {e}", file=sys.stderr)
+        sys.exit(2)
+    finally:
+        for v in VMS:
+            v.stop()
+        # A passing scenario leaves nothing big behind. A failing one keeps its disks for a look
+        # (VM_DISK=...), unless KEEP_DISKS is unset and you run tests/clean.sh.
+        if RESULT.get("ok") and not os.environ.get("KEEP_DISKS"):
+            for name in os.listdir(work):
+                if name.startswith(scenario) and name.endswith((".qcow2", "-vars.fd", ".sock")):
+                    os.remove(f"{work}/{name}")
+
+
+main()

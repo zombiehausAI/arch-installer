@@ -17,7 +17,10 @@ jobs:
       - name: Check syntax
         run: for file in arch-install.sh lib/*.sh; do bash -n "$file"; done
       - name: ShellCheck
-        run: shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh
+        run: |
+          shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
+              lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/apps.sh lib/tuning.sh \
+              lib/hyprland.sh tests/run.sh tests/clean.sh
 
   # Runs when VERSION changes on main (or a v* tag is pushed) and the release is missing.
   release:
@@ -49,7 +52,7 @@ jobs:
         if: steps.version.outputs.publish == 'yes'
         run: |
           git archive --format=tar.gz --prefix=arch-installer/ \
-              -o arch-installer.tar.gz HEAD arch-install.sh arch-install.conf.example lib README.md VERSION
+              -o arch-installer.tar.gz HEAD arch-install.sh arch-install.conf.example lib docs README.md VERSION
       - name: Publish the release
         if: steps.version.outputs.publish == 'yes'
         run: |

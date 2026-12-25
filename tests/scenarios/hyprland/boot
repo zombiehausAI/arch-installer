@@ -1,0 +1,5 @@
+extra_checks() {
+    check "greetd is running" systemctl is-active greetd
+    check "Hyprland accepts the config" runuser -u tester -- env XDG_RUNTIME_DIR=/tmp Hyprland --verify-config
+    check "kitty, waybar, mako, thunar installed" bash -c 'command -v kitty waybar mako thunar hyprlock'
+}

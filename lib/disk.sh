@@ -109,7 +109,7 @@ confirm_plan() {
         fi
     fi
     if [[ $BACKUP_ON == yes ]]; then
-        echo "BACKUP: a tar of the old system on $SYSTEM is saved in ${BACKUP_PATH:-your kept /home}."
+        echo "BACKUP: a tar of ${ERASED_DEVS[*]} is saved in ${BACKUP_PATH:-your kept /home} first."
     fi
     if [[ $MODE == keep ]] && keeps_system; then
         echo "The old system can be brought back later by running this installer again."
@@ -144,6 +144,7 @@ partition_new() {
         mkfs.btrfs -f "$HOMEPART" ${EXTRA_DISK:+"$EXTRA_DISK"}
     else
         SHARED=yes HOMEPART=$SYSTEM
+        wipefs -af "$SYSTEM"
         mkfs.btrfs -f "$SYSTEM" ${EXTRA_DISK:+"$EXTRA_DISK"}
     fi
     HOME_UUID=$(probe UUID "$HOMEPART")
@@ -223,7 +224,6 @@ home_options() {
 
 build_system() {
     local sub esp_id swap_uuid
-    backup_old_system
     if [[ $MODE == keep ]] && keeps_system; then set_aside_system; fi
     # Same IDs as before, so the old system's fstab still finds them after a restore.
     esp_id=$(probe UUID "$ESP")
@@ -233,13 +233,19 @@ build_system() {
     elif windows_on_esp; then
         echo "Windows boot files found: $ESP is not formatted."
     else
+        wipefs -af "$ESP"
         mkfs.fat -F32 ${esp_id:+-i "${esp_id//-/}"} "$ESP"
     fi
     if [[ -n $SWAP && $KEEP_LAYOUT == no ]]; then
         swapoff "$SWAP" 2>/dev/null || true
+        wipefs -af "$SWAP"
         mkswap -f ${swap_uuid:+-U "$swap_uuid"} "$SWAP"
     fi
-    if ! keeps_system; then mkfs.btrfs -f "$SYSTEM"; fi
+    if ! keeps_system; then
+        # TRIM does not always zero a device, so an old ext4 or XFS signature must be removed.
+        wipefs -af "$SYSTEM"
+        mkfs.btrfs -f "$SYSTEM"
+    fi
     udevadm settle
     make_subvolumes
 

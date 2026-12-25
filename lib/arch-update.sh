@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Installed as arch-update. Shows the latest Arch news, refreshes mirrors, updates the system
+# and AUR packages with paru (snap-pac snapshots around it; the boot files are re-signed by
+# their hook), and cleans the package cache. Run it as your user.
+set -euo pipefail
+
+if [[ $EUID -eq 0 ]]; then echo "Run this as your user; it uses sudo when needed."; exit 1; fi
+assume_yes=no
+if [[ ${1:-} == -y ]]; then assume_yes=yes; fi
+
+echo "Latest Arch news (read it: some updates need manual steps):"
+curl -fsS --max-time 10 https://archlinux.org/feeds/news/ 2>/dev/null \
+    | grep -o '<title>[^<]*</title>' | sed 's/<[^>]*>//g' | sed -n '2,6p' | sed 's/^/  - /' \
+    || echo "  (could not fetch the news)"
+if [[ $assume_yes == no ]]; then
+    read -rp "Continue with the update? [Y/n]: " answer
+    [[ ${answer:-y} =~ ^[Yy] ]] || exit 0
+fi
+
+echo "Refreshing mirrors..."
+sudo systemctl start reflector.service || echo "(mirror refresh failed; continuing with the current list)"
+echo "Updates waiting: $(checkupdates 2>/dev/null | wc -l)"
+paru -Syu
+sudo paccache -rk2
+if [[ -n $(systemctl --failed --no-legend) ]]; then
+    echo "Failed units after the update:"
+    systemctl --failed --no-legend
+fi
+echo "Done. Run arch-doctor to check the system."

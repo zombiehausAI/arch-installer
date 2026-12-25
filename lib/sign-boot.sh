@@ -13,11 +13,14 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 uuid=$(grub-probe --target=fs_uuid /boot/grub)
+# Where /boot/grub is on that filesystem. On btrfs it is inside the default subvolume, so the
+# path starts with something like /@/.snapshots/1/snapshot (the same path grub-install uses).
+rel=$(grub-mkrelpath /boot/grub)
 # Finds the root filesystem, then hands over to the normal grub.cfg (grub-mkconfig, grub-btrfs).
 # prefix must stay inside this image: under Secure Boot, insmod from disk is prohibited.
 cat > "$work/embedded.cfg" <<CFG
 search --no-floppy --fs-uuid --set=root $uuid
-configfile (\$root)/boot/grub/grub.cfg
+configfile (\$root)$rel/grub.cfg
 CFG
 # Modules built into the image; the rest (all of them) are in its memdisk, as the Arch wiki
 # describes for grub-mkstandalone with shim.

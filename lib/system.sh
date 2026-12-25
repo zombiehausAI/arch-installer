@@ -64,9 +64,10 @@ copy_live_network() {
 }
 
 install_packages() {
-    local pkgs
+    local pkgs cc
     mkdir -p /etc/pacman.d
-    curl -fsSL "https://archlinux.org/mirrorlist/?country=US&protocol=https&use_mirror_status=on" \
+    cc=$(timezone_country)
+    curl -fsSL "https://archlinux.org/mirrorlist/?country=${cc:-US}&protocol=https&use_mirror_status=on" \
         | sed 's/^#Server/Server/' > /etc/pacman.d/mirrorlist
     grep -q '^Server' /etc/pacman.d/mirrorlist || die "Could not get a mirror list."
     printf '%s\n' '[options]' 'Architecture = x86_64' 'SigLevel = Required DatabaseOptional' \
@@ -75,7 +76,7 @@ install_packages() {
     pacman-key --init
     pacman-key --populate archlinux
     select_desktop_packages
-    pkgs=(base base-devel linux "${FIRMWARE_PKGS[@]}" btrfs-progs e2fsprogs xfsprogs f2fs-tools jfsutils
+    pkgs=(base base-devel linux "${FIRMWARE_PKGS[@]}" "${BASE_EXTRAS[@]}" btrfs-progs e2fsprogs xfsprogs f2fs-tools jfsutils
         dosfstools grub efibootmgr networkmanager bluez sudo nano git man-db plymouth sbsigntools mokutil
         snapper snap-pac grub-btrfs inotify-tools mesa vulkan-radeon vulkan-intel intel-media-driver
         "${DESKTOP_PKGS[@]}")
@@ -120,6 +121,7 @@ setup_snapper() {
     sed -i 's/^SNAPPER_CONFIGS=.*/SNAPPER_CONFIGS="root"/' "$TARGET/etc/conf.d/snapper"
     chmod 750 "$TARGET/.snapshots" "$TARGET/root"
     arch-chroot "$TARGET" systemctl enable snapper-timeline.timer snapper-cleanup.timer
+    setup_home_snapper
 }
 
 # The command that removes the kept old system once the new one is trusted.
@@ -129,6 +131,7 @@ install_cleanup_tool() {
 
 configure_system() {
     write_fstab
+    setup_tuning
     install_cleanup_tool
     ln -sf "/usr/share/zoneinfo/$TIMEZONE" "$TARGET/etc/localtime"
     sed -i "s/^#$LOCALE UTF-8/$LOCALE UTF-8/" "$TARGET/etc/locale.gen"
@@ -136,7 +139,7 @@ configure_system() {
     echo "$HOST_NAME" > "$TARGET/etc/hostname"
     echo '%wheel ALL=(ALL:ALL) ALL' > "$TARGET/etc/sudoers.d/10-wheel"
     chmod 440 "$TARGET/etc/sudoers.d/10-wheel"
-    arch-chroot "$TARGET" hwclock --systohc
+    arch-chroot "$TARGET" hwclock --systohc --localtime
     arch-chroot "$TARGET" locale-gen
     create_user
     setup_snapper
@@ -150,15 +153,21 @@ configure_system() {
     setup_plymouth
     arch-chroot "$TARGET" mkinitcpio -P
     setup_boot
+    setup_gaming_system
+    setup_virtualization
+    install_repo_apps
     setup_aur
+    install_extras
 }
 
 # Keeps the log and boots straight into Arch.
 finish() {
-    local entry
+    local entry dir
     entry=$(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\? Arch\([[:space:]].*\)\?$/\1/p' | head -n 1)
     if [[ -n $entry ]]; then efibootmgr --bootnext "$entry" >/dev/null; fi
-    if [[ -n $BACKUP_DIR ]]; then echo "Old system backup: $BACKUP_DIR (run restore.sh there from a live USB)."; fi
+    for dir in "${BACKUP_DIRS[@]}"; do
+        echo "Old system backup: $dir (run restore.sh there from a live USB)."
+    done
     case $SB_PLAN in
         shim)
             echo "Secure Boot: on the first boot a blue screen appears. Choose Enroll MOK, Continue, Yes,"
