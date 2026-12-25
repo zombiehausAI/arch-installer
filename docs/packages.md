@@ -15,6 +15,7 @@ Everything is installed with `pacstrap` unless it says AUR (built with `paru`).
 | Snapshots | `snapper`, `snap-pac`, `grub-btrfs`, `inotify-tools` |
 | Graphics drivers | `mesa`, `vulkan-radeon`, `vulkan-intel`, `intel-media-driver` |
 | Network and Bluetooth | `networkmanager`, `bluez`, `bluez-utils`, `openssh`, `ufw` |
+| Audio | `pipewire`, `pipewire-pulse`, `pipewire-alsa`, `pipewire-jack`, `wireplumber`, `rtkit`, `alsa-utils` (every install, with or without a desktop) |
 | Printing | `cups`, `cups-filters`, `ghostscript`, `gutenprint`, `avahi`, `nss-mdns`, `ipp-usb`, `sane`, `sane-airscan`; with a desktop also `print-manager` (KDE Plasma) or `system-config-printer` and `simple-scan` (the others) |
 | Tools | `reflector`, `pacman-contrib`, `pciutils`, `usbutils`, `smartmontools`, `nvme-cli`, `lm_sensors`, `rsync`, `wget`, `unzip`, `zip`, `7zip`, `cabextract`, `bash-completion`, `ffmpeg` |
 | Virtualization | `qemu-desktop`, `libvirt`, `edk2-ovmf`, `swtpm`, `dnsmasq`, `dmidecode`, `virtiofsd` |
@@ -23,8 +24,7 @@ Everything is installed with `pacstrap` unless it says AUR (built with `paru`).
 
 ## Desktop
 
-Chosen at install time. Every desktop gets `noto-fonts`, `pipewire`, `pipewire-pulse`,
-`pipewire-alsa`, `pipewire-jack`, `wireplumber` and `xdg-user-dirs`, plus `virt-manager` and
+Chosen at install time. Every desktop gets `noto-fonts` and `xdg-user-dirs`, plus `virt-manager` and
 `virt-viewer` (any desktop with a display manager).
 
 | Desktop | Packages | Login |

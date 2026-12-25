@@ -47,6 +47,7 @@ setup_tuning() {
     install_tools
     setup_ssh_firewall
     setup_printing
+    setup_audio
 }
 
 # SSH and a firewall on by default: incoming traffic denied except SSH, no root login over SSH.
@@ -61,6 +62,14 @@ setup_ssh_firewall() {
         'ExecStartPost=/usr/bin/systemctl disable arch-firewall-ssh.service' '' '[Install]' \
         'WantedBy=multi-user.target' > "$TARGET/etc/systemd/system/arch-firewall-ssh.service"
     enable_units sshd.service ufw.service arch-firewall-ssh.service
+}
+
+# Audio: PipeWire is the only sound server, for ALSA, PulseAudio and JACK clients alike
+# (pipewire-alsa, pipewire-pulse, pipewire-jack; WirePlumber manages devices and Bluetooth
+# audio). Its units are enabled for every user, and rtkit gives it realtime priority.
+setup_audio() {
+    arch-chroot "$TARGET" systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service \
+        || echo "Warning: could not enable the PipeWire user units."
 }
 
 # Printing: CUPS starts on demand (socket), network printers are found over mDNS (avahi, with

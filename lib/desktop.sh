@@ -19,7 +19,7 @@ ask_desktop() {
 # minimal on purpose: the desktop, a terminal, a file manager and the network, sound and
 # Bluetooth tray bits. No office suite, mail client, games or software store.
 select_desktop_packages() {
-    local gui=(noto-fonts pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber xdg-user-dirs)
+    local gui=(noto-fonts xdg-user-dirs)
     local x11=(xorg-server network-manager-applet lightdm lightdm-gtk-greeter)
     DESKTOP_PKGS=() DISPLAY_MANAGER=""
     case $DESKTOP in

@@ -5,7 +5,8 @@
 KDE Plasma, GNOME, COSMIC, Xfce, Cinnamon, MATE, LXQt, Budgie, Hyprland, or none (boots to a text
 console login). Each gets the desktop, a terminal, a file manager and the network, sound
 and Bluetooth bits, and nothing else: no office suite, mail client, games or software
-store. PipeWire, NetworkManager and Bluetooth come with every desktop choice. The package
+store. NetworkManager and Bluetooth come with every desktop choice, and PipeWire is the
+sound server on every install (ALSA, PulseAudio and JACK programs all use it). The package
 lists are in `lib/desktop.sh`.
 
 KDE Plasma is the exception on admin tools: it also gets System Settings, Info Center, the
