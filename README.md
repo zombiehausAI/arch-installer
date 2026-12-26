@@ -12,6 +12,11 @@ restore them.
 > **This erases disks and partitions.** Back up your data first.
 
 > [!NOTE]
+> **Console only.** The installer is a plain Bash script with no graphical interface. This is
+> deliberate: it keeps it free of dependencies, so it can be installed from any live
+> environment that has a shell.
+
+> [!NOTE]
 > **Project Context & Disclaimer**:
 > - **Solo Developer Side Project**: arch-installer is an independent side project created and maintained by a single developer. Due to full-time work and outside commitments, I'm unable to dedicate full-time hours to it. Updates, bug fixes, and maintenance happen as personal time permits. Your patience and understanding are greatly appreciated!
 > - **Use at Your Own Risk**: The installer formats and partitions disks, and a mistake can destroy data. Back up first, read the plan it shows before you confirm it, and never run it on a disk you cannot afford to lose.
