@@ -55,6 +55,11 @@ for app in ${defaults//,/ }; do
         if ! pacman -Qq "$pkg" >/dev/null 2>&1; then missing+=("$app"); break; fi
     done
 done
+# A gaming system gets the controller rules even when no application is missing.
+if [[ $list_only == no ]] && { pacman -Qq steam >/dev/null 2>&1 || pacman -Qq wine >/dev/null 2>&1 \
+    || pacman -Qq lutris >/dev/null 2>&1; }; then
+    setup_controller_rules
+fi
 # Flatpak comes with every desktop; with Flathub for this user only (never system-wide).
 need_flatpak=no
 if [[ -z $only && $(systemctl get-default) == graphical.target ]]; then

@@ -104,6 +104,9 @@ When any game application is chosen, matched to a working gaming install:
   Citizen), in `/etc/sysctl.d/80-gaming.conf`.
 - `uinput` loaded for Steam Input.
 - Controller and VR udev rules (`steam-devices`).
+- VKB joysticks: `/etc/udev/rules.d/50-vkb.rules` gives the logged-in user their `hidraw`
+  devices, so Wine games see them. On an already installed system with Steam, Wine or Lutris,
+  `arch-apps` adds it (run `arch-tools update` first to get a release that has it).
 - `ntsync` loaded (`ntsync-autoload`).
 - DXVK for Windows games under Wine: `dxvk-bin` is installed, but a Wine prefix only uses it
   after `setup_dxvk install` is run in that prefix (Steam and Proton bring their own DXVK).

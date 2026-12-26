@@ -9,6 +9,7 @@ check "no firefox" bash -c "! pacman -r $CHECK --dbpath $CHECK/var/lib/pacman -Q
 check "multilib enabled" grep -q '^\[multilib\]' "$CHECK/etc/pacman.conf"
 check "vm.max_map_count set" grep -q 16777216 "$CHECK/etc/sysctl.d/80-gaming.conf"
 check "uinput module list" test -f "$CHECK/etc/modules-load.d/uinput.conf"
+check "VKB udev rule" grep -q 'idVendor}=="231d".*uaccess' "$CHECK/etc/udev/rules.d/50-vkb.rules"
 check "user is in video, render, input" bash -c "grep -E '^(video|render|input):' $CHECK/etc/group | grep -c tester | grep -qx 3"
 check "Plasma login manager enabled" test -L "$CHECK/etc/systemd/system/display-manager.service"
 check "wobbly windows on for the new user" grep -q wobblywindowsEnabled=true "$CHECK/home/tester/.config/kwinrc"

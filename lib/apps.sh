@@ -101,6 +101,19 @@ is_gaming() {
     return 1
 }
 
+# VKB sticks (vendor 231d) need their own rule: Wine reads them through hidraw, which is
+# root-only. An existing file is left alone. On a running system (arch-apps) udev is reloaded.
+setup_controller_rules() {
+    local rules=$TARGET/etc/udev/rules.d/50-vkb.rules
+    [[ ! -e $rules ]] || return 0
+    echo 'KERNEL=="hidraw*", ATTRS{idVendor}=="231d", MODE="0660", TAG+="uaccess"' > "$rules"
+    echo "Added the VKB joystick udev rule."
+    if [[ -z $TARGET ]]; then
+        udevadm control --reload && udevadm trigger --subsystem-match=hidraw \
+            || echo "Warning: udev was not reloaded. Reboot to apply the rule."
+    fi
+}
+
 # What games need from the system, as on a working gaming install: more memory maps than the
 # kernel default (Star Citizen asks for 16777216, the default is 1048576), /dev/uinput for
 # Steam Input and remappers, and the user in the groups that own GPU and input devices.
@@ -109,6 +122,7 @@ setup_gaming_system() {
     is_gaming || return 0
     echo 'vm.max_map_count = 16777216' > "$TARGET/etc/sysctl.d/80-gaming.conf"
     echo uinput > "$TARGET/etc/modules-load.d/uinput.conf"
+    setup_controller_rules
     arch-chroot "$TARGET" usermod -aG video,render,input "$USER_NAME"
     setup_sunshine
 }
