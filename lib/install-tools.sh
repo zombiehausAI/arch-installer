@@ -47,6 +47,7 @@ put 644 desktop.sh /usr/local/lib/arch-installer/desktop.sh
 put 644 hyprland.sh /usr/local/lib/arch-installer/hyprland.sh
 put 644 nvidia.sh /usr/local/lib/arch-installer/nvidia.sh
 put 644 remove-apps.sh /usr/local/lib/arch-installer/remove-apps.sh
+put 644 arch-pkg.sh /usr/local/lib/arch-installer/arch-pkg.sh
 put 644 install-ui.sh /usr/local/lib/arch-installer/install-ui.sh
 # A fork's defaults travel with its releases. /etc/arch-installer/defaults.conf is the user's.
 if [[ -f $SRC/../defaults.conf ]]; then put 644 ../defaults.conf /usr/local/lib/arch-installer/defaults.conf; fi

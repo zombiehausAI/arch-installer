@@ -63,9 +63,10 @@ fi
 tar -xzf "$tmp/$asset" -C "$tmp" --no-same-owner
 [[ -f $tmp/arch-ui/arch-ui ]] || die "That is not an Arch Control archive."
 
-# The web view it draws with, the notification and tray libraries, and pkexec for the password box.
+# The web view it draws with, the notification and tray libraries, pkexec for the password box, and
+# what searching and building AUR packages need.
 in_system() { if [[ -n $TARGET ]]; then arch-chroot "$TARGET" "$@"; else "$@"; fi; }
-in_system pacman -S --needed --noconfirm webkit2gtk-4.1 libnotify polkit libayatana-appindicator \
+in_system pacman -S --needed --noconfirm webkit2gtk-4.1 libnotify polkit libayatana-appindicator pacman-contrib git base-devel archlinux-appstream-data \
     || die "Could not install the packages it needs. Update the system (arch-update), then: arch-tools --install-ui"
 
 dest=$TARGET/usr/local/lib/arch-ui
@@ -78,10 +79,34 @@ echo "$version" > "$dest/VERSION"
 rm -f "$declined"
 ln -sfn /usr/local/lib/arch-ui/arch-ui "$TARGET/usr/local/bin/arch-ui"
 printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Arch Control' 'Comment=Health check, updates, apps and desktops' \
-    'Exec=/usr/local/bin/arch-ui' 'Icon=utilities-system-monitor' 'Categories=System;' 'Terminal=false' \
+    'Exec=/usr/local/bin/arch-ui' 'Icon=archlinux-logo' 'Categories=System;' 'Terminal=false' \
     > "$TARGET/usr/local/share/applications/arch-ui.desktop"
+# The root helper of the package screen, and the text of its password box. auth_admin_keep: one
+# password covers the steps of one "Apply".
+install -D -m 755 "$SRC/arch-pkg.sh" "$TARGET/usr/local/sbin/arch-pkg"
+install -d "$TARGET/usr/share/polkit-1/actions"
+cat > "$TARGET/usr/share/polkit-1/actions/local.arch-control.pkg.policy" <<'POLICY'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <action id="local.arch-control.pkg">
+    <description>Install and remove packages</description>
+    <message>Arch Control wants to change the installed software</message>
+    <icon_name>archlinux-logo</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/sbin/arch-pkg</annotate>
+  </action>
+</policyconfig>
+POLICY
 # Brings the tray icon back at login while updates are waiting; otherwise it exits at once.
 printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Arch Control updates' \
-    'Exec=/usr/local/bin/arch-ui --tray' 'NoDisplay=true' 'Terminal=false' \
+    'Exec=/usr/local/bin/arch-ui --tray' 'Icon=archlinux-logo' 'NoDisplay=true' 'Terminal=false' \
     > "$TARGET/etc/xdg/autostart/arch-ui-tray.desktop"
+# KDE rebuilds its menu when a folder changes, which rewriting a file in it does not count as.
+touch "$TARGET/usr/local/share/applications"
 echo "Arch Control $version installed."

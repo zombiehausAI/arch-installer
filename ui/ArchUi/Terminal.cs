@@ -2,31 +2,14 @@ using System.Diagnostics;
 
 namespace ArchUi;
 
-/// Anything that changes the system runs in a terminal, where the user sees it and answers
-/// the password and pacman questions. The window stays open afterwards.
+/// For what still runs in a terminal (updating the helper commands), where the user sees it and
+/// answers the password question. The window stays open afterwards.
 public static class Terminal
 {
     private const string Wait = "\nread -rp \"Press Enter to close. \"";
 
-    /// arch-update shows the news and asks first.
-    public const string Update = """
-        arch-update
-        if grep -q arch-tools "${XDG_STATE_HOME:-$HOME/.local/state}/arch-updates/pending" 2>/dev/null; then
-            arch-tools update
-        fi
-        arch-check-updates
-        """ + Wait;
-
-    /// The app names arrive as $1, never as part of the script.
-    public const string Install = "arch-apps --only \"$1\"" + Wait;
-
-    /// arch-apps lists what will be uninstalled and asks before doing it.
-    public const string Remove = "arch-apps --remove \"$1\"" + Wait;
-
-    /// arch-desktop says what it will do and asks first.
-    public const string AddDesktop = "arch-desktop add \"$1\"" + Wait;
-
-    public const string RemoveDesktop = "arch-desktop remove \"$1\"" + Wait;
+    /// arch-tools asks for the password itself.
+    public const string Tools = "arch-tools update\narch-check-updates" + Wait;
 
     // The terminals of the installer's desktops, each with what goes before the command.
     private static readonly (string Name, string Separator)[] Known =

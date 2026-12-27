@@ -83,38 +83,98 @@ or `arch-tools update` when you are ready.
 ### Arch Control
 
 An optional graphical front end, asked about during an install with a desktop (answers key
-`install_ui`, default no). It has four screens and a tray icon for waiting updates. Anything that
-changes the system opens a terminal, where you see it happen and answer the questions.
+`install_ui`, default no). It has five screens and a tray icon. Packages are installed, removed and
+updated in the window, and so are apps and desktops. Only newer helper commands open a terminal, where you see it
+happen and answer the questions.
 
 - **Health:** runs `arch-doctor` and shows the result.
-- **Updates:** the latest Arch news, the waiting repo and AUR packages, and **Update now**
-  (`arch-update`).
-- **Apps:** every application [`arch-apps`](packages.md) knows and whether it is installed. Tick
-  the ones you want and press **Install selected** (`arch-apps --only`). Untick installed ones and
+- **Updates:** the latest Arch news, the waiting repo and AUR packages, and **Update now**,
+  which marks every upgrade on the Packages screen and shows the review. With only newer helper
+  commands waiting, it runs `arch-tools update`. The mirror refresh and package cache cleaning of
+  `arch-update` are not part of it.
+- **Packages:** a package manager for the repositories and the AUR ([below](#package-screen)).
+- **Apps:** every application [`arch-apps`](packages.md) knows, by category, and whether it is
+  installed. Tick
+  the ones you want and press **Install selected**. Untick installed ones and
   press **Remove unchecked** ([removing apps](#removing-apps)). `git` and `base-devel` are locked.
-  Press **Refresh** when the terminal is done.
+  Installing shows the Packages review (AUR recipes included), then sets the apps up
+  (`arch-apps --setup`). Removing shows what `arch-apps --remove` would do before anything runs.
 - **Desktops:** which desktops are installed, with **Add** or **Remove** for each
   ([`arch-desktop`](#adding-and-removing-desktops-later)). The one you are using cannot be
-  removed from inside it.
+  removed from inside it. You see what it would do first; it then runs in the window.
 
 - **Start it:** "Arch Control" in the app menu, or `arch-ui`.
-- **Tray icon:** appears when the [weekly check](#weekly-update-check) finds updates, and comes
-  back at login while they are waiting. Its menu says what is waiting and has **Update now** (a
-  terminal running `arch-update`, so you see the news and are asked; then `arch-tools update` if
-  the helper commands are newer), **Check again** and **Hide until next check**. It goes away once
-  nothing is waiting. On Hyprland, a system installed by an earlier release starts it at login
+- **Tray icon:** there while the window is open, or while the [weekly check](#weekly-update-check)
+  has found updates. Its menu opens Arch Control; **Update now** opens the Updates screen, whose
+  **Update now** marks every upgrade and shows the review. It also checks again, or hides the
+  notice until the next check. In Hyprland it needs a bar with a tray, and starts at login
   only after you add `arch-ui --tray` to `hyprland.lua`.
 - **Password:** the app runs as your user. Only the check runs as root, through `pkexec`, so your
-  desktop asks for the password. A desktop without a polkit agent running cannot ask.
+  desktop asks for the password. Packages, apps and desktops do the same through `arch-pkg`. A desktop
+  without a polkit agent running cannot ask.
 - **Asked once:** the installer asks. On a system that was never asked, `arch-tools update` asks
   (and so does `install-tools.sh`), if it has a desktop and you are at a terminal. A no is
   remembered in `/etc/arch-installer/no-ui` and it is not asked again.
 - **Add it later:** `arch-tools --install-ui`, or `arch-tools update --install-ui` to update the
   tools too. This also works after a no. `arch-tools update` then keeps it current.
-- **Remove it:** `sudo rm -r /usr/local/lib/arch-ui /usr/local/bin/arch-ui /usr/local/share/applications/arch-ui.desktop /etc/xdg/autostart/arch-ui-tray.desktop`
+- **Remove it:** `sudo rm -r /usr/local/lib/arch-ui /usr/local/sbin/arch-pkg /usr/share/polkit-1/actions/local.arch-control.pkg.policy /usr/local/bin/arch-ui /usr/local/share/applications/arch-ui.desktop /etc/xdg/autostart/arch-ui-tray.desktop`
 - **What it is:** a .NET app with a [Photino](https://www.tryphotino.io/) window, drawn with
   `webkit2gtk-4.1`. It is self-contained (no .NET to install, about 80 MB on disk), a separate
   download in each release, and checked against its published SHA-256. x86_64 only.
+
+### Package screen
+
+A package manager in the style of Synaptic. pacman resolves the dependencies; the app shows what
+it will do.
+
+- **Table:** every package of your repositories, plus what you installed from the AUR, with
+  installed and latest versions and size. Click a column to sort.
+- **Sidebar:** all, installed, not installed, upgradable, installed by you, no longer needed,
+  marked changes; by category (games, internet, office and so on, for desktop applications in the
+  repositories, installed or not); or by origin (each repository enabled in `pacman.conf`, the AUR, and local).
+- **Search:** filters the table as you type.
+- **AUR:** listed like any repository, to browse, sort (by votes, say) and search. Its list (about
+  16 MB) is fetched once a day, or on **Reload**, and loads after the repositories.
+- **AUR categories:** the AUR has none, so one is taken from the official app of the same name
+  (`-git`, `-bin` and the like set aside), else from the uploader's keywords. Many AUR packages
+  have neither and appear in no category.
+- **Deciding on an AUR package:** the description shows warnings (orphaned, flagged out of date,
+  old, few votes, an install script that runs as root, downloads without checksums), maintainer,
+  votes, popularity, dates, license, how it is made, where it downloads from, dependencies and
+  conflicts, with buttons for its AUR page (comments) and website. **Build recipe** shows its files.
+  The warnings are hints, not a security check: read the recipe.
+- **Signing keys:** when a recipe checks its downloads with GPG, the review lists the keys, and
+  **Apply** adds them to your keyring.
+- **GPG hangs** ("waiting for lock") on a system installed with 1.7.0 or older: the installer could
+  leave a stale lock. Remove it once:
+  `gpgconf --kill all; rm -f ~/.gnupg/public-keys.d/{pubring.db.lock,.#lk*}`
+- **Optional dependencies:** the review lists those of what you install, and, when removing, the
+  installed ones that nothing else requires (noting who else lists them as optional). Nothing is
+  ticked for you; **All** ticks the whole list.
+- **Marking:** click the box on a row (or double-click, Space, or the right-click menu). Green is
+  installed, orange has an upgrade, blue is marked to install or upgrade, red to remove.
+  **Mark all upgrades** updates the whole system: Arch does not support upgrading one repository
+  package alone.
+- **Details** below the table: description, dependencies (with buttons to mark optional ones) and
+  the installed files.
+- **Reload** fetches the package databases again; **Apply…** shows the preview first.
+- **Nothing changes until Apply.** The preview lists every package to be removed, installed or
+  updated, with download sizes.
+- **No partial upgrades.** Installing anything updates the whole system in the same run, so the
+  latest Arch news is shown with the preview.
+- **Removing** takes the dependencies nothing else needs (`pacman -Rns`). A dependency you
+  installed yourself, or ticked as an optional extra, stays; find leftovers under "No longer
+  needed". Critical packages (the kernel, bootloader, pacman, sudo, your desktop and login screen
+  among them) are refused.
+- **AUR:** anyone can publish there. Every build file is shown, including those of AUR
+  dependencies, and Apply stays off until you tick that you read them. The build uses exactly those
+  files, as your user; only installing the result is done as root. Tools installed only to build
+  are removed afterwards.
+- **Questions:** pacman runs without asking. Where it would ask to replace a conflicting package,
+  it stops and changes nothing: do that one in a terminal. The same goes for AUR packages that need
+  a signing key you have not imported, or a dependency the screen cannot work out.
+- **While applying** the window cannot be closed and there is no cancel. The log is in the window,
+  and pacman's part also in `/var/log/arch-pkg.log`.
 
 ### Updating the helper commands
 

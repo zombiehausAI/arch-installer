@@ -10,6 +10,7 @@
     <nav>
         <button type="button" data-screen="doctor" aria-current="page">Health</button>
         <button type="button" data-screen="updates">Updates</button>
+        <button type="button" data-screen="packages">Packages</button>
         <button type="button" data-screen="apps">Apps</button>
         <button type="button" data-screen="desktops">Desktops</button>
     </nav>
@@ -34,6 +35,45 @@
         <ul id="packages"></ul>
     </section>
 
+    <section id="packages-screen" hidden>
+        <div id="browse">
+            <div class="toolbar">
+                <button id="reload-catalog" type="button">Reload</button>
+                <button id="mark-upgrades" type="button">Mark all upgrades</button>
+                <button id="review" type="button" disabled>Apply…</button>
+                <span class="grow"></span>
+                <input id="term" type="search" placeholder="Search" aria-label="Search">
+            </div>
+            <div class="manager">
+                <nav id="filters" aria-label="Filters"></nav>
+                <div class="main">
+                    <div class="head" id="head"></div>
+                    <div id="table" tabindex="0" role="grid" aria-label="Packages"><div id="rows"></div></div>
+                    <div class="detail">
+                        <div class="subtabs">
+                            <button type="button" data-tab="description" aria-current="page">Description</button>
+                            <button type="button" data-tab="dependencies">Dependencies</button>
+                            <button type="button" data-tab="files">Installed files</button>
+                            <button type="button" data-tab="recipe" hidden>Build recipe</button>
+                        </div>
+                        <div id="details">Select a package.</div>
+                    </div>
+                </div>
+            </div>
+            <div id="found-status" class="statusbar" role="status"></div>
+            <ul id="menu" role="menu" hidden></ul>
+        </div>
+        <div id="preview" hidden>
+            <header>
+                <h1>Review changes</h1>
+                <div><button id="back" type="button">Back</button> <button id="apply" type="button" disabled>Apply</button></div>
+            </header>
+            <p id="preview-status" role="status"></p>
+            <div id="plan"></div>
+            <pre id="log" hidden></pre>
+        </div>
+    </section>
+
     <section id="apps" hidden>
         <header>
             <h1>Apps</h1>
@@ -49,6 +89,20 @@
         <ul id="desktop-list"></ul>
     </section>
 
+    <section id="task" hidden>
+        <header>
+            <h1 id="task-title"></h1>
+            <div><button id="task-back" type="button">Back</button> <button id="task-run" type="button" disabled>Apply</button></div>
+        </header>
+        <p id="task-status" role="status"></p>
+        <ul id="task-news"></ul>
+        <pre id="task-text"></pre>
+        <pre id="task-log" hidden></pre>
+    </section>
+
     <script src="app.js"></script>
+    <script src="packages.js"></script>
+    <script src="tasks.js"></script>
+    <script src="apply.js"></script>
 </body>
 </html>

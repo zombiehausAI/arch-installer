@@ -9,6 +9,8 @@ public static class Command
     public static async Task<(int? Code, string Output, string Errors)> RunAsync(string file, params string[] arguments)
     {
         var start = new ProcessStartInfo(file, arguments) { RedirectStandardOutput = true, RedirectStandardError = true };
+        // Field names such as "Install Reason" are read, so nothing may be translated.
+        start.Environment["LC_ALL"] = "C.UTF-8";
         try
         {
             using var process = Process.Start(start)!;

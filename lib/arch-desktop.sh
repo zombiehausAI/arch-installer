@@ -6,13 +6,14 @@
 #   arch-desktop status   (each desktop as "name installed current", tab separated; for Arch Control)
 #   arch-desktop add NAME [--login] [--yes]     NAME: kde gnome cosmic xfce cinnamon mate budgie lxqt hyprland
 #   arch-desktop remove NAME [--yes]
+#   arch-desktop add|remove NAME --preview   (shows what it would do, and changes nothing)
 # --login makes the new desktop's login screen the one used from now on (the default only when
 # the system has no login screen yet). Remove from a text console (Ctrl+Alt+F3), not from the
 # desktop being removed.
 set -euo pipefail
 
-# status only reads, so it needs no sudo.
-[[ $EUID -eq 0 || ${1:-} == status ]] || exec sudo bash "$0" "$@"
+# status and --preview only read, so they need no sudo.
+[[ $EUID -eq 0 || ${1:-} == status || " $* " == *" --preview "* ]] || exec sudo bash "$0" "$@"
 HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 LIB=""
 for d in "$HERE" /usr/local/lib/arch-installer; do
@@ -20,15 +21,16 @@ for d in "$HERE" /usr/local/lib/arch-installer; do
 done
 [[ -n $LIB ]] || { echo "Cannot find desktop.sh and hyprland.sh (the desktop lists)."; exit 1; }
 USER_NAME=${SUDO_USER:-}
-usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 action=${1:-list}
 name_arg=${2:-}
-assume_yes=no switch_login=no noconfirm=()
+assume_yes=no switch_login=no preview=no noconfirm=()
 shift $(($# > 1 ? 2 : $#))
 while (($#)); do
     case $1 in
         --yes|-y) assume_yes=yes; noconfirm=(--noconfirm) ;;
         --login) switch_login=yes ;;
+        --preview) preview=yes ;;
         *) usage ;;
     esac
     shift
@@ -149,6 +151,11 @@ add_desktop() {
     local pkgs=("${DESKTOP_PKGS[@]}") new_dm=$DISPLAY_MANAGER
     dm=$(current_dm)
     echo "Adding $d: ${#pkgs[@]} packages (the system is updated first)."
+    if [[ $preview == yes ]]; then
+        echo "  ${pkgs[*]}"
+        if [[ -z $dm || $switch_login == yes ]]; then echo "The login screen becomes $new_dm."; else echo "The login screen stays $dm."; fi
+        exit 0
+    fi
     confirm "Continue?" || exit 0
     pacman -Syu --needed "${noconfirm[@]}" "${pkgs[@]}"
     if declare -F setup_flathub >/dev/null && [[ -n $USER_NAME && $USER_NAME != root ]]; then setup_flathub; fi
@@ -196,6 +203,7 @@ remove_desktop() {
     echo "  ${remove[*]}"
     if ((${#others[@]})); then echo "Kept: ${others[*]}"; else echo "No other desktop is installed: the system will boot to a text console."; fi
     echo "Your home folder, settings and files are not touched."
+    [[ $preview == no ]] || exit 0
     confirm "Remove it? Do this from a text console, not from $d itself." || exit 0
     for p in "${units[@]}"; do
         if [[ -z ${kept[${p%.service}]:-} ]]; then systemctl disable "$p" >/dev/null 2>&1 || true; fi

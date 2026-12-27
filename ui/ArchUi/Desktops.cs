@@ -22,14 +22,18 @@ public static class Desktops
             .Where(f => f.Length == 3)
             .Select(f => new Desktop(f[0], f[1] == "yes", f[2] == "yes"))];
 
-    /// The terminal script for a listed desktop: add it, or remove it. Null for anything else,
-    /// and for the desktop in use, which cannot be removed from inside itself.
-    public static string? Script(string? name, IEnumerable<Desktop> known) =>
+    /// What can be done with a listed desktop, as ("add" or "remove", the name arch-desktop
+    /// takes). Null for anything else, and for the desktop in use, which cannot be removed from
+    /// inside itself.
+    public static (string Action, string Name)? Task(string? name, IEnumerable<Desktop> known) =>
         known.FirstOrDefault(d => d.Name == name) switch
         {
             null => null,
-            { Installed: false } => Terminal.AddDesktop,
-            { Current: false } => Terminal.RemoveDesktop,
+            { Installed: false } => ("add", Short(name!)),
+            { Current: false } => ("remove", Short(name!)),
             _ => null,
         };
+
+    // "KDE Plasma" is "kde".
+    private static string Short(string name) => name.Split(' ')[0].ToLowerInvariant();
 }

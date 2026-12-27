@@ -46,7 +46,7 @@ public static class Updates
             .Where(w => w.Length >= 4 && w[2] == "->")
             .Select(w => new Package(w[0], w[1], w[3], source))];
 
-    private static async Task<List<News>?> NewsAsync()
+    public static async Task<List<News>?> NewsAsync()
     {
         try
         {

@@ -27,11 +27,23 @@ internal static partial class Gtk
     [LibraryImport(Lib)] public static partial void gtk_menu_shell_append(IntPtr menu, IntPtr item);
     [LibraryImport(Lib)] public static partial void gtk_widget_set_sensitive(IntPtr widget, int sensitive);
     [LibraryImport(Lib)] public static partial void gtk_widget_show_all(IntPtr widget);
-    [LibraryImport(Lib)] public static partial IntPtr gtk_icon_theme_get_default();
+    [LibraryImport(Lib)] private static partial IntPtr gtk_window_list_toplevels();
+    [LibraryImport(Lib)] private static partial int gtk_widget_get_visible(IntPtr widget);
+    [LibraryImport(Lib)] private static partial void gtk_window_present(IntPtr window);
+    [LibraryImport("libglib-2.0.so.0")] private static partial void g_list_free(IntPtr list);
 
-    [LibraryImport(Lib, StringMarshalling = StringMarshalling.Utf8)]
-    [return: MarshalAs(UnmanagedType.I4)]
-    public static partial bool gtk_icon_theme_has_icon(IntPtr theme, string name);
+    /// Brings the app's window forward, or has the desktop mark it as asking for attention.
+    public static void Present()
+    {
+        var list = gtk_window_list_toplevels();
+        // A GList node is { data, next, previous }.
+        for (var node = list; node != IntPtr.Zero; node = Marshal.ReadIntPtr(node, IntPtr.Size))
+        {
+            var window = Marshal.ReadIntPtr(node);
+            if (gtk_widget_get_visible(window) != 0) gtk_window_present(window);
+        }
+        g_list_free(list);
+    }
 
     [LibraryImport("libgobject-2.0.so.0", StringMarshalling = StringMarshalling.Utf8)]
     public static partial ulong g_signal_connect_data(IntPtr instance, string signal, Activated handler, IntPtr data, IntPtr destroy, int flags);
@@ -42,6 +54,7 @@ internal static partial class Gtk
     [LibraryImport(Indicator, StringMarshalling = StringMarshalling.Utf8)]
     public static partial IntPtr app_indicator_new(string id, string icon, int category);
 
+    [LibraryImport(Indicator, StringMarshalling = StringMarshalling.Utf8)] public static partial void app_indicator_set_icon_theme_path(IntPtr indicator, string path);
     [LibraryImport(Indicator)] public static partial void app_indicator_set_status(IntPtr indicator, int status);
     [LibraryImport(Indicator)] public static partial void app_indicator_set_menu(IntPtr indicator, IntPtr menu);
     [LibraryImport(Indicator, StringMarshalling = StringMarshalling.Utf8)] public static partial void app_indicator_set_title(IntPtr indicator, string title);

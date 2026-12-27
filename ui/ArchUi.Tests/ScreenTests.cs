@@ -5,13 +5,13 @@ public class ScreenTests
     [Fact]
     public void PicksTheTerminalThatExistsAndKeepsValuesOutOfTheScript()
     {
-        var (file, arguments) = Terminal.Find(f => f == "/usr/bin/kgx", Terminal.Install, "vlc,git")!.Value;
+        var (file, arguments) = Terminal.Find(f => f == "/usr/bin/kgx", Terminal.Tools, "vlc,git")!.Value;
         Assert.Equal("/usr/bin/kgx", file);
-        Assert.Equal(["--", "bash", "-c", Terminal.Install, "arch-ui", "vlc,git"], arguments);
+        Assert.Equal(["--", "bash", "-c", Terminal.Tools, "arch-ui", "vlc,git"], arguments);
     }
 
     [Fact]
-    public void NoTerminalIsNull() => Assert.Null(Terminal.Find(_ => false, Terminal.Update));
+    public void NoTerminalIsNull() => Assert.Null(Terminal.Find(_ => false, Terminal.Tools));
 
     [Fact]
     public void ReadsPackageLines()
@@ -38,23 +38,52 @@ public class ScreenTests
     public void OnlyListedDesktopsAndNeverTheOneInUseCanBeChanged()
     {
         var known = Desktops.Parse("KDE Plasma\tyes\tyes\nXfce\tyes\tno\nMATE\tno\tno\n");
-        Assert.Null(Desktops.Script("KDE Plasma", known));
-        Assert.Null(Desktops.Script("; reboot", known));
-        Assert.Equal(Terminal.RemoveDesktop, Desktops.Script("Xfce", known));
-        Assert.Equal(Terminal.AddDesktop, Desktops.Script("MATE", known));
+        Assert.Null(Desktops.Task("KDE Plasma", known));
+        Assert.Null(Desktops.Task("; reboot", known));
+        Assert.Equal(("remove", "xfce"), Desktops.Task("Xfce", known));
+        Assert.Equal(("add", "mate"), Desktops.Task("MATE", known));
     }
+
+    [Fact]
+    public void ATaskRunsWhatItShowed()
+    {
+        var task = ScriptTask.RemoveApps(["vlc", "obs"])!;
+        Assert.Equal(["arch-apps", "--remove", "vlc,obs", "--preview"], task.Preview);
+        Assert.Equal(["apps-remove", "vlc,obs"], task.Request);
+        Assert.Null(ScriptTask.RemoveApps([]));
+        Assert.Equal(["desktop", "add", "mate"], ScriptTask.Desktop("MATE", Desktops.Parse("MATE\tno\tno\n"))!.Request);
+    }
+
+    [Fact]
+    public void ReadsTheNeededPackages() =>
+        Assert.Equal([new Needed("vlc", false), new Needed("brave-bin", true)],
+            Apps.ParsePackages("repo vlc\naur brave-bin\nWarning: nothing\naur ;x\n"));
 
     [Fact]
     public void OnlyInstalledUnlockedAppsCanBeRemoved()
     {
-        var known = Apps.Parse("vlc\tyes\tyes\tno\tno\ngit\tyes\tyes\tno\tyes\nobs\tno\tyes\tno\tno\n");
+        var known = Apps.Parse("vlc\tyes\tyes\tno\tno\tX\ngit\tyes\tyes\tno\tyes\tX\nobs\tno\tyes\tno\tno\tX\n");
         Assert.Equal(["vlc"], Apps.Removable(["vlc", "git", "obs", "linux"], known));
     }
 
     [Fact]
     public void OnlyListedMissingAppsCanBeInstalled()
     {
-        var known = Apps.Parse("vlc\tyes\tyes\tno\tno\nobs\tno\tyes\tyes\tno\n");
+        var known = Apps.Parse("vlc\tyes\tyes\tno\tno\tX\nobs\tno\tyes\tyes\tno\tX\n");
         Assert.Equal(["obs"], Apps.Installable(["vlc", "obs", "; rm -rf /"], known));
+    }
+}
+
+public class HelperTests
+{
+    [Fact]
+    public void AnOlderOrMissingHelperIsNotRun()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        File.WriteAllText(Path.Combine(folder, "old"), "exec sudo bash");
+        File.WriteAllText(Path.Combine(folder, "new"), "--preview");
+        Assert.False(Helpers.Previews("old", folder));
+        Assert.False(Helpers.Previews("missing", folder));
+        Assert.True(Helpers.Previews("new", folder));
     }
 }

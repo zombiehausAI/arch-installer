@@ -6,11 +6,17 @@
 #   arch-apps [--list] [--yes] [--only app,app]   (--only: those apps, defaults or not)
 #   arch-apps --remove app,app   (uninstalls them with their unused dependencies; they are then
 #                                 skipped until installed again with --only)
-#   arch-apps --status   (every app as "name installed default removed locked", tab separated)
+#   arch-apps --status   (every app as "name installed default removed locked category", tab separated)
+# For Arch Control, which installs the packages itself after showing them:
+#   arch-apps --packages app,app           the missing packages, "repo NAME" or "aur NAME"
+#   arch-apps --setup app,app              sets the apps up once their packages are installed
+#   arch-apps --remove app,app --preview   shows what --remove would do, and changes nothing
 set -euo pipefail
 
-# --status only reads, so it needs no sudo.
-[[ $EUID -eq 0 || ${1:-} == --status ]] || exec sudo bash "$0" "$@"
+# --status, --packages and --preview only read, so they need no sudo.
+reads=no
+if [[ ${1:-} == --status || ${1:-} == --packages || " $* " == *" --preview "* ]]; then reads=yes; fi
+[[ $EUID -eq 0 || $reads == yes ]] || exec sudo bash "$0" "$@"
 HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 LISTS=""
 for f in "$HERE/apps.sh" /usr/local/lib/arch-installer/apps.sh; do
@@ -23,12 +29,15 @@ DIR=${LISTS%/*}
 RELEASE_DEFAULTS=$DIR/defaults.conf
 if [[ $DIR == */lib && ! -f $RELEASE_DEFAULTS ]]; then RELEASE_DEFAULTS=${DIR%/lib}/defaults.conf; fi
 USER_NAME=${SUDO_USER:-}
-[[ ${1:-} == --status || ( -n $USER_NAME && $USER_NAME != root ) ]] || { echo "Run this as your normal user (it uses sudo)."; exit 1; }
-list_only=no assume_yes=no only="" status=no remove=""
+[[ $reads == yes || ( -n $USER_NAME && $USER_NAME != root ) ]] || { echo "Run this as your normal user (it uses sudo)."; exit 1; }
+list_only=no assume_yes=no only="" status=no remove="" packages="" setup=""
 while (($#)); do
     case $1 in
         --list) list_only=yes ;;
         --status) status=yes ;;
+        --packages) packages=${2:-}; [[ -n $packages ]] || { echo "--packages needs app names."; exit 1; }; shift ;;
+        --setup) setup=${2:-}; [[ -n $setup ]] || { echo "--setup needs app names."; exit 1; }; shift ;;
+        --preview) assume_yes=preview ;;
         --remove) remove=${2:-}; [[ -n $remove ]] || { echo "--remove needs app names."; exit 1; }; shift ;;
         --yes|-y) assume_yes=yes ;;
         --only) only=${2:-}; shift ;;
@@ -79,8 +88,42 @@ if [[ $status == yes ]]; then
         gone=no locked=no
         if is_removed "$app"; then gone=yes; fi
         if is_locked "$app"; then locked=yes; fi
-        printf '%s\t%s\t%s\t%s\t%s\n' "$app" "$here" "$standard" "$gone" "$locked"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$app" "$here" "$standard" "$gone" "$locked" "${APP_CATEGORY[$app]:-Other}"
     done
+    exit 0
+fi
+for app in ${packages//,/ } ${setup//,/ }; do
+    [[ -n ${APP_REPO[$app]:-}${APP_AUR[$app]:-} ]] || die "Unknown application: $app"
+done
+if [[ -n $packages ]]; then
+    for app in ${packages//,/ }; do
+        app_available "$app" || die "$app: no NVIDIA card its driver supports."
+        for kind in repo aur; do
+            if [[ $kind == repo ]]; then read -ra words <<< "${APP_REPO[$app]:-}"; else read -ra words <<< "${APP_AUR[$app]:-}"; fi
+            for pkg in "${words[@]}"; do
+                pacman -Qq "$pkg" >/dev/null 2>&1 || echo "$kind $pkg"
+            done
+        done
+    done
+    exit 0
+fi
+if [[ -n $setup ]]; then
+    for app in ${setup//,/ }; do
+        is_installed "$app" || die "$app is not installed, so it was not set up."
+    done
+    # The packages are there already: only what installing an app sets up is left to do.
+    # shellcheck disable=SC2329  # called by install_repo_apps and install_aur_apps
+    pacman_install_safe() { :; }
+    # shellcheck disable=SC2329
+    aur_install_each() { :; }
+    APPS=$setup
+    # shellcheck disable=SC2086  # a word per app
+    forget_removed ${setup//,/ }
+    install_repo_apps
+    install_aur_apps
+    setup_gaming_system
+    setup_razer
+    echo "Set up: ${setup//,/ }. Log out and back in if new groups apply."
     exit 0
 fi
 if [[ -n $remove ]]; then

@@ -166,6 +166,7 @@ clean_app_setup() { # clean_app_setup APP...
 }
 
 # remove_apps ASSUME_YES APP...: shows everything that will go, asks, removes and remembers.
+# With "preview" it only shows.
 remove_apps() {
     local assume_yes=$1 app answer all=""
     shift
@@ -192,6 +193,7 @@ remove_apps() {
     echo "Warnings:"
     removal_warnings "$@" | sed 's/^/    /'
     echo "arch-apps will not install these again until you ask: $*"
+    [[ $assume_yes != preview ]] || return 0
     if [[ $assume_yes == no ]]; then
         read -rp "Continue? [y/N]: " answer
         [[ $answer =~ ^[Yy] ]] || { echo "Nothing was changed."; return 0; }

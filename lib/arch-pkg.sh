@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Installed as arch-pkg with Arch Control: the only part of it that runs as root, through pkexec
+# (so the desktop asks for the password). It takes these requests and no options:
+#   arch-pkg upgrade [PKG...]     update the whole system and install PKG (never a partial upgrade)
+#   arch-pkg deps PKG...          install repo packages as dependencies (after upgrade)
+#   arch-pkg remove PKG...        uninstall with unused dependencies; refuses critical packages
+#   arch-pkg files PKG.tar...     install built packages
+#   arch-pkg asdeps PKG...        mark as installed as a dependency
+#   arch-pkg apps-setup a,b       set up installed apps (arch-apps --setup)
+#   arch-pkg apps-remove a,b      uninstall apps (arch-apps --remove)
+#   arch-pkg desktop add|remove NAME    (arch-desktop)
+# pacman runs with --noconfirm: where it would ask to replace a conflicting package the answer is
+# no, so it stops and changes nothing.
+set -euo pipefail
+
+LOG=${ARCH_PKG_LOG:-/var/log/arch-pkg.log}
+PROTECTED=(base linux linux-lts linux-zen linux-firmware pacman sudo grub systemd mkinitcpio shim-signed
+    networkmanager polkit filesystem glibc bash plasma-desktop plasma-workspace gnome-shell cosmic-session
+    xfce4-session cinnamon mate-session-manager lxqt-session budgie-desktop hyprland
+    plasma-login-manager gdm cosmic-greeter lightdm sddm greetd)
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+check_names() {
+    local name
+    for name in "$@"; do
+        [[ $name =~ ^[a-zA-Z0-9@_+][a-zA-Z0-9@._+-]*$ ]] || die "Not a package name: $name"
+    done
+}
+
+# A closed window must not stop pacman halfway: the pipe to the app may break, tee carries on.
+run() {
+    trap '' PIPE
+    echo "== $(date '+%F %T') $*" >> "$LOG"
+    "$@" 2>&1 | tee -a -p "$LOG"
+}
+
+# The helper commands expect to be run with sudo by a user: that user is whoever pkexec asked.
+run_for_user() {
+    local user
+    [[ ${PKEXEC_UID:-} =~ ^[0-9]+$ ]] || die "Run this through pkexec."
+    user=$(id -un "$PKEXEC_UID") || die "Run this through pkexec."
+    SUDO_USER=$user run "$@"
+}
+
+request=${1:-}
+[[ $# -eq 0 ]] || shift
+case $request in
+    upgrade) check_names "$@"; run pacman -Syu --needed --noconfirm -- "$@" ;;
+    deps) (($#)) || die "No packages."; check_names "$@"; run pacman -S --needed --noconfirm --asdeps -- "$@" ;;
+    asdeps) (($#)) || die "No packages."; check_names "$@"; run pacman -D --asdeps -- "$@" ;;
+    remove)
+        (($#)) || die "No packages."
+        check_names "$@"
+        # The whole list pacman would remove, dependencies included.
+        going=$(pacman -Rs --print --print-format '%n' -- "$@") || die "pacman cannot remove these."
+        for name in "${PROTECTED[@]}"; do
+            if grep -qxF -- "$name" <<< "$going"; then die "$name is critical to the system and is not removed here."; fi
+        done
+        run pacman -Rns --noconfirm -- "$@" ;;
+    files)
+        (($#)) || die "No files."
+        for file in "$@"; do
+            [[ $file == /*.pkg.tar* && $file != *.sig && -f $file ]] || die "Not a package file: $file"
+        done
+        run pacman -U --needed --noconfirm -- "$@" ;;
+    apps-setup | apps-remove)
+        [[ $# -eq 1 && $1 =~ ^[a-z0-9][a-z0-9._+-]*(,[a-z0-9][a-z0-9._+-]*)*$ ]] || die "Not a list of apps."
+        if [[ $request == apps-setup ]]; then
+            run_for_user /usr/local/bin/arch-apps --setup "$1"
+        else
+            run_for_user /usr/local/bin/arch-apps --remove "$1" --yes
+        fi ;;
+    desktop)
+        [[ $# -eq 2 && $1 =~ ^(add|remove)$ && $2 =~ ^[a-z]+$ ]] || die "Usage: arch-pkg desktop add|remove NAME"
+        run_for_user /usr/local/bin/arch-desktop "$1" "$2" --yes ;;
+    *) die "Usage: arch-pkg upgrade|deps|asdeps|remove|files|apps-setup|apps-remove|desktop ..." ;;
+esac

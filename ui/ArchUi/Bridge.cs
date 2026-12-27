@@ -1,26 +1,43 @@
 using System.Diagnostics;
 using System.Text.Json;
+using ArchUi.Packages;
 
 namespace ArchUi;
 
-public sealed record Request(string Command, string[]? Apps, string? Link, string? Desktop);
+public sealed record Request(string Command, string[]? Apps, string? Link, string? Desktop,
+    string? Term, string? Name, bool Aur, string[]? Install, string[]? InstallAur, string[]? Remove, bool Upgrade, bool Refresh, string[]? Setup = null);
 
 /// Answers the page. It can ask for these things only, and nothing it sends reaches a
 /// command line or a browser unless this side had listed it first.
 public sealed class Bridge(Action<string> send)
 {
     private readonly HashSet<string> busy = [];
+    // Pages of the packages looked at: the only addresses the page can have opened.
+    private readonly HashSet<string> links = [];
     private List<App> apps = [];
     private List<News> news = [];
     private List<Desktop> desktops = [];
+    private Plan? plan;
+    private ScriptTask? task;
+
+    /// True while packages are being changed: the window must not close then.
+    public bool Applying { get; private set; }
 
     public async Task HandleAsync(string message)
     {
         Request? request = null;
+        var mine = false;
+        var key = "";
         try
         {
             request = JsonSerializer.Deserialize<Request>(message, JsonSerializerOptions.Web);
-            if (request is null || !busy.Add(request.Command)) return;
+            if (request is null) return;
+            // Looking up one package never drops the request for the next one.
+            key = request.Command == "details" ? $"details {request.Name}" : request.Command;
+            lock (busy) mine = busy.Add(key);
+            if (!mine) return;
+            // Nothing else starts while the system is being changed.
+            if (Applying) return;
             switch (request.Command)
             {
                 case "doctor":
@@ -41,21 +58,95 @@ public sealed class Bridge(Action<string> send)
                     desktops = found.Desktops;
                     Reply("desktops", found);
                     break;
-                case "desktop":
-                    // "kde", "gnome", ...: arch-desktop takes the first word of the name.
-                    if (Desktops.Script(request.Desktop, desktops) is { } script)
-                        Open(script, request.Desktop!.Split(' ')[0]);
+                case "catalog":
+                    var (entries, problem) = await Catalog.LoadAsync(request.Refresh);
+                    // The repositories enabled in pacman.conf, in its order; the AUR is one more.
+                    var (_, repos, _) = await Command.RunAsync("pacman-conf", "--repo-list");
+                    Reply("catalog", new { Entries = entries, Error = problem, Repos = Command.Lines(repos).Append("AUR") });
+                    break;
+                case "aurlist":
+                    await SendAurAsync(request.Refresh);
+                    break;
+                case "details":
+                    Details? details = null;
+                    try
+                    {
+                        details = await Repo.DetailsAsync(request.Name ?? "", request.Aur);
+                    }
+                    catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
+                    {
+                        // Answered below, so that the pane does not stay "Looking".
+                    }
+                    if (details is null)
+                    {
+                        details = new Details(request.Name ?? "", "", false, [new("Description", "No details could be loaded.")], [], []);
+                    }
+                    else
+                    {
+                        lock (busy) links.UnionWith(details.Links);
+                    }
+                    Reply("details", details);
+                    break;
+                case "plan":
+                    plan = null;
+                    task = null;
+                    var made = await Planner.PlanAsync(request.Install ?? [], request.InstallAur ?? [], request.Remove ?? [], request.Upgrade);
+                    // Only listed, not yet installed apps are set up.
+                    made = made with { Setup = [.. Apps.Installable(request.Setup ?? [], apps)] };
+                    plan = made.Error is null ? made : null;
+                    Reply("plan", made);
+                    break;
+                case "apply" when plan is not null:
+                    // Exactly the plan that was shown; the page only says "go".
+                    var doing = plan;
+                    plan = null;
+                    Applying = true;
+                    try
+                    {
+                        var failure = await Applier.ApplyAsync(doing, line => Reply("log", new { Line = line }));
+                        Reply("applied", new { Error = failure });
+                        // Clears the update notice and the tray's list once nothing is waiting.
+                        if (File.Exists("/usr/local/bin/arch-check-updates")) _ = Command.RunAsync("arch-check-updates");
+                    }
+                    catch (Exception e)
+                    {
+                        Reply("applied", new { Error = e.Message });
+                    }
+                    finally
+                    {
+                        Applying = false;
+                    }
+                    break;
+                case "open" when request.Link is { } wanted && links.Contains(wanted):
+                    Process.Start("xdg-open", [wanted]);
                     break;
                 case "update":
-                    Open(Terminal.Update);
+                    // Packages are updated in the window; only the helper commands need this.
+                    Open(Terminal.Tools);
                     break;
-                case "install":
-                    var names = Apps.Installable(request.Apps ?? [], apps);
-                    if (names.Length > 0) Open(Terminal.Install, string.Join(',', names));
+                case "apppackages":
+                    var asked = Apps.Installable(request.Apps ?? [], apps);
+                    if (asked.Length == 0) break;
+                    if (!Helpers.Previews("arch-apps"))
+                    {
+                        Reply("apppackages", new { Apps = asked, Packages = Array.Empty<Needed>(), Error = Helpers.Outdated });
+                        break;
+                    }
+                    var (needed, packages, why) = await Command.RunAsync("arch-apps", "--packages", string.Join(',', asked));
+                    Reply("apppackages", new
+                    {
+                        Apps = asked,
+                        Packages = Apps.ParsePackages(packages),
+                        Error = needed == 0 ? null : $"Could not work out what to install. {why.Trim()}",
+                    });
                     break;
-                case "remove":
-                    var gone = Apps.Removable(request.Apps ?? [], apps);
-                    if (gone.Length > 0) Open(Terminal.Remove, string.Join(',', gone));
+                case "task":
+                    await PreviewAsync(request.Desktop is { } desktop
+                        ? ScriptTask.Desktop(desktop, desktops)
+                        : ScriptTask.RemoveApps(Apps.Removable(request.Apps ?? [], apps)));
+                    break;
+                case "runtask" when task is not null:
+                    await RunAsync(task);
                     break;
                 case "news" when news.Any(n => n.Link == request.Link && n.Link.Length > 0):
                     Process.Start("xdg-open", [request.Link!]);
@@ -69,13 +160,80 @@ public sealed class Bridge(Action<string> send)
         }
         finally
         {
-            if (request is not null) busy.Remove(request.Command);
+            if (mine)
+            {
+                lock (busy) busy.Remove(key);
+            }
+        }
+    }
+
+    private async Task PreviewAsync(ScriptTask? wanted)
+    {
+        task = null;
+        plan = null;
+        if (wanted is null) return;
+        if (!Helpers.Previews(wanted.Preview[0]))
+        {
+            Reply("task", new { wanted.Title, Text = Helpers.Outdated, Ready = false, News = new List<News>() });
+            return;
+        }
+        var (code, output, errors) = await Command.RunAsync(wanted.Preview[0], wanted.Preview[1..]);
+        if (code == 0) task = wanted;
+        // Adding a desktop updates the whole system, so the news belongs with it.
+        var latest = wanted.Request is ["desktop", "add", ..] ? await Updates.NewsAsync() ?? [] : [];
+        Reply("task", new { wanted.Title, Text = $"{output}{errors}".Trim(), Ready = code == 0, News = latest });
+    }
+
+    private async Task RunAsync(ScriptTask doing)
+    {
+        task = null;
+        Applying = true;
+        try
+        {
+            var done = await Applier.RootAsync(line => Reply("tasklog", new { Line = line }), doing.Request);
+            Reply("taskdone", new { Error = done ? null : "It failed. The log says why." });
+        }
+        catch (Exception e)
+        {
+            Reply("taskdone", new { Error = e.Message });
+        }
+        finally
+        {
+            Applying = false;
+        }
+        if (File.Exists("/usr/local/bin/arch-check-updates")) _ = Command.RunAsync("arch-check-updates");
+    }
+
+    // The whole AUR as [name, version, description, votes, category], in pieces the window can take.
+    private async Task SendAurAsync(bool refresh)
+    {
+        try
+        {
+            var all = await Aur.AllAsync(refresh);
+            var categories = Categories.Load();
+            foreach (var piece in all.Chunk(10_000))
+            {
+                Reply("aur", new { Rows = piece.Select(p => new object[] { p.Name, p.Version, p.Description ?? "", p.NumVotes,
+                    Categories.ForAur(p.Name, p.Keywords, categories) }), Done = false, Error = (string?)null });
+            }
+            Reply("aur", new { Rows = Array.Empty<object[]>(), Done = true, Error = (string?)null });
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or IOException or InvalidDataException)
+        {
+            Reply("aur", new { Rows = Array.Empty<object[]>(), Done = true, Error = "The AUR list could not be loaded." });
         }
     }
 
     private void Open(string script, params string[] values)
     {
         if (!Terminal.Open(script, values)) Reply("error", new { Error = "No terminal was found." });
+    }
+
+    // Photino passes each message to the window's thread, so this needs no lock of its own.
+    /// Tells the page to change to a screen, when the tray asked for one.
+    public void Show(string screen)
+    {
+        if (screen.Length > 0) Reply("show", new { Screen = screen });
     }
 
     private void Reply<T>(string kind, T data) =>

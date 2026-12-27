@@ -56,6 +56,22 @@ declare -A APP_AUR=(
     [proton-mail]="proton-mail-bin"
     [python312]="python312"
 )
+# The headings of Arch Control's Apps screen.
+declare -A APP_CATEGORY=(
+    [brave]="Internet" [nzbget]="Internet"
+    [discord]="Chat and mail" [mumble]="Chat and mail" [proton-mail]="Chat and mail"
+    [vlc]="Sound and video" [obs]="Sound and video"
+    [steam]="Games" [wine]="Games" [dxvk]="Games" [game-libs]="Games" [lug-helper]="Games" [lutris]="Games"
+    [gamescope]="Games" [gamemode]="Games" [mangohud]="Games" [protontricks]="Games" [protonup-qt]="Games"
+    [moonlight]="Game streaming" [sunshine]="Game streaming"
+    [vscodium]="Development" [git]="Development" [base-devel]="Development" [python312]="Development"
+    [neovim]="Development"
+    [openrazer]="Hardware" [polychromatic]="Hardware" [input-remapper]="Hardware" [lact]="Hardware"
+    [nvidia]="Hardware"
+    [btrbk]="System" [linux-lts]="System" [linux-zen]="System" [zram-generator]="System" [nftables]="System"
+    [vulkan-tools]="System"
+    [zsh]="Terminal" [tmux]="Terminal" [btop]="Terminal" [ripgrep]="Terminal" [fastfetch]="Terminal"
+)
 declare -A APP_SERVICE=([nftables]="nftables.service" [lact]="lactd.service")
 GAMING_APPS=(steam wine dxvk game-libs sunshine lug-helper lutris gamescope gamemode mangohud protontricks protonup-qt lact)
 
@@ -317,10 +333,18 @@ aur_install_each() {
         chmod 440 "$sudoers"
         made=yes
     fi
+    # Leaving the chroot kills gpg's daemons, and their locks then block the user's gpg for good:
+    # they are stopped properly first. A lock left in a kept home is removed.
+    local stop=""
+    if [[ -n $TARGET ]]; then
+        # shellcheck disable=SC2016 # expands in the chroot's shell
+        stop='; rc=$?; gpgconf --kill all; exit $rc'
+        rm -f "$TARGET/home/$USER_NAME/.gnupg/public-keys.d/"{pubring.db.lock,.\#lk*}
+    fi
     for pkg in "$@"; do
-        if arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "paru -S --noconfirm --needed $pkg"; then continue; fi
+        if arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "paru -S --noconfirm --needed $pkg$stop"; then continue; fi
         echo "Retrying $pkg once ..."
-        if ! arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "paru -S --noconfirm --needed $pkg"; then failed+=("$pkg"); fi
+        if ! arch-chroot "$TARGET" runuser -l "$USER_NAME" -c "paru -S --noconfirm --needed $pkg$stop"; then failed+=("$pkg"); fi
     done
     if [[ $made == yes ]]; then rm -f "$sudoers"; fi
     if ((${#failed[@]})); then echo "Warning: ${failed[*]} was not installed. Later: paru -S ${failed[*]}"; fi

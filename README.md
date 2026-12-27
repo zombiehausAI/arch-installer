@@ -84,7 +84,7 @@ That installs `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps`, `arch-
   - `arch-apps`: installs any default apps you are missing; `--remove` uninstalls apps, and they stay removed.
   - `arch-desktop`: `arch-desktop add xfce` installs another desktop; `arch-desktop remove xfce` removes it and the packages only it needed.
   - `arch-tools`: `arch-tools update` brings these commands (and the default app list) up to the latest release.
-  - Arch Control (optional, the installer asks): a small window for the health check, updates, apps and desktops, and a tray icon when updates are waiting ([details](docs/system.md#arch-control)).
+  - Arch Control (optional, the installer asks): a small window for the health check, updates, a package manager (repositories and AUR), apps and desktops, and a tray icon while it is open or updates are waiting ([details](docs/system.md#arch-control)).
   - `arch-check-updates`: runs weekly and notifies you when updates are waiting; it installs nothing ([details and how to turn it off](docs/system.md#weekly-update-check)).
   - `arch-update`: shows the latest Arch news, then updates the system and AUR packages in one go, with snapshots around it.
   - `arch-rollback`: rolls the system back to a snapper snapshot.
