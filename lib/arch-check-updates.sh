@@ -2,6 +2,7 @@
 # Installed as arch-check-updates and run weekly by a systemd user timer. Says whether repo, AUR
 # or helper command updates are waiting, on the terminal and as a desktop notification. It only
 # looks: nothing is installed, and checkupdates leaves the pacman database alone.
+# What is waiting is saved for the tray icon of Arch Control, which is started if installed.
 # Exit 1 means a check or the notification failed, and the service tries again later.
 set -euo pipefail
 
@@ -31,13 +32,25 @@ if command -v arch-tools >/dev/null; then
     fi
 fi
 
+state=${XDG_STATE_HOME:-$HOME/.local/state}/arch-updates/pending
 if ((${#lines[@]})); then
     printf '%s\n' "${lines[@]}"
+    mkdir -p "${state%/*}"
+    printf '%s\n' "${lines[@]}" > "$state.new"
+    mv "$state.new" "$state"
+    # Its own unit: a child of the check's service would be stopped with it. It does nothing
+    # if the icon is already there.
+    if [[ -x /usr/local/lib/arch-ui/arch-ui ]] && command -v systemd-run >/dev/null; then
+        systemd-run --user --collect --quiet /usr/local/lib/arch-ui/arch-ui --tray \
+            || echo "Warning: the tray icon was not started." >&2
+    fi
     if [[ -n ${WAYLAND_DISPLAY:-}${DISPLAY:-}${DBUS_SESSION_BUS_ADDRESS:-} ]] && command -v notify-send >/dev/null; then
         notify-send --app-name="Arch updates" --icon=system-software-update --urgency=normal \
             "Updates are waiting" "$(printf '%s\n' "${lines[@]}")" || failed=yes
     fi
 elif [[ $failed == no ]]; then
+    # Only a check that worked may say that nothing is waiting.
+    rm -f "$state"
     echo "Everything is up to date."
 fi
 [[ $failed == no ]] || { echo "Not every check worked (no network?)." >&2; exit 1; }

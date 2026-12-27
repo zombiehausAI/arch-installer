@@ -77,6 +77,42 @@ or `arch-tools update` when you are ready.
 - **A system installed before this check:** `arch-tools update` adds it, from your next login.
   If there is no pop-up, `sudo pacman -S --needed libnotify`.
 
+### Arch Control
+
+An optional graphical front end, asked about during an install with a desktop (answers key
+`install_ui`, default no). It has four screens and a tray icon for waiting updates. Anything that
+changes the system opens a terminal, where you see it happen and answer the questions.
+
+- **Health:** runs `arch-doctor` and shows the result.
+- **Updates:** the latest Arch news, the waiting repo and AUR packages, and **Update now**
+  (`arch-update`).
+- **Apps:** every application [`arch-apps`](packages.md) knows and whether it is installed. Tick
+  the ones you want and press **Install selected** (`arch-apps --only`). Untick installed ones and
+  press **Remove unchecked** ([removing apps](#removing-apps)). `git` and `base-devel` are locked.
+  Press **Refresh** when the terminal is done.
+- **Desktops:** which desktops are installed, with **Add** or **Remove** for each
+  ([`arch-desktop`](#adding-and-removing-desktops-later)). The one you are using cannot be
+  removed from inside it.
+
+- **Start it:** "Arch Control" in the app menu, or `arch-ui`.
+- **Tray icon:** appears when the [weekly check](#weekly-update-check) finds updates, and comes
+  back at login while they are waiting. Its menu says what is waiting and has **Update now** (a
+  terminal running `arch-update`, so you see the news and are asked; then `arch-tools update` if
+  the helper commands are newer), **Check again** and **Hide until next check**. It goes away once
+  nothing is waiting. On Hyprland, a system installed by an earlier release starts it at login
+  only after you add `arch-ui --tray` to `hyprland.lua`.
+- **Password:** the app runs as your user. Only the check runs as root, through `pkexec`, so your
+  desktop asks for the password. A desktop without a polkit agent running cannot ask.
+- **Asked once:** the installer asks. On a system that was never asked, `arch-tools update` asks
+  (and so does `install-tools.sh`), if it has a desktop and you are at a terminal. A no is
+  remembered in `/etc/arch-installer/no-ui` and it is not asked again.
+- **Add it later:** `arch-tools --install-ui`, or `arch-tools update --install-ui` to update the
+  tools too. This also works after a no. `arch-tools update` then keeps it current.
+- **Remove it:** `sudo rm -r /usr/local/lib/arch-ui /usr/local/bin/arch-ui /usr/local/share/applications/arch-ui.desktop /etc/xdg/autostart/arch-ui-tray.desktop`
+- **What it is:** a .NET app with a [Photino](https://www.tryphotino.io/) window, drawn with
+  `webkit2gtk-4.1`. It is self-contained (no .NET to install, about 80 MB on disk), a separate
+  download in each release, and checked against its published SHA-256. x86_64 only.
+
 ### Updating the helper commands
 
 The helper commands are copies made at install time. `arch-tools update` brings them (and the
@@ -91,9 +127,26 @@ Every install with a desktop has `flatpak`, with **only** the Flathub remote and
 user (`flatpak remote-add --user`). There is no system-wide Flatpak remote and no software store;
 always use `flatpak --user`. Arch's `flatpak` package ships a system-wide Flathub definition; the installer deletes it and adds a `NoExtract` line to `pacman.conf` so upgrades do not bring it back.
 
+### Removing apps
+
+`arch-apps --remove vlc,obs` (or **Remove unchecked** in Arch Control) uninstalls apps with
+`pacman -Rns`: their packages, the dependencies nothing else needs, and their config files in
+`/etc`. Before anything changes it lists every package that will go, what stays and why, and
+warnings for the apps that need one, then asks. Files in your home folder are kept.
+
+- **Stays installed:** a package another installed app uses, one that something else requires, and
+  anything belonging to the base system or a desktop.
+- **Also undone:** the app's services, Sunshine's firewall ports, the OBS virtual camera and zram
+  settings, the Brave default-browser file, and the GRUB entry of a removed kernel. Group
+  memberships stay.
+- **Refused:** `git` and `base-devel` (the AUR needs them), and the kernel that is running.
+- **Remembered:** removed apps are listed in `/etc/arch-installer/removed-apps`, so `arch-apps`
+  does not install them again. `arch-apps --only vlc` (or ticking it in Arch Control) brings one
+  back and takes it off the list. Uninstalling with `pacman` directly is not remembered.
+
 ### Adding and removing desktops later
 
-`arch-desktop list` shows which desktops are installed. `arch-desktop add xfce` installs another
+`arch-desktop list` shows which desktops are installed (`status` prints the same for scripts, without sudo). `arch-desktop add xfce` installs another
 one (names: `kde gnome cosmic xfce cinnamon mate budgie lxqt hyprland`); `arch-desktop remove xfce`
 removes it with the packages only it needed. The lists are the installer's own. Packages another
 installed desktop uses (a shared login screen, file manager or terminal) stay, and so do
@@ -199,8 +252,8 @@ Gentoo-style: a green `user@host` and blue path prompt (red host for root), colo
 | Command | What it does |
 |---|---|
 | `arch-doctor` | Checks boot, Secure Boot signing, snapshots, services, network and the gaming setup |
-| `arch-tools` | `arch-tools check` compares the installed tools with the latest GitHub release; `arch-tools update` downloads it, checks its SHA-256 and replaces only the helper commands, their lists and the update check units. `--file TARBALL` updates from a release you already downloaded |
-| `arch-apps` | Installs the default applications you are missing, from the lists of your release, or your [own defaults](customizing.md) (`--list` only shows them, `--only a,b` installs just those). For a newer release's defaults, run `arch-tools update` first. It updates the system first |
+| `arch-tools` | `--install-ui` adds [Arch Control](#arch-control). `arch-tools check` compares the installed tools with the latest GitHub release; `arch-tools update` downloads it, checks its SHA-256 and replaces only the helper commands, their lists and the update check units. `--file TARBALL` updates from a release you already downloaded |
+| `arch-apps` | Installs the default applications you are missing, from the lists of your release, or your [own defaults](customizing.md) (`--list` only shows them, `--only a,b` installs just those, `--status` lists every app and whether it is installed, `--remove a,b` [uninstalls them](#removing-apps)). For a newer release's defaults, run `arch-tools update` first. It updates the system first |
 | `arch-desktop` | `list`, `add NAME` and `remove NAME` for desktop environments (see above); `--login` and `--yes` options |
 | `arch-check-updates` | Says whether repo, AUR or helper command updates are waiting, and installs nothing. A timer runs it weekly for each user (at the next login if the machine was off) and shows a desktop notification. Turn it off with `systemctl --user mask arch-check-updates.timer` |
 | `arch-update` | Shows Arch news, refreshes mirrors, runs `paru -Syu`, cleans the package cache |

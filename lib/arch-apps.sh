@@ -4,9 +4,13 @@
 # wins), including extra_packages and extra_aur. To get a newer release's defaults, unpack that release and run
 # its lib/arch-apps.sh instead. It updates the system first (a partial upgrade is not safe on Arch).
 #   arch-apps [--list] [--yes] [--only app,app]   (--only: those apps, defaults or not)
+#   arch-apps --remove app,app   (uninstalls them with their unused dependencies; they are then
+#                                 skipped until installed again with --only)
+#   arch-apps --status   (every app as "name installed default removed locked", tab separated)
 set -euo pipefail
 
-[[ $EUID -eq 0 ]] || exec sudo bash "$0" "$@"
+# --status only reads, so it needs no sudo.
+[[ $EUID -eq 0 || ${1:-} == --status ]] || exec sudo bash "$0" "$@"
 HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 LISTS=""
 for f in "$HERE/apps.sh" /usr/local/lib/arch-installer/apps.sh; do
@@ -19,14 +23,16 @@ DIR=${LISTS%/*}
 RELEASE_DEFAULTS=$DIR/defaults.conf
 if [[ $DIR == */lib && ! -f $RELEASE_DEFAULTS ]]; then RELEASE_DEFAULTS=${DIR%/lib}/defaults.conf; fi
 USER_NAME=${SUDO_USER:-}
-[[ -n $USER_NAME && $USER_NAME != root ]] || { echo "Run this as your normal user (it uses sudo)."; exit 1; }
-list_only=no assume_yes=no only=""
+[[ ${1:-} == --status || ( -n $USER_NAME && $USER_NAME != root ) ]] || { echo "Run this as your normal user (it uses sudo)."; exit 1; }
+list_only=no assume_yes=no only="" status=no remove=""
 while (($#)); do
     case $1 in
         --list) list_only=yes ;;
+        --status) status=yes ;;
+        --remove) remove=${2:-}; [[ -n $remove ]] || { echo "--remove needs app names."; exit 1; }; shift ;;
         --yes|-y) assume_yes=yes ;;
         --only) only=${2:-}; shift ;;
-        *) echo "Usage: arch-apps [--list] [--yes] [--only app,app]"; exit 1 ;;
+        *) echo "Usage: arch-apps [--list] [--yes] [--only app,app] [--remove app,app]"; exit 1 ;;
     esac
     shift
 done
@@ -38,6 +44,10 @@ TARGET=""
 source "$DIR/defaults.sh"
 # shellcheck source=/dev/null
 source "$LISTS"
+for f in hyprland.sh desktop.sh remove-apps.sh; do
+    # shellcheck source=/dev/null
+    source "$DIR/$f"
+done
 load_defaults /etc/arch-installer/defaults.conf "$RELEASE_DEFAULTS"
 apply_default_apps
 arch-chroot() {
@@ -55,16 +65,41 @@ enable_units() {
 defaults=$DEFAULT_APPS
 if [[ $(systemctl get-default) != graphical.target ]]; then defaults=$DEFAULT_APPS_CONSOLE; fi
 if [[ -n $only ]]; then defaults=$only; fi
+is_installed() { # is_installed APP: every one of its packages is there
+    local pkg pkgs
+    read -ra pkgs <<< "${APP_REPO[$1]:-} ${APP_AUR[$1]:-}"
+    for pkg in "${pkgs[@]}"; do pacman -Qq "$pkg" >/dev/null 2>&1 || return 1; done
+}
+if [[ $status == yes ]]; then
+    for app in $(printf '%s\n' "${!APP_REPO[@]}" "${!APP_AUR[@]}" | sort -u); do
+        here=no standard=no
+        if is_installed "$app"; then here=yes; fi
+        if [[ ,$defaults, == *",$app,"* ]]; then standard=yes; fi
+        gone=no locked=no
+        if is_removed "$app"; then gone=yes; fi
+        if is_locked "$app"; then locked=yes; fi
+        printf '%s\t%s\t%s\t%s\t%s\n' "$app" "$here" "$standard" "$gone" "$locked"
+    done
+    exit 0
+fi
+if [[ -n $remove ]]; then
+    for app in ${remove//,/ }; do
+        [[ -n ${APP_REPO[$app]:-}${APP_AUR[$app]:-} ]] || die "Unknown application: $app"
+    done
+    # shellcheck disable=SC2086  # a word per app
+    remove_apps "$assume_yes" ${remove//,/ }
+    exit 0
+fi
 for app in ${defaults//,/ }; do
     [[ -n ${APP_REPO[$app]:-}${APP_AUR[$app]:-} ]] || { echo "Unknown application: $app"; exit 1; }
 done
-missing=()
+missing=() skipped=()
 for app in ${defaults//,/ }; do
-    read -ra pkgs <<< "${APP_REPO[$app]:-} ${APP_AUR[$app]:-}"
-    for pkg in "${pkgs[@]}"; do
-        if ! pacman -Qq "$pkg" >/dev/null 2>&1; then missing+=("$app"); break; fi
-    done
+    # An app you removed stays away, unless you name it with --only.
+    if [[ -z $only ]] && is_removed "$app"; then skipped+=("$app"); continue; fi
+    is_installed "$app" || missing+=("$app")
 done
+if ((${#skipped[@]})); then echo "Skipping the apps you removed: ${skipped[*]}"; fi
 # Your own packages from the defaults files (not with --only). A name may also be a group.
 installed() { pacman -Qq "$1" >/dev/null 2>&1 || [[ -n $(pacman -Qgq "$1" 2>/dev/null) ]]; }
 xrepo=() xaur=()
@@ -89,13 +124,17 @@ if [[ -z $only && $(systemctl get-default) == graphical.target ]]; then
     fi
 fi
 wanted=("${missing[@]}" "${xrepo[@]}" "${xaur[@]}")
-if ((${#wanted[@]} == 0)); then echo "Every default application is installed."; exit 0; fi
+# Asking for an app by name takes it off the removed list.
+# shellcheck disable=SC2086  # a word per app
+unremove() { if [[ -n $only && $list_only == no ]]; then forget_removed ${only//,/ }; fi; }
+if ((${#wanted[@]} == 0)); then unremove; echo "Every default application is installed."; exit 0; fi
 echo "Default applications that are not installed: ${wanted[*]}"
 [[ $list_only == no ]] || exit 0
 if [[ $assume_yes == no ]]; then
     read -rp "Update the system and install them? [Y/n]: " answer
     [[ ${answer:-y} =~ ^[Yy] ]] || exit 0
 fi
+unremove
 # shellcheck disable=SC2034  # read by has_app in the sourced functions
 APPS=$(IFS=,; echo "${missing[*]}")
 if [[ $need_flatpak == yes ]]; then

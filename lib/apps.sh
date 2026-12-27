@@ -2,6 +2,8 @@
 # shellcheck shell=bash disable=SC2034
 
 APPS=""
+INSTALL_UI=no
+UI_DECLINED=no
 # What the install offers as its answer to "Applications" (arch-apps uses the same lists).
 DEFAULT_APPS="brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,openrazer,polychromatic,vulkan-tools,btrbk,base-devel,git,python312"
 DEFAULT_APPS_CONSOLE="base-devel,git,btrbk,python312"
@@ -128,6 +130,32 @@ ask_apps() {
         if answered apps || [[ $UNATTENDED == yes ]]; then die "Unknown application: $bad"; fi
         echo "Unknown application: $bad"
     done
+}
+
+# Arch Control, the optional graphical front end (ui/). Only offered with a desktop.
+ask_ui() {
+    INSTALL_UI=no UI_DECLINED=no
+    [[ $DESKTOP != None* ]] || return 0
+    echo
+    if ask_yes_no install_ui "Install Arch Control, a small app for the health check, updates, apps and desktops?" no; then
+        INSTALL_UI=yes
+    elif answered install_ui || [[ $UNATTENDED == no ]]; then
+        UI_DECLINED=yes
+    fi
+}
+
+# Downloaded from this release (install-ui.sh). A failure only warns.
+setup_ui() {
+    local repo=()
+    if [[ $UI_DECLINED == yes ]]; then
+        # arch-tools update then does not ask again.
+        install -d "$TARGET/etc/arch-installer"
+        echo "Declined at install. To add it: arch-tools --install-ui" > "$TARGET/etc/arch-installer/no-ui"
+    fi
+    [[ $INSTALL_UI == yes ]] || return 0
+    if answered update_repo; then repo=(--repo "${ANSWERS[update_repo]}"); fi
+    bash "$HERE/lib/install-ui.sh" --target "$TARGET" "${repo[@]}" \
+        || echo "Warning: Arch Control was not installed. Later, on the new system: arch-tools --install-ui"
 }
 
 has_app() { [[ ",$APPS," == *",$1,"* ]]; }

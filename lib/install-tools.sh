@@ -4,10 +4,12 @@
 # Used by the installer (--target the new system) and to update a system from an unpacked
 # release:  sudo bash arch-installer/lib/install-tools.sh
 # The same line installs the tools on any working Arch system, one this installer did not make.
+# It then asks once about Arch Control, unless --target or --no-ui-offer is given.
 set -euo pipefail
 
 SRC=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
-TARGET=""
+TARGET="" ui_offer=yes
+if [[ ${1:-} == --no-ui-offer ]]; then ui_offer=no; fi
 if [[ ${1:-} == --target ]]; then TARGET=${2:-}; fi
 if [[ -z $TARGET && $EUID -ne 0 ]]; then exec sudo bash "$0" "$@"; fi
 
@@ -43,6 +45,8 @@ put 644 apps.sh /usr/local/lib/arch-installer/apps.sh
 put 644 defaults.sh /usr/local/lib/arch-installer/defaults.sh
 put 644 desktop.sh /usr/local/lib/arch-installer/desktop.sh
 put 644 hyprland.sh /usr/local/lib/arch-installer/hyprland.sh
+put 644 remove-apps.sh /usr/local/lib/arch-installer/remove-apps.sh
+put 644 install-ui.sh /usr/local/lib/arch-installer/install-ui.sh
 # A fork's defaults travel with its releases. /etc/arch-installer/defaults.conf is the user's.
 if [[ -f $SRC/../defaults.conf ]]; then put 644 ../defaults.conf /usr/local/lib/arch-installer/defaults.conf; fi
 if [[ -f $SRC/../VERSION ]]; then
@@ -56,3 +60,6 @@ if [[ -z $TARGET ]]; then
     done
 fi
 echo "Tools are at version $(cat "$TARGET/usr/local/lib/arch-installer/VERSION" 2>/dev/null || echo unknown)."
+if [[ -z $TARGET && $ui_offer == yes ]]; then
+    bash "$SRC/install-ui.sh" --offer || echo "Warning: Arch Control was not installed. Later: arch-tools --install-ui"
+fi

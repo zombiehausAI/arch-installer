@@ -4,6 +4,8 @@
 # their lists and the weekly update check units, nothing else on the system. The download is checked against the SHA-256 published
 # with the release. A fork sets update_repo=owner/name in its defaults.conf.
 #   arch-tools [check|update] [--file TARBALL]   (--file: use a tarball you downloaded)
+#   arch-tools [update] --install-ui             (adds or repairs Arch Control)
+# update asks once whether you want Arch Control, and keeps it current if it is installed.
 set -euo pipefail
 
 DIR=/usr/local/lib/arch-installer
@@ -13,10 +15,30 @@ source "$DIR/defaults.sh"
 load_defaults /etc/arch-installer/defaults.conf "$DIR/defaults.conf"
 REPO=${ANSWERS[update_repo]:-zombiehausAI/arch-installer}
 [[ $REPO =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "update_repo must be owner/name, not: $REPO"
-cmd=${1:-check}
-file=""
-if [[ ${2:-} == --file ]]; then file=${3:-}; fi
-case $cmd in check|update) ;; *) echo "Usage: arch-tools [check|update] [--file TARBALL]"; exit 1 ;; esac
+usage="Usage: arch-tools [check|update] [--file TARBALL] [--install-ui]"
+cmd="" file="" want_ui=no
+while (($#)); do
+    case $1 in
+        check | update) cmd=$1 ;;
+        --file) file=${2:-}; [[ -n $file ]] || die "$usage"; shift ;;
+        --install-ui) want_ui=yes ;;
+        *) echo "$usage"; exit 1 ;;
+    esac
+    shift
+done
+add_ui() { sudo bash "$DIR/install-ui.sh" --repo "$REPO"; }
+# --install-ui on its own only adds the app.
+if [[ -z $cmd && $want_ui == yes ]]; then add_ui; exit; fi
+cmd=${cmd:-check}
+[[ $want_ui == no || $cmd == update ]] || die "--install-ui goes on its own or with update."
+# Nothing newer to install: still do what update was asked to do about the app.
+up_to_date() {
+    if [[ $cmd == update && $want_ui == yes ]]; then add_ui
+    elif [[ $cmd == update && ! -d /usr/local/lib/arch-ui && ! -e /etc/arch-installer/no-ui && -t 0 ]]; then
+        sudo bash "$DIR/install-ui.sh" --offer --repo "$REPO"
+    fi
+    exit 0
+}
 
 have=$(cat "$DIR/VERSION" 2>/dev/null || echo unknown)
 tmp=$(mktemp -d)
@@ -29,9 +51,9 @@ if [[ -z $file ]]; then
     latest=${tag#v}
     echo "Installed tools: $have"
     echo "Latest release:  $latest"
-    if [[ $have == "$latest" ]]; then echo "Up to date."; exit 0; fi
+    if [[ $have == "$latest" ]]; then echo "Up to date."; up_to_date; fi
     if [[ $have != unknown && $(printf '%s\n%s\n' "$have" "$latest" | sort -V | tail -n 1) == "$have" ]]; then
-        echo "The installed tools are newer than the latest release."; exit 0
+        echo "The installed tools are newer than the latest release."; up_to_date
     fi
     [[ $cmd == update ]] || { echo "Update available. Run: arch-tools update"; exit 0; }
     base=https://github.com/$REPO/releases/download/$tag
@@ -46,4 +68,14 @@ else
 fi
 tar -xzf "$tmp/arch-installer.tar.gz" -C "$tmp"
 [[ -f $tmp/arch-installer/lib/install-tools.sh ]] || { echo "That is not an arch-installer release."; exit 1; }
-sudo bash "$tmp/arch-installer/lib/install-tools.sh"
+release=$tmp/arch-installer/lib
+had_ui=no
+if [[ -d /usr/local/lib/arch-ui ]]; then had_ui=yes; fi
+# The new release's install-tools.sh asks about the app, unless it was asked for already.
+offer=()
+if [[ $want_ui == yes ]]; then offer=(--no-ui-offer); fi
+sudo bash "$release/install-tools.sh" "${offer[@]}"
+if [[ $had_ui == yes || $want_ui == yes ]]; then
+    sudo bash "$release/install-ui.sh" --repo "$REPO" \
+        || echo "Warning: Arch Control was not updated. Later: arch-tools --install-ui"
+fi

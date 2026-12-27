@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:">
+    <title>Arch Control</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+    <nav>
+        <button type="button" data-screen="doctor" aria-current="page">Health</button>
+        <button type="button" data-screen="updates">Updates</button>
+        <button type="button" data-screen="apps">Apps</button>
+        <button type="button" data-screen="desktops">Desktops</button>
+    </nav>
+    <p id="error" role="alert"></p>
+
+    <section id="doctor">
+        <header><h1>Health check</h1><button id="run" type="button">Run check</button></header>
+        <p id="doctor-status" role="status">Checks boot, snapshots, services, network and gaming setup. It changes nothing, and asks for your password.</p>
+        <div id="report"></div>
+    </section>
+
+    <section id="updates" hidden>
+        <header>
+            <h1>Updates</h1>
+            <div><button id="recheck" type="button">Check again</button> <button id="update" type="button" disabled>Update now</button></div>
+        </header>
+        <p id="updates-status" role="status"></p>
+        <h2>Arch news</h2>
+        <p>Read it before updating: some updates need manual steps.</p>
+        <ul id="news"></ul>
+        <h2>Waiting</h2>
+        <ul id="packages"></ul>
+    </section>
+
+    <section id="apps" hidden>
+        <header>
+            <h1>Apps</h1>
+            <div><button id="reload" type="button">Refresh</button> <button id="install" type="button" disabled>Install selected</button> <button id="remove" type="button" disabled>Remove unchecked</button></div>
+        </header>
+        <p id="apps-status" role="status"></p>
+        <ul id="list"></ul>
+    </section>
+
+    <section id="desktops" hidden>
+        <header><h1>Desktops</h1><button id="redesktops" type="button">Refresh</button></header>
+        <p id="desktops-status" role="status"></p>
+        <ul id="desktop-list"></ul>
+    </section>
+
+    <script src="app.js"></script>
+</body>
+</html>

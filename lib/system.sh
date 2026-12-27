@@ -160,6 +160,7 @@ configure_system() {
     setup_razer
     setup_default_browser
     install_extras
+    setup_ui
     save_defaults
     setup_flathub
     note_flatpak_conflicts

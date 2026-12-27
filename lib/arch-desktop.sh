@@ -3,6 +3,7 @@
 # packages only it needed. It uses the desktop lists of the release it came from (the same ones
 # the installer uses). Your files, settings and every other desktop are left alone.
 #   arch-desktop list
+#   arch-desktop status   (each desktop as "name installed current", tab separated; for Arch Control)
 #   arch-desktop add NAME [--login] [--yes]     NAME: kde gnome cosmic xfce cinnamon mate budgie lxqt hyprland
 #   arch-desktop remove NAME [--yes]
 # --login makes the new desktop's login screen the one used from now on (the default only when
@@ -10,7 +11,8 @@
 # desktop being removed.
 set -euo pipefail
 
-[[ $EUID -eq 0 ]] || exec sudo bash "$0" "$@"
+# status only reads, so it needs no sudo.
+[[ $EUID -eq 0 || ${1:-} == status ]] || exec sudo bash "$0" "$@"
 HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 LIB=""
 for d in "$HERE" /usr/local/lib/arch-installer; do
@@ -18,7 +20,7 @@ for d in "$HERE" /usr/local/lib/arch-installer; do
 done
 [[ -n $LIB ]] || { echo "Cannot find desktop.sh and hyprland.sh (the desktop lists)."; exit 1; }
 USER_NAME=${SUDO_USER:-}
-usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 action=${1:-list}
 name_arg=${2:-}
 assume_yes=no switch_login=no noconfirm=()
@@ -126,6 +128,20 @@ list_desktops() {
     echo "Login screen: ${dm:-none (text console)}"
 }
 
+# "current" is the desktop of this session (from XDG_CURRENT_DESKTOP, such as "Budgie:GNOME").
+status_desktops() {
+    local d now key here current
+    now=${XDG_CURRENT_DESKTOP:-}
+    now=${now%%:*} now=${now#X-} now=${now,,}
+    for d in "${DESKTOPS[@]}"; do
+        [[ $d == None* ]] && continue
+        key=${d%% *} here=no current=no
+        if installed "$d"; then here=yes; fi
+        if [[ ${key,,} == "$now" ]]; then current=yes; fi
+        printf '%s\t%s\t%s\n' "$d" "$here" "$current"
+    done
+}
+
 add_desktop() {
     local d=$1 dm
     installed "$d" && { echo "$d is already installed."; exit 0; }
@@ -214,6 +230,7 @@ remove_desktop() {
 
 case $action in
     list) list_desktops ;;
+    status) status_desktops ;;
     add) [[ -n $name_arg ]] || usage; add_desktop "$(resolve "$name_arg")" ;;
     remove) [[ -n $name_arg ]] || usage; remove_desktop "$(resolve "$name_arg")" ;;
     *) usage ;;

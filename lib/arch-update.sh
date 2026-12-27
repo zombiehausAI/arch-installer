@@ -26,4 +26,6 @@ if [[ -n $(systemctl --failed --no-legend) ]]; then
     echo "Failed units after the update:"
     systemctl --failed --no-legend
 fi
+# Clears the update notice (and the tray icon) once nothing is waiting.
+if command -v arch-check-updates >/dev/null; then arch-check-updates >/dev/null 2>&1 || true; fi
 echo "Done. Run arch-doctor to check the system."

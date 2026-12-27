@@ -24,6 +24,7 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("nm-applet --indicator")
   hl.exec_cmd("blueman-applet")
   hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
+  hl.exec_cmd("sh -c 'command -v arch-ui && arch-ui --tray'")
 end)
 
 -- Clipboard history (cliphist); Super+Shift+V picks an entry.

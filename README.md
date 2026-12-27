@@ -65,7 +65,7 @@ sudo bash arch-installer/lib/install-tools.sh
 ```
 
 That installs `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps`, `arch-desktop`,
-`arch-tools` and `arch-check-updates` (with its weekly timer) and nothing else. After that, `arch-tools update` keeps them current.
+`arch-tools` and `arch-check-updates` (with its weekly timer) and nothing else; with a desktop it then asks once whether you also want Arch Control. After that, `arch-tools update` keeps them current.
 
 ## What it does
 
@@ -81,9 +81,10 @@ That installs `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps`, `arch-
   through shim, and Gentoo-style console colors, and a hardware clock kept in local time.
 - **Adds helper commands** you can run from the terminal on the new system:
   - `arch-doctor`: checks the install (boot, Secure Boot, snapshots, services, network, gaming) and prints ok or FAIL for each check.
-  - `arch-apps`: installs any default apps you are missing.
+  - `arch-apps`: installs any default apps you are missing; `--remove` uninstalls apps, and they stay removed.
   - `arch-desktop`: `arch-desktop add xfce` installs another desktop; `arch-desktop remove xfce` removes it and the packages only it needed.
   - `arch-tools`: `arch-tools update` brings these commands (and the default app list) up to the latest release.
+  - Arch Control (optional, the installer asks): a small window for the health check, updates, apps and desktops, and a tray icon when updates are waiting ([details](docs/system.md#arch-control)).
   - `arch-check-updates`: runs weekly and notifies you when updates are waiting; it installs nothing ([details and how to turn it off](docs/system.md#weekly-update-check)).
   - `arch-update`: shows the latest Arch news, then updates the system and AUR packages in one go, with snapshots around it.
   - `arch-rollback`: rolls the system back to a snapper snapshot.

@@ -23,6 +23,9 @@
 | `lib/sign-boot.sh` | Installed as `arch-sign-boot` |
 | `lib/shell-colors.sh` | Installed as `/etc/profile.d/gentoo-colors.sh` |
 | `lib/arch-doctor.sh`, `arch-update.sh`, `arch-rollback.sh`, `arch-apps.sh`, `arch-desktop.sh`, `arch-tools.sh`, `arch-check-updates.sh` | Installed as the helper commands |
+| `lib/remove-apps.sh` | Removal for `arch-apps --remove` |
+| `lib/install-ui.sh` | Installs Arch Control from the matching release |
+| `ui/` | Arch Control (.NET 10, Photino). Test with `dotnet test ui/ArchUi.Tests`; set `ARCH_UI_DOCTOR` to a script to run the app against sample output |
 | `lib/arch-check-updates.service`, `.timer` | User units for the weekly update check |
 | `lib/install-tools.sh` | Installs the helper commands (the installer calls it; it also updates an installed system from an unpacked release) |
 | `lib/system.sh` | pacstrap, configuration, reboot |
