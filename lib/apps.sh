@@ -155,6 +155,16 @@ ask_apps() {
     done
 }
 
+# A default app left out here counts as removed, so a later arch-apps does not install it.
+remember_declined_apps() {
+    local app default=$DEFAULT_APPS REMOVED_FILE=$TARGET/etc/arch-installer/removed-apps
+    if [[ $DESKTOP == None* ]]; then default=$DEFAULT_APPS_CONSOLE; fi
+    for app in ${default//,/ }; do
+        if has_app "$app"; then forget_removed "$app"
+        elif ! is_locked "$app"; then remember_removed "$app"; fi
+    done
+}
+
 # Arch Control, the optional graphical front end (ui/). Only offered with a desktop.
 ask_ui() {
     INSTALL_UI=no UI_DECLINED=no

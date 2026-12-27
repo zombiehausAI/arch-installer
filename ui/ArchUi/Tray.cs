@@ -18,9 +18,7 @@ public static class Tray
         if (only is null) return 0;
         if (!Gtk.gtk_init_check(IntPtr.Zero, IntPtr.Zero)) return 1;
 
-        indicator = Gtk.app_indicator_new("arch-updates", "archlinux-logo", 0);
-        // The logo is a file in pixmaps, not part of an icon theme.
-        Gtk.app_indicator_set_icon_theme_path(indicator, "/usr/share/pixmaps");
+        indicator = Gtk.app_indicator_new("arch-updates", "arch-control", 0);
         Refresh();
         Gtk.app_indicator_set_status(indicator, 1);
 

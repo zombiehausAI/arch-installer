@@ -76,10 +76,14 @@ cp -R "$tmp/arch-ui" "$dest"
 chmod -R u=rwX,go=rX "$dest"
 chmod 755 "$dest/arch-ui"
 echo "$version" > "$dest/VERSION"
+# Its icon goes in the icon theme, for the menu, the tray and the password box.
+if [[ -f $dest/arch-control.svg ]]; then
+    install -D -m 644 "$dest/arch-control.svg" "$TARGET/usr/local/share/icons/hicolor/scalable/apps/arch-control.svg"
+fi
 rm -f "$declined"
 ln -sfn /usr/local/lib/arch-ui/arch-ui "$TARGET/usr/local/bin/arch-ui"
 printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Arch Control' 'Comment=Health check, updates, apps and desktops' \
-    'Exec=/usr/local/bin/arch-ui' 'Icon=archlinux-logo' 'Categories=System;' 'Terminal=false' \
+    'Exec=/usr/local/bin/arch-ui' 'Icon=arch-control' 'Categories=System;' 'Terminal=false' \
     > "$TARGET/usr/local/share/applications/arch-ui.desktop"
 # The root helper of the package screen, and the text of its password box. auth_admin_keep: one
 # password covers the steps of one "Apply".
@@ -93,7 +97,7 @@ cat > "$TARGET/usr/share/polkit-1/actions/local.arch-control.pkg.policy" <<'POLI
   <action id="local.arch-control.pkg">
     <description>Install and remove packages</description>
     <message>Arch Control wants to change the installed software</message>
-    <icon_name>archlinux-logo</icon_name>
+    <icon_name>arch-control</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>
@@ -105,7 +109,7 @@ cat > "$TARGET/usr/share/polkit-1/actions/local.arch-control.pkg.policy" <<'POLI
 POLICY
 # Brings the tray icon back at login while updates are waiting; otherwise it exits at once.
 printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Arch Control updates' \
-    'Exec=/usr/local/bin/arch-ui --tray' 'Icon=archlinux-logo' 'NoDisplay=true' 'Terminal=false' \
+    'Exec=/usr/local/bin/arch-ui --tray' 'Icon=arch-control' 'NoDisplay=true' 'Terminal=false' \
     > "$TARGET/etc/xdg/autostart/arch-ui-tray.desktop"
 # KDE rebuilds its menu when a folder changes, which rewriting a file in it does not count as.
 touch "$TARGET/usr/local/share/applications"

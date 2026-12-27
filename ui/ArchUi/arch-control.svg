@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Arch Control's own icon: a stone arch with a keystone. Not the Arch Linux logo. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">
+  <rect x="2" y="2" width="60" height="60" rx="13" fill="#17202b"/>
+  <path fill="#1793d1" d="M11 54V31C11 19 20.400 10 32 10s21 9 21 21v23H40V32c0-4.700-3.600-8.500-8-8.500s-8 3.800-8 8.500v22z"/>
+  <path fill="#ffffff" d="M26 9h12l-3 15.500h-6z"/>
+</svg>

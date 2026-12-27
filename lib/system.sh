@@ -156,6 +156,7 @@ configure_system() {
     setup_gaming_system
     setup_virtualization
     install_repo_apps
+    remember_declined_apps
     setup_aur
     setup_razer
     setup_default_browser

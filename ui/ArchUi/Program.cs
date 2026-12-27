@@ -24,8 +24,8 @@ Timer? watch = null;
 var page = Path.Combine(AppContext.BaseDirectory, "wwwroot", "index.html");
 Bridge? bridge = null;
 
-// The Arch logo comes with every Arch system (the filesystem package).
-const string Logo = "/usr/share/pixmaps/archlinux-logo.png";
+// Arch Control's own icon, not the Arch logo: this is not an official Arch project.
+var icon = Path.Combine(AppContext.BaseDirectory, "arch-control.svg");
 
 var window = new PhotinoWindow()
     .SetLogVerbosity(0)
@@ -54,7 +54,7 @@ var window = new PhotinoWindow()
     })
     // Returning true keeps the window open while packages are being changed.
     .RegisterWindowClosingHandler((_, _) => bridge?.Applying == true);
-if (File.Exists(Logo)) window.SetIconFile(Logo);
+if (File.Exists(icon)) window.SetIconFile(icon);
 window.Load(page).WaitForClose();
 watch?.Dispose();
 return 0;

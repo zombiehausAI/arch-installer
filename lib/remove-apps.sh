@@ -13,7 +13,7 @@ remember_removed() { # remember_removed APP...
     local app
     install -d "${REMOVED_FILE%/*}"
     [[ -f $REMOVED_FILE ]] \
-        || echo '# Apps you removed. arch-apps skips them until you install them again (--only).' > "$REMOVED_FILE"
+        || echo '# Apps you removed or left out. arch-apps skips them until you install them again (--only).' > "$REMOVED_FILE"
     for app in "$@"; do
         is_removed "$app" || echo "$app" >> "$REMOVED_FILE"
     done

@@ -54,7 +54,6 @@ internal static partial class Gtk
     [LibraryImport(Indicator, StringMarshalling = StringMarshalling.Utf8)]
     public static partial IntPtr app_indicator_new(string id, string icon, int category);
 
-    [LibraryImport(Indicator, StringMarshalling = StringMarshalling.Utf8)] public static partial void app_indicator_set_icon_theme_path(IntPtr indicator, string path);
     [LibraryImport(Indicator)] public static partial void app_indicator_set_status(IntPtr indicator, int status);
     [LibraryImport(Indicator)] public static partial void app_indicator_set_menu(IntPtr indicator, IntPtr menu);
     [LibraryImport(Indicator, StringMarshalling = StringMarshalling.Utf8)] public static partial void app_indicator_set_title(IntPtr indicator, string title);

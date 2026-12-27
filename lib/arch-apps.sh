@@ -6,6 +6,7 @@
 #   arch-apps [--list] [--yes] [--only app,app]   (--only: those apps, defaults or not)
 #   arch-apps --remove app,app   (uninstalls them with their unused dependencies; they are then
 #                                 skipped until installed again with --only)
+#   arch-apps --remember app,app   (records apps as removed; arch-pkg uses it)
 #   arch-apps --status   (every app as "name installed default removed locked category", tab separated)
 # For Arch Control, which installs the packages itself after showing them:
 #   arch-apps --packages app,app           the missing packages, "repo NAME" or "aur NAME"
@@ -30,13 +31,14 @@ RELEASE_DEFAULTS=$DIR/defaults.conf
 if [[ $DIR == */lib && ! -f $RELEASE_DEFAULTS ]]; then RELEASE_DEFAULTS=${DIR%/lib}/defaults.conf; fi
 USER_NAME=${SUDO_USER:-}
 [[ $reads == yes || ( -n $USER_NAME && $USER_NAME != root ) ]] || { echo "Run this as your normal user (it uses sudo)."; exit 1; }
-list_only=no assume_yes=no only="" status=no remove="" packages="" setup=""
+list_only=no assume_yes=no only="" status=no remove="" packages="" setup="" remember=""
 while (($#)); do
     case $1 in
         --list) list_only=yes ;;
         --status) status=yes ;;
         --packages) packages=${2:-}; [[ -n $packages ]] || { echo "--packages needs app names."; exit 1; }; shift ;;
         --setup) setup=${2:-}; [[ -n $setup ]] || { echo "--setup needs app names."; exit 1; }; shift ;;
+        --remember) remember=${2:-}; [[ -n $remember ]] || { echo "--remember needs app names."; exit 1; }; shift ;;
         --preview) assume_yes=preview ;;
         --remove) remove=${2:-}; [[ -n $remove ]] || { echo "--remove needs app names."; exit 1; }; shift ;;
         --yes|-y) assume_yes=yes ;;
@@ -92,9 +94,14 @@ if [[ $status == yes ]]; then
     done
     exit 0
 fi
-for app in ${packages//,/ } ${setup//,/ }; do
+for app in ${packages//,/ } ${setup//,/ } ${remember//,/ }; do
     [[ -n ${APP_REPO[$app]:-}${APP_AUR[$app]:-} ]] || die "Unknown application: $app"
 done
+if [[ -n $remember ]]; then
+    # shellcheck disable=SC2086  # a word per app
+    remember_removed ${remember//,/ }
+    exit 0
+fi
 if [[ -n $packages ]]; then
     for app in ${packages//,/ }; do
         app_available "$app" || die "$app: no NVIDIA card its driver supports."

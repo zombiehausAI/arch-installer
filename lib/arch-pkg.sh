@@ -43,6 +43,21 @@ run_for_user() {
     SUDO_USER=$user run "$@"
 }
 
+# The apps that are installed now, one name a line.
+installed_apps() {
+    [[ -x /usr/local/bin/arch-apps ]] || return 0
+    /usr/local/bin/arch-apps --status | awk -F'\t' '$2 == "yes" { print $1 }'
+}
+
+# Removing an app's packages here is removing the app: arch-apps must not bring it back.
+remember_gone() { # remember_gone APPS_BEFORE
+    local now gone
+    [[ -n $1 ]] || return 0
+    now=$(installed_apps) || return 1
+    gone=$(grep -vxF -f <(printf '%s\n' "$now") <<< "$1" | paste -sd,) || return 0
+    run_for_user /usr/local/bin/arch-apps --remember "$gone"
+}
+
 request=${1:-}
 [[ $# -eq 0 ]] || shift
 case $request in
@@ -57,7 +72,9 @@ case $request in
         for name in "${PROTECTED[@]}"; do
             if grep -qxF -- "$name" <<< "$going"; then die "$name is critical to the system and is not removed here."; fi
         done
-        run pacman -Rns --noconfirm -- "$@" ;;
+        apps=$(installed_apps) || apps=""
+        run pacman -Rns --noconfirm -- "$@"
+        remember_gone "$apps" || echo "Warning: arch-apps may install a removed app again." >&2 ;;
     files)
         (($#)) || die "No files."
         for file in "$@"; do

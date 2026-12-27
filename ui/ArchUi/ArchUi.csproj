@@ -12,5 +12,6 @@
   <ItemGroup>
     <PackageReference Include="Photino.NET" Version="4.0.16" />
     <Content Include="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="arch-control.svg" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

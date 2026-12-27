@@ -208,8 +208,10 @@ warnings for the apps that need one, then asks. Files in your home folder are ke
   of a removed kernel. Group memberships stay.
 - **Refused:** `git` and `base-devel` (the AUR needs them), and the kernel that is running.
 - **Remembered:** removed apps are listed in `/etc/arch-installer/removed-apps`, so `arch-apps`
-  does not install them again. `arch-apps --only vlc` (or ticking it in Arch Control) brings one
-  back and takes it off the list. Uninstalling with `pacman` directly is not remembered.
+  does not install them again. That covers `--remove`, Arch Control's Apps and Packages screens, and
+  default apps you left out in the installer. `arch-apps --only vlc` (or ticking it in Arch Control)
+  brings one back and takes it off the list. Uninstalling with `pacman` directly is not remembered,
+  and a package that something else depends on is still installed with it.
 
 ### Adding and removing desktops later
 
