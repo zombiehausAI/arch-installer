@@ -59,6 +59,42 @@ BASE_EXTRAS=(reflector pacman-contrib bluez-utils pciutils usbutils man-pages sm
     cups cups-filters ghostscript gutenprint avahi nss-mdns ipp-usb sane sane-airscan dkms linux-headers
     pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber rtkit alsa-utils)
 
+# default_apps and default_apps_console (--config or a defaults.conf) replace the lists above.
+apply_default_apps() {
+    local app list
+    DEFAULT_APPS=${ANSWERS[default_apps]-$DEFAULT_APPS}
+    DEFAULT_APPS_CONSOLE=${ANSWERS[default_apps_console]-$DEFAULT_APPS_CONSOLE}
+    DEFAULT_APPS=${DEFAULT_APPS// /} DEFAULT_APPS_CONSOLE=${DEFAULT_APPS_CONSOLE// /}
+    if [[ ${DEFAULT_APPS,,} == none ]]; then DEFAULT_APPS=""; fi
+    if [[ ${DEFAULT_APPS_CONSOLE,,} == none ]]; then DEFAULT_APPS_CONSOLE=""; fi
+    list="$DEFAULT_APPS,$DEFAULT_APPS_CONSOLE"
+    for app in ${list//,/ }; do
+        [[ -n ${APP_REPO[$app]:-}${APP_AUR[$app]:-} ]] \
+            || die "Unknown application in the defaults: $app (other packages go in extra_packages or extra_aur)"
+    done
+}
+
+# Keeps the defaults that came from --config for arch-apps and arch-tools on the new system.
+# Those from the release's defaults.conf are installed with the tools and are not repeated here,
+# so that a newer release can change them.
+save_defaults() {
+    local key out=$TARGET/etc/arch-installer/defaults.conf lines=()
+    local -A release=()
+    if [[ -f $HERE/defaults.conf ]]; then parse_conf "$HERE/defaults.conf" release; fi
+    for key in "${DEFAULTS_KEYS[@]}"; do
+        if answered "$key" && [[ -z ${release[$key]+x} || ${release[$key]} != "${ANSWERS[$key]}" ]]; then
+            lines+=("$key=${ANSWERS[$key]}")
+        fi
+    done
+    ((${#lines[@]})) || return 0
+    install -d "$TARGET/etc/arch-installer"
+    printf '%s\n' '# Your defaults from the install, used by arch-apps and arch-tools. Edit freely.' \
+        "${lines[@]}" > "$out"
+}
+
+# Steam and other 32-bit packages come from multilib, which is off in a new pacman.conf.
+enable_multilib() { sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//}' "$TARGET/etc/pacman.conf"; }
+
 show_app_choices() {
     echo
     echo "Applications and extras (comma list, or none). Choose from:"
@@ -188,7 +224,7 @@ install_repo_apps() {
     done
     ((${#pkgs[@]})) || return 0
     mapfile -t pkgs < <(printf '%s\n' "${pkgs[@]}" | awk '!seen[$0]++')
-    sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//}' "$TARGET/etc/pacman.conf"
+    enable_multilib
     pacman_install_safe "${pkgs[@]}"
     if has_app obs; then
         # The virtual camera: the module loads at boot, as one device that apps see as a camera.
@@ -254,6 +290,7 @@ install_extras() {
     IFS=', ' read -r -a xpkgs <<< "${ANSWERS[extra_packages]:-}"
     IFS=', ' read -r -a xservices <<< "${ANSWERS[extra_services]:-}"
     if ((${#xpkgs[@]})); then
+        if [[ " ${xpkgs[*]}" == *" lib32-"* ]]; then enable_multilib; fi
         pacman_install_safe "${xpkgs[@]}"
     fi
     if [[ -n $xaur ]]; then

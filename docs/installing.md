@@ -60,6 +60,8 @@ bash arch-installer/arch-install.sh --config my.conf --unattended
 | `hostname`, `timezone` | Default: the old system's, else `archbox` / the live session's |
 | `desktop` | KDE Plasma, GNOME, COSMIC, Xfce, Cinnamon, MATE, LXQt, Budgie, Hyprland, None |
 | `apps` | Comma list, or `none` (see [system](system.md)) |
+| `default_apps`, `default_apps_console` | Replace the built-in default lists, for the install and `arch-apps` (see [customizing](customizing.md)) |
+| `update_repo` | The GitHub `owner/name` that `arch-tools` updates from |
 | `extra_packages`, `extra_aur`, `extra_services` | More packages, AUR packages and units |
 | `post_install` | A script run as root inside the new system at the very end |
 | `home_snapshots` | Snapshot `/home` too (one daily, one weekly); only asked when `/home` is btrfs (default no) |

@@ -10,6 +10,8 @@ so a mistake here destroys data.
 |---|---|
 | `arch-install.sh` | Entry point; only the order of steps |
 | `arch-install.conf.example` | Every prompt key for `--config` / `--unattended` |
+| `defaults.conf` | A fork's own default apps, packages and update repo; all commented out here |
+| `lib/defaults.sh` | Reads `--config` and `defaults.conf` files; installed for `arch-apps` and `arch-tools` |
 | `lib/common.sh` | Settings, shared globals, cleanup, questions, preflight |
 | `lib/detect.sh` | Read-only discovery of disks and home data |
 | `lib/disk.sh` | Planning, partitioning, formatting, subvolumes, mounting |
@@ -50,7 +52,7 @@ so a mistake here destroys data.
 ```bash
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
 shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
-    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/install-tools.sh lib/apps.sh lib/tuning.sh \
+    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/install-tools.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
     lib/hyprland.sh tests/run.sh tests/clean.sh
 ```
 

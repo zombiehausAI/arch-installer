@@ -27,8 +27,11 @@ put 755 arch-apps.sh /usr/local/bin/arch-apps
 put 755 arch-tools.sh /usr/local/bin/arch-tools
 put 755 arch-desktop.sh /usr/local/bin/arch-desktop
 put 644 apps.sh /usr/local/lib/arch-installer/apps.sh
+put 644 defaults.sh /usr/local/lib/arch-installer/defaults.sh
 put 644 desktop.sh /usr/local/lib/arch-installer/desktop.sh
 put 644 hyprland.sh /usr/local/lib/arch-installer/hyprland.sh
+# A fork's defaults travel with its releases. /etc/arch-installer/defaults.conf is the user's.
+if [[ -f $SRC/../defaults.conf ]]; then put 644 ../defaults.conf /usr/local/lib/arch-installer/defaults.conf; fi
 if [[ -f $SRC/../VERSION ]]; then
     install -D -m 644 "$SRC/../VERSION" "$TARGET/usr/local/lib/arch-installer/VERSION"
 fi

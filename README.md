@@ -28,7 +28,11 @@ restore them.
 > the way things are set up are what the owner wants on their own machines. You are not expected
 > to agree. Pick another desktop, set `apps=none`, add your own packages, or change anything else
 > in a config file and run the installer with `--unattended`: it then builds the system exactly
-> as the file says. See [docs/customizing.md](docs/customizing.md).
+> as the file says.
+>
+> **Forks are encouraged.** Put your own default apps and packages in
+> [`defaults.conf`](defaults.conf), publish a release from your fork, and install from that.
+> See [docs/customizing.md](docs/customizing.md).
 
 ## Quick start
 

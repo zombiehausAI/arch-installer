@@ -176,7 +176,7 @@ Gentoo-style: a green `user@host` and blue path prompt (red host for root), colo
 |---|---|
 | `arch-doctor` | Checks boot, Secure Boot signing, snapshots, services, network and the gaming setup |
 | `arch-tools` | `arch-tools check` compares the installed tools with the latest GitHub release; `arch-tools update` downloads it, checks its SHA-256 and replaces only the helper commands and their lists. `--file TARBALL` updates from a release you already downloaded |
-| `arch-apps` | Installs the default applications you are missing, from the lists of your release (`--list` only shows them, `--only a,b` installs just those). For a newer release's defaults, run `arch-tools update` first. It updates the system first |
+| `arch-apps` | Installs the default applications you are missing, from the lists of your release, or your [own defaults](customizing.md) (`--list` only shows them, `--only a,b` installs just those). For a newer release's defaults, run `arch-tools update` first. It updates the system first |
 | `arch-desktop` | `list`, `add NAME` and `remove NAME` for desktop environments (see above); `--login` and `--yes` options |
 | `arch-update` | Shows Arch news, refreshes mirrors, runs `paru -Syu`, cleans the package cache |
 | `arch-rollback` | A snapper rollback of `/` plus a rebuilt boot menu |

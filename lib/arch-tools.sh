@@ -2,12 +2,17 @@
 # Installed as arch-tools. Checks for a newer release of this installer and updates the helper
 # commands (arch-doctor, arch-update, arch-apps, ...) from it. It changes only those commands and
 # their lists, nothing else on the system. The download is checked against the SHA-256 published
-# with the release.
+# with the release. A fork sets update_repo=owner/name in its defaults.conf.
 #   arch-tools [check|update] [--file TARBALL]   (--file: use a tarball you downloaded)
 set -euo pipefail
 
-REPO=zombiehausAI/arch-installer
 DIR=/usr/local/lib/arch-installer
+die() { echo "ERROR: $*" >&2; exit 1; }
+# shellcheck source=/dev/null
+source "$DIR/defaults.sh"
+load_defaults /etc/arch-installer/defaults.conf "$DIR/defaults.conf"
+REPO=${ANSWERS[update_repo]:-zombiehausAI/arch-installer}
+[[ $REPO =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "update_repo must be owner/name, not: $REPO"
 cmd=${1:-check}
 file=""
 if [[ ${2:-} == --file ]]; then file=${3:-}; fi

@@ -31,7 +31,7 @@ build_payload() {
     local stage=$WORK/payload-$$
     rm -rf "$stage"
     mkdir -p "$stage"
-    cp -a "$REPO/arch-install.sh" "$REPO/lib" "$REPO/VERSION" "$REPO/arch-install.conf.example" "$stage/"
+    cp -a "$REPO/arch-install.sh" "$REPO/lib" "$REPO/VERSION" "$REPO/arch-install.conf.example" "$REPO/defaults.conf" "$stage/"
     cp -a "$HERE/inside.sh" "$HERE/scenarios" "$stage/"
     export PAYLOAD=$WORK/payload-$$.iso   # one per run, so several runs can go in parallel
     mkisofs -quiet -V ARCHTEST -J -r -o "$PAYLOAD" "$stage"

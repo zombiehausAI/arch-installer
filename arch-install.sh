@@ -7,6 +7,7 @@ set -euo pipefail
 
 HERE=$(dirname "$(readlink -f "$0")")
 source "$HERE/lib/common.sh"
+source "$HERE/lib/defaults.sh"
 source "$HERE/lib/detect.sh"
 source "$HERE/lib/disk.sh"
 source "$HERE/lib/restore.sh"
@@ -43,6 +44,8 @@ main() {
     fi
     exec > >(tee -a "$LOG") 2>&1
     parse_args "$@"
+    load_defaults "$HERE/defaults.conf"
+    apply_default_apps
     if answered post_install && [[ ! -f ${ANSWERS[post_install]} ]]; then die "post_install file not found."; fi
     echo "arch-installer $(tr -d '[:space:]' < "$HERE/VERSION")"
     preflight

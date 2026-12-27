@@ -31,6 +31,9 @@ apps=brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,ga
                               # mangohud, protontricks, protonup-qt, lact,
                               # linux-lts, linux-zen, zram-generator, nftables, zsh, tmux,
                               # neovim, btop, ripgrep, fastfetch
+#default_apps=vlc,git         # replaces the built-in list above, for arch-apps too (also
+#default_apps_console=git     # default_apps_console, for desktop=None); see defaults.conf
+#update_repo=owner/name       # a fork that arch-tools should update from
 #extra_packages=htop,git      # more repo packages (comma list)
 #extra_aur=spotify            # more AUR packages, built with paru
 #extra_services=sshd.service  # more units to enable

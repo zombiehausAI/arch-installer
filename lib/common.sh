@@ -32,25 +32,8 @@ cleanup() {
 trap cleanup EXIT
 
 UNATTENDED=no
-declare -A ANSWERS=()
 
 answered() { [[ -n ${ANSWERS[$1]+x} ]]; }
-
-# Reads "key=value" lines; blank lines and full-line # comments are skipped. Never sourced.
-load_answers() {
-    local line key value
-    [[ -r $1 ]] || die "Cannot read the answers file: $1"
-    while IFS= read -r line || [[ -n $line ]]; do
-        if [[ $line =~ ^[[:space:]]*(#|$) ]]; then continue; fi
-        [[ $line == *=* ]] || die "Bad line in $1: $line"
-        key=${line%%=*} value=${line#*=}
-        key=${key//[[:space:]]/}
-        value=${value#"${value%%[![:space:]]*}"}
-        value=${value%"${value##*[![:space:]]}"}
-        if [[ $value == \"*\" || $value == \'*\' ]]; then value=${value:1:${#value}-2}; fi
-        ANSWERS[$key]=$value
-    done < "$1"
-}
 
 # choose key "prompt" item... : sets CHOICE. One item needs no question. An answer for the key
 # picks an item by its first word, its whole text, or the start of its text (ambiguity is an error).

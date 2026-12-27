@@ -159,6 +159,7 @@ configure_system() {
     setup_aur
     setup_default_browser
     install_extras
+    save_defaults
     setup_flathub
     note_flatpak_conflicts
 }

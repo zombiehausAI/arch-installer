@@ -6,6 +6,8 @@
 |---|---|
 | `arch-install.sh` | Entry point; only the order of steps |
 | `arch-install.conf.example` | Every prompt key for `--config` / `--unattended` |
+| `defaults.conf` | A fork's own default apps, packages and update repo |
+| `lib/defaults.sh` | Reads `--config` and `defaults.conf` files |
 | `lib/common.sh` | Settings, shared globals, cleanup, questions, preflight |
 | `lib/detect.sh` | Read-only discovery of disks and home data |
 | `lib/disk.sh` | Planning, partitioning, formatting, subvolumes, mounting |

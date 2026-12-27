@@ -33,9 +33,46 @@ bash arch-installer/arch-install.sh --config my.conf --unattended
 | Snapshots of `/home` | `home_snapshots=yes` (off by default: game folders make them costly) |
 | Secure Boot | `secure_boot=yes` or `no` (only asked when it is off in the firmware) |
 
-The defaults live in one place, `DEFAULT_APPS` in [`lib/apps.sh`](../lib/apps.sh); the desktop
-lists are in [`lib/desktop.sh`](../lib/desktop.sh). Fork the repository and edit them if you
-want different defaults without a config file.
+## Your own default applications
+
+`apps=` picks what one install gets. To replace the **defaults**, so that `arch-apps` on the
+installed system also follows your list and not the owner's, set these:
+
+```
+default_apps=brave,vlc,git          # names from lib/apps.sh, or none
+default_apps_console=git            # the same, for desktop=None
+extra_packages=firefox,thunderbird  # anything else from the repos
+extra_aur=spotify                   # anything else from the AUR
+```
+
+In a `--config` file they are used for the install and saved to
+`/etc/arch-installer/defaults.conf` on the new system. You can edit that file later, or create
+it on a system that does not have it, and `arch-apps` follows it.
+
+## Fork it
+
+**You are encouraged to fork this repository and make it yours.** Your choices then live in one
+place and you have your own download to install from:
+
+1. Fork the repository on GitHub, and enable Actions on the fork (GitHub turns them off).
+2. Edit [`defaults.conf`](../defaults.conf): your default apps and packages, and
+   `update_repo=yourname/arch-installer`.
+3. Change the number in `VERSION` and push to `main`. The workflow publishes your release.
+4. Install from your own link:
+   `https://github.com/yourname/arch-installer/releases/latest/download/arch-installer.tar.gz`
+
+The installer uses your `defaults.conf`, and on the installed system `arch-apps` uses it too and
+`arch-tools update` updates from your releases (without `update_repo` it would fetch the
+owner's). Upstream leaves every line of that file commented out, so merging upstream changes
+rarely conflicts.
+
+The file takes only `default_apps`, `default_apps_console`, `extra_packages`, `extra_aur`,
+`extra_services` and `update_repo`. It can never pick a disk or confirm a plan. A `--config`
+file overrides it, and so does `/etc/arch-installer/defaults.conf` on an installed system. It is
+public in a public fork, so put no secrets in it.
+
+To change more than this, edit the code: the app names are in [`lib/apps.sh`](../lib/apps.sh)
+and the desktop lists in [`lib/desktop.sh`](../lib/desktop.sh).
 
 ## Two examples
 
@@ -85,8 +122,8 @@ fork. Nothing in the installer depends on them being absent.
 
 ## After the install
 
-- `arch-apps` installs the default apps you are missing. It never runs by itself, and it never
-  changes your default browser. Skip it if you chose your own list.
+- `arch-apps` installs the default apps you are missing: yours if you set them (above), otherwise
+  the owner's. It never runs by itself, and it never changes your default browser.
 - `arch-desktop add NAME` and `arch-desktop remove NAME` add or remove a desktop later.
 - `arch-tools update` updates the helper commands to the newest release. It does not touch
   your system. See [system](system.md).
