@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zombiehaus)
 
-Installs Arch Linux from a Fedora live USB, with the desktop you choose (or none). UEFI only.
+Installs Arch Linux from a Linux live USB, with the desktop you choose (or none). UEFI only.
 It looks for existing `/home` data and old Linux systems, and offers to keep, back up or
 restore them.
 
@@ -17,6 +17,11 @@ restore them.
 > **Console only.** The installer is a plain Bash script with no graphical interface. This is
 > deliberate: it keeps it free of dependencies, so it can be installed from any live
 > environment that has a shell.
+
+> [!NOTE]
+> **Any live system will do; Fedora is the one it is tested with.** The full test suite runs from
+> the Fedora live USB, so use that if you can. Other live systems work too
+> ([what they need](docs/installing.md#which-live-system)).
 
 > [!NOTE]
 > **Project Context & Disclaimer**:
@@ -39,7 +44,8 @@ restore them.
 
 ## Quick start
 
-1. Boot a Fedora live USB in UEFI mode. Secure Boot can stay on.
+1. Boot a live USB in UEFI mode: Fedora (tested), or [another](docs/installing.md#which-live-system).
+   Secure Boot can stay on if the live system boots with it.
 2. Connect to the network.
 3. Download `arch-installer.tar.gz` from the latest release, either in the live session's browser
    (it lands in `~/Downloads`) or from the terminal:
@@ -48,6 +54,7 @@ restore them.
 cd ~/Downloads        # or any folder you like
 curl -fLO https://github.com/zombiehausAI/arch-installer/releases/latest/download/arch-installer.tar.gz
 ls arch-installer.tar.gz        # must list the file
+# no curl? use: wget with the same address
 tar -xzf arch-installer.tar.gz
 bash arch-installer/arch-install.sh
 ```

@@ -1,7 +1,7 @@
 # arch-installer
 
-Bash installer for Arch Linux with KDE Plasma (Wayland), run from a Fedora live USB
-(UEFI only). It finds existing `/home` data and offers to keep it. It formats disks,
+Bash installer for Arch Linux with KDE Plasma (Wayland), run from a Linux live USB
+(UEFI only; tested with Fedora's). It finds existing `/home` data and offers to keep it. It formats disks,
 so a mistake here destroys data.
 
 ## Layout
@@ -13,6 +13,7 @@ so a mistake here destroys data.
 | `defaults.conf` | A fork's own default apps, packages and update repo; all commented out here |
 | `lib/defaults.sh` | Reads `--config` and `defaults.conf` files; installed for `arch-apps` and `arch-tools` |
 | `lib/common.sh` | Settings, shared globals, cleanup, questions, preflight |
+| `lib/live.sh` | What differs between live systems: hides the live disk, installs the tools, and runs in the Arch bootstrap image where there is no `dnf` or `pacman` |
 | `lib/detect.sh` | Read-only discovery of disks and home data |
 | `lib/disk.sh` | Planning, partitioning, formatting, subvolumes, mounting |
 | `lib/restore.sh` | Saves restore data (manifest, EFI files); restores a set-aside system |
@@ -59,7 +60,7 @@ so a mistake here destroys data.
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
 shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
     lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-check-updates.sh lib/install-tools.sh lib/install-ui.sh lib/arch-pkg.sh lib/remove-apps.sh lib/nvidia.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
-    lib/hyprland.sh tests/run.sh tests/clean.sh
+    lib/hyprland.sh lib/live.sh tests/run.sh tests/clean.sh
 dotnet test ui/ArchUi.Tests   # when ui/ changes
 ```
 

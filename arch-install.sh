@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Arch Linux (KDE Plasma on Wayland) installer, run from a Fedora live USB. UEFI only.
+# Arch Linux (KDE Plasma on Wayland) installer, run from a Linux live USB (tested on Fedora). UEFI only.
 # Finds existing /home data and offers to keep it. All questions come first.
 # Run:  bash arch-install.sh
 # shellcheck source-path=SCRIPTDIR
@@ -7,6 +7,7 @@ set -euo pipefail
 
 HERE=$(dirname "$(readlink -f "$0")")
 source "$HERE/lib/common.sh"
+source "$HERE/lib/live.sh"
 source "$HERE/lib/defaults.sh"
 source "$HERE/lib/detect.sh"
 source "$HERE/lib/disk.sh"
@@ -27,10 +28,17 @@ usage() {
     echo "  --unattended    never ask: every question needs an answer or a default"
 }
 
+# Folders outside the usual ones that the run reads from.
+CONFIG_DIRS=()
+
 parse_args() {
     while (($#)); do
         case $1 in
-            --config) (($# >= 2)) || die "--config needs a file."; load_answers "$2"; shift 2 ;;
+            --config)
+                (($# >= 2)) || die "--config needs a file."
+                load_answers "$2"
+                CONFIG_DIRS+=("$(dirname "$(readlink -f "$2")")")
+                shift 2 ;;
             --unattended) UNATTENDED=yes; shift ;;
             -h | --help) usage; exit 0 ;;
             *) usage; die "Unknown option: $1" ;;
@@ -44,8 +52,14 @@ main() {
     if [[ -z ${INHIBITED:-} ]] && command -v systemd-inhibit >/dev/null; then
         INHIBITED=1 exec systemd-inhibit --what=sleep:idle bash "$0" "$@"
     fi
-    exec > >(tee -a "$LOG") 2>&1
     parse_args "$@"
+    find_live_system
+    if needs_bootstrap; then
+        if answered post_install; then CONFIG_DIRS+=("$(dirname "$(readlink -f "${ANSWERS[post_install]}")")"); fi
+        run_in_bootstrap "${CONFIG_DIRS[@]}" -- "$@"
+        return
+    fi
+    exec > >(tee -a "$LOG") 2>&1
     load_defaults "$HERE/defaults.conf"
     apply_default_apps
     if answered post_install && [[ ! -f ${ANSWERS[post_install]} ]]; then die "post_install file not found."; fi

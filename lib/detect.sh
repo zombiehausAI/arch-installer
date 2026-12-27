@@ -11,12 +11,10 @@ LINUX_DEVS=()
 # Filesystems that can hold a kept /home (they keep Unix owners and permissions).
 HOME_FS_TYPES=" btrfs ext2 ext3 ext4 xfs f2fs jfs "
 
-# Every disk except zram and the live USB stick itself.
+# Every disk except zram and the ones the live system runs from (find_live_system).
 list_disks() {
-    local live
-    live=$(findmnt -no SOURCE /run/initramfs/live 2>/dev/null || true)
-    if [[ -n $live ]]; then live=/dev/$(lsblk -dno PKNAME "$live" 2>/dev/null || true); fi
-    lsblk -dpno NAME,TYPE | awk -v live="$live" '$2 == "disk" && $1 !~ /zram/ && $1 != live {print $1}'
+    lsblk -dpno NAME,TYPE | awk -v live=" ${LIVE_DISKS:-} " \
+        '$2 == "disk" && $1 !~ /zram/ && !index(live, " " $1 " ") {print $1}'
 }
 
 list_parts() {
@@ -29,7 +27,7 @@ list_parts() {
 # Ask the device itself (blkid -p), not a cache, what it holds.
 probe() { blkid -p -s "$1" -o value "$2" 2>/dev/null || true; }
 
-mounted() { [[ -n $(lsblk -nro MOUNTPOINTS "$1" | tr -d '[:space:]') ]]; }
+mounted() { [[ " ${HOST_MOUNTED:-} " == *" $1 "* || -n $(lsblk -nro MOUNTPOINTS "$1" | tr -d '[:space:]') ]]; }
 
 # Names of the folders in $1 that belong to a regular user.
 user_dirs() {

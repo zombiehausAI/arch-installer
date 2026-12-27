@@ -53,6 +53,11 @@ mkdir -p ~/vm-tests/images
 It must print `OK`. A warning about improperly formatted lines is normal. The file name is
 fixed in `tests/run.sh` and `tests/vm.py`; for a newer Fedora, change it there.
 
+Only the `live-arch` and `live-debian` scenarios need other live images. Save them in the same
+folder as `archlinux-x86_64.iso` (from [archlinux.org](https://archlinux.org/download/)) and
+`debian-live-standard.iso` (the "standard" image from
+[Debian](https://www.debian.org/CD/live/)), and check them against the published checksums.
+
 **5. Download the old system image** (about 300 MB). Only the `tumbleweed-*` scenarios and
 `explore` use it. It is saved under the short name the tests expect:
 
@@ -120,7 +125,7 @@ sets its own. `full-defaults` names the owner's apps itself, so it does not test
 
 ## The VM suite
 
-`tests/run.sh [scenario ...]` boots the Fedora live ISO under KVM with UEFI firmware (OVMF),
+`tests/run.sh [scenario ...]` boots a live ISO (Fedora, unless the scenario names another) under KVM with UEFI firmware (OVMF),
 drives it over the serial console, runs the installer unattended on blank or prepared disk
 images, checks the result, then powers off, boots the **installed Arch** from the same
 disks and runs checks inside it (services, firewall, snapshots, `arch-doctor`).
@@ -150,6 +155,7 @@ A scenario is a folder under `tests/scenarios/`:
 |---|---|
 | `disks` | One line per disk: a size like `40G`, or `tumbleweed` for a copy of the old image |
 | `answers.conf` | The installer answers (`@D0@`, `@D1@` stand for the disks) |
+| `live` | Optional; the live system to boot, `arch` or `debian` (attached as a USB disk) |
 | `setup.sh` | Optional; runs in the live VM first (builds the old system, markers) |
 | `verify.sh` | Checks run in the live VM after the install |
 | `boot` | Optional; its presence boots the installed system and adds scenario-specific checks |
@@ -197,7 +203,7 @@ inside a chroot.
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
 shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
     lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/install-tools.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
-    lib/hyprland.sh tests/run.sh tests/clean.sh
+    lib/hyprland.sh lib/live.sh tests/run.sh tests/clean.sh
 ```
 
 These also run in GitHub Actions on every push.

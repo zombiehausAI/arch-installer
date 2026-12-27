@@ -101,6 +101,27 @@ one commit:
   `full-defaults` exercises (including a nonexistent package next to a real one in both
   `extra_packages` and `extra_aur`).
 
+## Other live systems
+
+Run on 2026-12-27 (Arch Linux host), on the code that added support for other live systems.
+
+| Scenario | What it covers | Result |
+|---|---|---|
+| `live-arch` | Install from the Arch Linux ISO as a USB disk; the stick is not offered, although the ISO copies itself to RAM and unmounts it | passed, booted |
+| `live-debian` | Install from the Debian 13.8 standard live image with 4 GB of RAM, through the Arch bootstrap image; the stick is not offered | passed, booted |
+| `bootstrap` | Fedora live forced through the bootstrap image, Secure Boot with the pinned shim download | passed, booted |
+
+Also rerun on that code, all passed: `blank-small`, `blank-large`, `secure-boot`, `ext4-home`,
+`home-two-drives`, `home-two-drives-swapped`, `keep-separate`, `tumbleweed-keep`,
+`tumbleweed-restore`, `tar-backup` and `failed-rerun`. The desktop scenarios and `full-defaults`
+were not rerun.
+
+Found and fixed by these runs: the Arch ISO's USB stick was offered as a disk to erase (nothing
+on it is mounted once it has copied itself to RAM), and `chroot` was not found on Debian.
+
+Not tried: Ubuntu, Mint, openSUSE, Nobara and other live systems, any of them on real hardware,
+and `restore.sh` installing a missing tool on a live system without `dnf`.
+
 ## Reports from real hardware
 
 | Date | What was run | Result |

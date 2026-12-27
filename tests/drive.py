@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from vm import Vm  # noqa: E402
+from vm import LIVES, Vm  # noqa: E402
 
 
 def make_disks(vmdir, work, scenario, spec):
@@ -87,11 +87,17 @@ def main():
         subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b",
                         os.environ["VM_DISK"], overlay], check=True)
         disks = [(overlay, "qcow2")]
-    vm = Vm(work, scenario, disks, secure_boot=secure)
+    system = "fedora"
+    if os.path.exists(f"{sdir}/live"):
+        with open(f"{sdir}/live") as f:
+            system = f.read().strip()
+    # A Secure Boot scenario needs the installer to see that the firmware has it.
+    vm = Vm(work, scenario, disks, secure_boot=secure, system=system,
+            sb_capable=os.path.exists(f"{sdir}/sb-boot"))
     VMS.append(vm)
     try:
         print("booting the live ISO ...", flush=True)
-        vm.login()
+        vm.login(**LIVES[system]["login"])
         status, _ = vm.run("mkdir -p /payload && mount -L ARCHTEST /payload && cp -a /payload /root/p && "
                            "echo mounted", 60, show=False)
         if status:

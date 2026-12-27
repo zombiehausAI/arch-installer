@@ -14,7 +14,7 @@ MODE=new
 HOME_UUID="" HOME_TYPE=btrfs HOME_SUB=@home SHARED=no
 HOME_DEVS=()
 KEEP_LAYOUT=no HOME_NEW=no
-COPY_NET=no LIVE_NET=/etc/NetworkManager/system-connections
+COPY_NET=no LIVE_NET=${LIVE_NET:-/etc/NetworkManager/system-connections}
 OLD_TZ="" OLD="" OLD_DEFAULT="" HOME_SNAP="" HOME_ORIG="" HOME_SNAPSHOTS=no
 DISK="" EXTRA_DISK="" ESP="" SWAP="" SYSTEM="" HOMEPART=""
 USER_NAME="" USER_ID="" GROUP_ID="" PASS_HASH="" HOST_NAME="" MAKE_HOME=no
@@ -138,7 +138,7 @@ ask_hostname() {
 # Timezone: your old system's, else this live session's, else the built-in default.
 ask_timezone() {
     local default=$TIMEZONE source="the built-in default" live
-    live=$(timedatectl show -p Timezone --value 2>/dev/null || true)
+    live=${LIVE_TZ:-$(timedatectl show -p Timezone --value 2>/dev/null || true)}
     if [[ -n $OLD_TZ && -f /usr/share/zoneinfo/$OLD_TZ ]]; then
         default=$OLD_TZ source="your old system"
     elif [[ -n $live && $live != UTC && -f /usr/share/zoneinfo/$live ]]; then
@@ -166,8 +166,7 @@ preflight() {
     [[ -d /sys/firmware/efi ]] || die "Boot the USB stick in UEFI mode."
     curl -fsI --retry 10 --retry-delay 3 --retry-all-errors https://archlinux.org >/dev/null \
         || die "No internet connection."
-    dnf install -y pacman arch-install-scripts archlinux-keyring gdisk \
-        btrfs-progs dosfstools e2fsprogs xfsprogs efibootmgr openssl
+    install_live_tools
     btrfs device scan
     mkdir -p "$TARGET" "$TOP" "$HOMETOP"
 }

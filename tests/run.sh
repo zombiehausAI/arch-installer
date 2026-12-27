@@ -2,7 +2,8 @@
 # Runs installer scenarios in a KVM VM that only ever sees disk image files.
 #   tests/run.sh [scenario ...]     (no names: every scenario)
 # Needs: qemu-system-x86_64, qemu-img, OVMF, mkisofs, 7z, python3, /dev/kvm, and
-# ~/vm-tests/images/{Fedora-Workstation-Live-45-1.4.x86_64.iso,tumbleweed.qcow2}.
+# ~/vm-tests/images/{Fedora-Workstation-Live-45-1.4.x86_64.iso,tumbleweed.qcow2}, and for the
+# live-arch and live-debian scenarios archlinux-x86_64.iso and debian-live-standard.iso.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -21,9 +22,6 @@ check_host() {
     [[ -w /dev/kvm ]] || die "/dev/kvm is not usable"
     [[ -f $ISO ]] || die "missing $ISO"
     mkdir -p "$WORK"
-    if [[ ! -f $WORK/boot/boot/x86_64/loader/linux ]]; then
-        7z x -y -o"$WORK/boot" "$ISO" boot/x86_64/loader/linux boot/x86_64/loader/initrd >/dev/null
-    fi
 }
 
 # One ISO carrying the repo and every scenario; the VM mounts it by label.

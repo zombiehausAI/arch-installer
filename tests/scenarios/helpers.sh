@@ -57,7 +57,23 @@ verify_base_system() {
     check "QEMU installed" test -x "$CHECK/usr/bin/qemu-system-x86_64"
     check "user is in the kvm and libvirt groups" bash -c "grep -E '^(kvm|libvirt):' $CHECK/etc/group | grep -c $1 | grep -qx 2"
     check "hardware clock is local time" grep -qx LOCAL "$CHECK/etc/adjtime"
-    check "boot entry exists" grep -q ' Arch' < <(efibootmgr)
+    check "boot entry exists" grep -q 'Arch' < <(boot_entries)
+}
+
+# Not every live system has efibootmgr or arch-chroot (Debian's has neither).
+boot_entries() {
+    if command -v efibootmgr >/dev/null; then efibootmgr; else cat /sys/firmware/efi/efivars/Boot[0-9]* | tr -d '\0'; fi
+}
+
+in_new() {
+    if command -v arch-chroot >/dev/null; then arch-chroot "$CHECK" "$@"; return; fi
+    local dir
+    for dir in dev proc sys; do
+        mountpoint -q "$CHECK/$dir" || { mount --rbind "/$dir" "$CHECK/$dir" && mount --make-rslave "$CHECK/$dir"; }
+    done
+    local enter
+    enter=$(command -v chroot)
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/bin "$enter" "$CHECK" "$@"
 }
 
 # Lets the installed system be driven over the VM's serial port: kernel and GRUB output on
@@ -67,8 +83,8 @@ enable_test_console() {
     sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT="/&console=ttyS0,115200 /' "$cfg"
     printf '%s\n' 'GRUB_TERMINAL="serial console"' 'GRUB_SERIAL_COMMAND="serial --speed=115200"' \
         'GRUB_TIMEOUT=2' 'GRUB_TIMEOUT_STYLE=menu' >> "$cfg"
-    arch-chroot "$CHECK" grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || fail "grub-mkconfig for the test console"
-    arch-chroot "$CHECK" systemctl enable serial-getty@ttyS0.service >/dev/null 2>&1
+    in_new grub-mkconfig -o /boot/grub/grub.cfg >/root/mkconfig.log 2>&1 || { tail -15 /root/mkconfig.log; fail "grub-mkconfig for the test console"; }
+    in_new systemctl enable serial-getty@ttyS0.service >/dev/null 2>&1
 }
 
 # ---- building old systems for the scenarios (run in setup.sh, before the installer) ----

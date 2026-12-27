@@ -2,7 +2,8 @@
 
 ## Interactive
 
-1. Boot a Fedora live USB in UEFI mode. Secure Boot can stay on.
+1. Boot a live USB in UEFI mode: Fedora (tested), or [another](#which-live-system). Secure Boot
+   can stay on if the live system boots with it.
 2. Connect to the network.
 3. Download `arch-installer.tar.gz` from the latest release, either in the live session's browser
    (it lands in `~/Downloads`) or from the terminal:
@@ -11,6 +12,7 @@
 cd ~/Downloads        # or any folder you like
 curl -fLO https://github.com/zombiehausAI/arch-installer/releases/latest/download/arch-installer.tar.gz
 ls arch-installer.tar.gz        # must list the file
+# no curl? use: wget with the same address
 tar -xzf arch-installer.tar.gz
 bash arch-installer/arch-install.sh
 ```
@@ -18,11 +20,34 @@ bash arch-installer/arch-install.sh
 All questions come first. Nothing is changed until you answer yes to the plan, and the
 plan lists exactly what will be erased, kept or set aside.
 
-The installer needs the live session to have network access. It installs what it needs
-into the live session with `dnf` (pacman, arch-install-scripts, the filesystem tools and
-so on); nothing is installed on your disks until the plan is confirmed.
+The installer needs the live session to have network access. Nothing is changed on your disks
+until the plan is confirmed. A failed install is safe to run again.
 
-A failed install is safe to run again.
+## Which live system
+
+**Any x86_64 Linux live USB booted in UEFI mode. Fedora is the one the installer is tested with:**
+the [full test suite](testing.md) runs from it. If you have the choice, use Fedora.
+
+| Live system | How the installer gets its tools | Tested |
+|---|---|---|
+| Fedora (and Nobara) | `dnf`, into the live session | Fedora: the whole suite. Nobara: not tried |
+| Arch Linux ISO | `pacman`, into the live session | one install in a VM |
+| Anything else (Debian, Ubuntu, Mint, openSUSE, ...) | runs inside Arch's official bootstrap image | Debian: one install in a VM. The others: not tried |
+
+For "anything else", the installer downloads Arch's bootstrap image (about 130 MB), checks it
+against the checksum on archlinux.org, unpacks it in memory and continues inside it. Nothing is
+installed into the live system. That needs:
+
+- 4 GB of RAM or more;
+- `tar`, `zstd`, `sha256sum`, `chroot`, `mount`, `findmnt`, and `curl` or `wget` (live systems
+  have them);
+- the installer, and any file your config names, outside the system folders (`/usr`, `/etc`,
+  `/var` and the like): your home folder, `/tmp` or a mounted drive are fine.
+
+On every live system the disks it runs from are never offered, and neither is a USB or removable
+disk with an ISO image on it, since a live system copied to RAM (the Arch ISO does this) no longer
+has its stick mounted. A Ventoy stick whose live system was copied to RAM is not recognised: check
+the disk you pick.
 
 ## Unattended
 

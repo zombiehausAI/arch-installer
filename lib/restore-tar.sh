@@ -23,6 +23,31 @@ ask_yes_no() {
     done
 }
 
+# Installs package $1 with the package manager of this live system.
+install_package() {
+    local name=$1
+    if command -v dnf >/dev/null; then dnf install -y "$name"
+    elif command -v apt-get >/dev/null; then apt-get update && apt-get install -y "$name"
+    elif command -v pacman >/dev/null; then pacman -Sy --needed --noconfirm "$name"
+    elif command -v zypper >/dev/null; then
+        if [[ $name == btrfs-progs ]]; then name=btrfsprogs; fi
+        zypper --non-interactive install "$name"
+    else die "Install $name, then run this again."
+    fi
+}
+
+# The package that holds mkfs for filesystem type $1.
+package_for() {
+    case $1 in
+        ext2 | ext3 | ext4) echo e2fsprogs ;;
+        xfs) echo xfsprogs ;;
+        btrfs) echo btrfs-progs ;;
+        f2fs) echo f2fs-tools ;;
+        jfs) echo jfsutils ;;
+        *) die "Unknown filesystem type: $1" ;;
+    esac
+}
+
 make_filesystem() {
     local type=$1 uuid=$2 label=$3 target=$4
     wipefs -af "$target" >/dev/null
@@ -59,8 +84,8 @@ main() {
     local type uuid label esp_uuid target typed esp new
     [[ -f $DIR/manifest && -f $DIR/system.tar.zst ]] || die "$DIR is not a backup folder."
     type=$(get fs_type) uuid=$(get fs_uuid) label=$(get fs_label) esp_uuid=$(get esp_uuid)
-    command -v "mkfs.$type" >/dev/null || dnf install -y e2fsprogs xfsprogs btrfs-progs f2fs-tools jfsutils
-    command -v zstd >/dev/null || dnf install -y zstd
+    command -v "mkfs.$type" >/dev/null || install_package "$(package_for "$type")"
+    command -v zstd >/dev/null || install_package zstd
     echo "Backup: $(get os), $type, saved $(get created)"
     echo "WARNING: this ERASES the partition you choose and puts the old system on it."
     lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINTS

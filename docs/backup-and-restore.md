@@ -35,7 +35,7 @@ on the erased disk, one tar each.
 - **Contents:** next to `system.tar.zst` are the manifest, the EFI files (`esp.tar`), the
   firmware entries (`efibootmgr.txt`) and `restore.sh`.
 
-To restore, boot a live USB and run `bash restore.sh` from that folder. It erases the
+To restore, boot a live USB (any Linux one) and run `bash restore.sh` from that folder. It erases the
 partition you pick, recreates the old filesystem (same type, UUID and label where the
 filesystem allows; F2FS and JFS cannot set a UUID, so the fstab is patched with a warning),
 unpacks the tar and brings back the EFI files and boot entries.

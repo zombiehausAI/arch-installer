@@ -13,7 +13,9 @@ the same way openSUSE and Fedora do, with GRUB and the kernel signed by a key ma
 the install. Secure Boot can stay on, and no firmware reset is needed.
 
 - **shim:** if any EFI partition already has one (for example openSUSE's), it is reused.
-  Otherwise Fedora's signed shim is downloaded. It is copied before anything is formatted.
+  Otherwise Fedora's signed shim is downloaded: the latest with `dnf` on a Fedora live USB,
+  and on other live systems one fixed build, checked against its checksum. It is copied before
+  anything is formatted.
 - **First boot:** shim starts a blue key screen once. Choose *Enroll MOK*, *Continue*,
   *Yes*, type **your account password** (US keyboard), then *Reboot*. Arch starts after that.
 - **Updates:** a pacman hook (`arch-sign-boot`) rebuilds and re-signs GRUB and the kernel

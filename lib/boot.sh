@@ -42,6 +42,22 @@ take_shim_from() {
     return 1
 }
 
+# Without dnf: one known build of Fedora's package, checked against the checksum it had when pinned.
+SHIM_RPM=https://kojipkgs.fedoraproject.org/packages/shim/16.1/7/x86_64/shim-x64-16.1-7.x86_64.rpm
+SHIM_SHA256=0a119f3488e5da27ca55c1864ee8e131afa5ecf27689385ba09b805eb00dd608
+
+# Unpacks Fedora's shim-x64 package into folder $1.
+fetch_fedora_shim() {
+    if command -v dnf >/dev/null; then
+        dnf download --destdir "$1" shim-x64 >/dev/null
+        (cd "$1" && rpm2cpio ./shim-x64-*.rpm | cpio -idm --quiet)
+        return
+    fi
+    curl -fsSL --retry 5 -o "$1/shim.rpm" "$SHIM_RPM" || die "Could not download Fedora's shim."
+    echo "$SHIM_SHA256  $1/shim.rpm" | sha256sum -c --quiet || die "Fedora's shim does not match its checksum."
+    bsdtar -xf "$1/shim.rpm" -C "$1"
+}
+
 # Reuses a shim already on any EFI partition (for example openSUSE's); else Fedora's.
 collect_shim() {
     local dev dir rpmdir
@@ -61,8 +77,7 @@ collect_shim() {
     echo "(Microsoft revoked some older shims in 2026; a current one is used.)"
     rpmdir=$WORK/shimrpm
     mkdir -p "$rpmdir"
-    dnf download --destdir "$rpmdir" shim-x64 >/dev/null
-    (cd "$rpmdir" && rpm2cpio ./shim-x64-*.rpm | cpio -idm --quiet)
+    fetch_fedora_shim "$rpmdir"
     # Newer Fedora keeps the real files under /usr/lib/efi/shim/<version>; the /boot/efi copies
     # are filled in by a package script, so they may be missing from the unpacked rpm.
     for dir in "$rpmdir"/usr/lib/efi/shim/*/EFI/fedora "$rpmdir/boot/efi/EFI/fedora"; do

@@ -25,6 +25,7 @@
 | `lib/arch-doctor.sh`, `arch-update.sh`, `arch-rollback.sh`, `arch-apps.sh`, `arch-desktop.sh`, `arch-tools.sh`, `arch-check-updates.sh` | Installed as the helper commands |
 | `lib/nvidia.sh` | NVIDIA detection and driver (experimental). `PCI_DEVICES` points detection at a fake tree |
 | `lib/arch-pkg.sh` | Root helper of the package screen |
+| `lib/live.sh` | Differences between live systems (tools, live disk, Arch bootstrap image) |
 | `lib/remove-apps.sh` | Removal for `arch-apps --remove`, and the list of apps removed or left out |
 | `lib/install-ui.sh` | Installs Arch Control from the matching release |
 | `ui/` | Arch Control (.NET 10, Photino). Test with `dotnet test ui/ArchUi.Tests`; set `ARCH_UI_DOCTOR` to a script to run the app against sample output |

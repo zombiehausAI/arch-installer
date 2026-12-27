@@ -191,6 +191,11 @@ finish() {
         return 0
     fi
     countdown "Rebooting" 30
+    # From inside the bootstrap image, the script around it does the reboot.
+    if [[ -n ${ARCH_INSTALLER_ROOT:-} ]]; then
+        : > /tmp/arch-installer.reboot
+        return 0
+    fi
     systemctl reboot
 }
 
