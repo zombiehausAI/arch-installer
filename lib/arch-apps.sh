@@ -117,4 +117,5 @@ if ((${#xaur[@]})); then
     aur_install_each "${xaur[@]}"
 fi
 setup_gaming_system
+setup_razer
 echo "Done. Log out and back in so new groups apply, then run arch-doctor to check the system."

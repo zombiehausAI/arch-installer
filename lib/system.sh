@@ -157,6 +157,7 @@ configure_system() {
     setup_virtualization
     install_repo_apps
     setup_aur
+    setup_razer
     setup_default_browser
     install_extras
     save_defaults

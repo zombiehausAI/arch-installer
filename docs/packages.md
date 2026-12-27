@@ -55,7 +55,7 @@ all but LXQt get `lightdm` and `lightdm-gtk-greeter`.
 
 ## Applications (the default answer)
 
-`apps` defaults to `brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,vulkan-tools,btrbk,base-devel,git,python312`
+`apps` defaults to `brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,openrazer,polychromatic,vulkan-tools,btrbk,base-devel,git,python312`
 (with no desktop: `base-devel`, `git`, `btrbk` and `python312`). Each choice brings:
 
 | Choice | Packages |
@@ -72,6 +72,8 @@ all but LXQt get `lightdm` and `lightdm-gtk-greeter`.
 | `dxvk` | `vulkan-icd-loader`, `lib32-vulkan-icd-loader`, `vkd3d`, `lib32-vkd3d`, `lib32-gnutls`, `lib32-libpulse`, `lib32-pipewire`, `lib32-alsa-plugins`; AUR: `dxvk-bin` |
 | `game-libs` | `openal`, `libva`, `lib32-libva`, `sdl2-compat`, `sdl3`, `lib32-sdl3` |
 | `lug-helper` | `zenity`, `polkit`; AUR: `lug-helper` |
+| `openrazer` | `openrazer-daemon`, `openrazer-driver-dkms`, `python-openrazer`; the user joins the `openrazer` group |
+| `polychromatic` | AUR: `polychromatic` (settings app for OpenRazer) |
 | `vulkan-tools` | `vulkan-tools`, `mesa-utils` |
 | `btrbk` | `btrbk` |
 | `base-devel`, `git` | `base-devel`, `git` (also part of the base install, so `arch-apps` can restore them if removed) |

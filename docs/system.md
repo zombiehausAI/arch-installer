@@ -37,18 +37,19 @@ Hyprland (a tiling Wayland compositor) comes ready to use, set up in `lib/hyprla
 ## Applications
 
 You are asked which to install (answers key `apps`; `none` installs none). The default is
-`brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,vulkan-tools,btrbk,base-devel,git,python312` (with no desktop: `base-devel`, `git`, `btrbk` and `python312`).
+`brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,openrazer,polychromatic,vulkan-tools,btrbk,base-devel,git,python312` (with no desktop: `base-devel`, `git`, `btrbk` and `python312`).
 
 | Group | Choices |
 |---|---|
 | Browser, editor, media | `brave` (installs `brave-bin` and `brave-origin-bin`; the only browser, and Brave Origin is the default browser of a new install), `vscodium`, `vlc`, `obs` (`obs-studio`, native) |
 | Chat and streaming | `discord` and `mumble` (native), `moonlight` (`moonlight-qt`, client), `sunshine` (game streaming host, AUR; its ports, including the 47990 web UI, are opened in `ufw` at first boot and its user service is enabled for every login) |
 | Games | `steam`, `wine` (with winetricks, mono and gecko), `game-libs` (OpenAL, SDL2/SDL3 and VA-API, with the 32-bit SDL3 and VA-API libraries Wine and Steam games load), `dxvk` (Direct3D 9/10/11 on Vulkan, with `vkd3d` for Direct3D 12 and the 32-bit Vulkan, GnuTLS, PulseAudio and PipeWire libraries it needs; `dxvk-bin` from the AUR), `lug-helper` (Star Citizen Linux Users Group helper), `lutris`, `gamescope`, `gamemode`, `mangohud`, `protontricks`, `protonup-qt`, `lact`, `vulkan-tools` |
+| Razer devices | `openrazer` (driver, built with DKMS, and daemon; your user is added to the `openrazer` group), `polychromatic` (settings app, AUR) |
 | System | `btrbk`, `linux-lts`, `linux-zen` (both get GRUB entries and re-signing), `zram-generator`, `nftables` |
 | Shell and tools | `zsh`, `tmux`, `neovim`, `btop`, `ripgrep`, `fastfetch` |
 | Python | `python312`: Python 3.12 (`python3.12`) next to the system Python 3.14, for AI and ML projects that need it; `uv` comes with it |
 
-`brave`, `vscodium`, `sunshine`, `lug-helper`, `protonup-qt` and `python312` come from the AUR and are built with
+`brave`, `vscodium`, `sunshine`, `lug-helper`, `protonup-qt`, `polychromatic` and `python312` come from the AUR and are built with
 `paru`, one package at a time and each retried once, so one broken or flaky build (a network timeout inside a package's own checks, for example) only skips that package and prints the `paru -S` line to run later; the rest come from the repos, where a failed batch falls back to one package at a time for the same reason. Steam and gamemode turn on the `multilib` repo and
 install the 32-bit Mesa and Vulkan drivers first. `lug-helper` brings `zenity` and `polkit`.
 

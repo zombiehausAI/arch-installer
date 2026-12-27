@@ -3,7 +3,7 @@
 
 APPS=""
 # What the install offers as its answer to "Applications" (arch-apps uses the same lists).
-DEFAULT_APPS="brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,vulkan-tools,btrbk,base-devel,git,python312"
+DEFAULT_APPS="brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,openrazer,polychromatic,vulkan-tools,btrbk,base-devel,git,python312"
 DEFAULT_APPS_CONSOLE="base-devel,git,btrbk,python312"
 # Repo packages for each choice (a name can also be in APP_AUR). 32-bit ones need multilib.
 declare -A APP_REPO=(
@@ -24,6 +24,7 @@ declare -A APP_REPO=(
     [mangohud]="mangohud"
     [protontricks]="protontricks"
     [lact]="lact"
+    [openrazer]="openrazer-daemon openrazer-driver-dkms python-openrazer"
     [vulkan-tools]="vulkan-tools mesa-utils"
     [btrbk]="btrbk"
     [base-devel]="base-devel"
@@ -46,6 +47,7 @@ declare -A APP_AUR=(
     [protonup-qt]="protonup-qt"
     [dxvk]="dxvk-bin"
     [sunshine]="sunshine"
+    [polychromatic]="polychromatic"
     [python312]="python312"
 )
 declare -A APP_SERVICE=([nftables]="nftables.service" [lact]="lactd.service")
@@ -102,6 +104,7 @@ show_app_choices() {
     echo "  chat and streaming: discord mumble moonlight sunshine (game streaming host)"
     echo "  games: steam wine dxvk game-libs lug-helper lutris gamescope gamemode mangohud protontricks"
     echo "         protonup-qt lact"
+    echo "  Razer devices: openrazer (driver and daemon), polychromatic (settings app)"
     echo "  tools (all default): vulkan-tools btrbk base-devel git"
     echo "  system: linux-lts linux-zen zram-generator nftables"
     echo "  shell and tools: zsh tmux neovim btop ripgrep fastfetch"
@@ -161,6 +164,13 @@ setup_gaming_system() {
     setup_controller_rules
     arch-chroot "$TARGET" usermod -aG video,render,input "$USER_NAME"
     setup_sunshine
+}
+
+# OpenRazer's udev rule gives Razer devices to the openrazer group, which its package creates.
+# Checks the package, not the choice: polychromatic brings the daemon as a dependency.
+setup_razer() {
+    arch-chroot "$TARGET" pacman -Q openrazer-daemon >/dev/null 2>&1 || return 0
+    arch-chroot "$TARGET" usermod -aG openrazer "$USER_NAME"
 }
 
 # Brave Origin (the slim, free Brave) is the default browser for every user of a new install. It is
