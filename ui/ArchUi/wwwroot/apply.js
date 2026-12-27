@@ -182,6 +182,8 @@ Object.assign(screens, {
             $("plan").append(label);
         }
         ready();
+        // "Upgrade now" was the go-ahead. Build recipes still have to be read, and removals seen.
+        if (direct && !$("preview").hidden && !p.recipes.length && !p.removed.length && !nothing) $("apply").click();
     },
 
     log(result) {
@@ -195,12 +197,14 @@ Object.assign(screens, {
         working = false;
         $("back").disabled = false;
         $("preview-status").textContent = result.error ? `${result.error} See the log below.` : "Done.";
+        const upgraded = !result.error && fullUpgrade;
         if (!result.error) {
             marks.clear();
             extraOf.clear();
             appMarks = [];
             setupApps = [];
             fullUpgrade = false;
+            direct = false;
         }
         // Whatever happened, show the system as it is now.
         loaded.delete("updates");
@@ -209,11 +213,18 @@ Object.assign(screens, {
         shownDetails = null;
         selected = null;
         $("details").textContent = "Select a package.";
-        loadCatalog(false);
+        // After an upgrade: back to the table, with fresh lists so that nothing shows as waiting.
+        if (upgraded) {
+            note = "upgrade finished";
+            showPreview(false);
+        }
+        loadCatalog(upgraded);
     },
 });
 
 function requestPlan() {
+    note = "";
+    $("preview-title").textContent = "Review changes";
     showPreview(true);
     $("plan").replaceChildren();
     $("log").hidden = true;
@@ -244,6 +255,7 @@ $("back").addEventListener("click", () => {
 });
 $("apply").addEventListener("click", () => {
     working = true;
+    $("preview-title").textContent = fullUpgrade ? "Upgrading" : "Applying changes";
     $("apply").disabled = true;
     $("back").disabled = true;
     $("plan").replaceChildren();

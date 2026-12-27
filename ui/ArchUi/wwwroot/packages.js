@@ -60,25 +60,32 @@ let afterCatalog = null;
 let setupApps = [];
 let appMarks = [];
 
-// From the Updates screen: the newest package lists, everything marked, and the review.
+// Set by "Update now": the whole upgrade and nothing else, so it can start from the table.
+let direct = false;
+// Shown in the status bar after an upgrade.
+let note = "";
+
+// From the Updates screen: the newest package lists, showing what can be upgraded, all marked.
 function upgradeAll() {
     if (working) return;
-    // Not through the Apply button: it stays disabled while the AUR list loads.
-    afterCatalog = () => { markUpgrades(); requestPlan(); };
+    showPreview(false);
+    marks.clear();
+    extraOf.clear();
+    appMarks = [];
+    setupApps = [];
+    note = "";
+    filter = "upgradable";
+    drawFilters();
+    afterCatalog = () => { markUpgrades(); direct = true; status(); };
     if (!loading) loadCatalog(true);
     document.querySelector('nav button[data-screen="packages"]').click();
-    // The review is up at once, so the package table is never mistaken for it.
-    showPreview(true);
-    $("plan").replaceChildren();
-    $("log").hidden = true;
-    $("apply").disabled = true;
-    $("preview-status").textContent = "Looking for the upgrades...";
 }
 
 // From the Apps screen: mark what the apps need and show the review.
 function reviewApps(apps, packages) {
     if (working) return;
     showPreview(false);
+    direct = false;
     document.querySelector('nav button[data-screen="packages"]').click();
     const go = () => {
         setupApps = apps;
@@ -137,7 +144,8 @@ function status() {
     const installed = [...byName.values()].filter(p => p.installed).length;
     $("found-status").textContent = `${shown.length} listed · ${installed} installed · ` +
         `${count("install")} to install · ${count("upgrade")} to upgrade · ${count("remove")} to remove` +
-        (fullUpgrade ? " · full system upgrade" : "");
+        (fullUpgrade ? " · full system upgrade" : "") + (note ? ` · ${note}` : "");
+    $("review").textContent = direct ? "Upgrade now" : "Apply…";
     $("review").disabled = marks.size === 0 && !fullUpgrade;
 }
 
@@ -150,6 +158,7 @@ function unmark(name) {
 }
 
 function toggle(p) {
+    direct = false;
     if (marks.has(p.name)) unmark(p.name);
     else marks.set(p.name, p.installed ? "remove" : "install");
     draw();
@@ -157,6 +166,7 @@ function toggle(p) {
 }
 
 function mark(p, action) {
+    direct = false;
     if (action) marks.set(p.name, action);
     else unmark(p.name);
     draw();

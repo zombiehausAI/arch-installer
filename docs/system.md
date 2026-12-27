@@ -105,11 +105,13 @@ happen and answer the questions.
 
 - **Health:** runs `arch-doctor` and shows the result.
 - **Updates:** the latest Arch news, the waiting repo and AUR packages, and how often the
-  [update check](#update-check) runs. **Update now** goes to the review of the whole upgrade:
-  every package with its old and new version and download size. Nothing changes until you press
-  **Apply** there. With only newer helper commands waiting, **Update now** runs
-  `arch-tools update`. The mirror refresh and package cache cleaning of `arch-update` are not part
-  of it.
+  [update check](#update-check) runs. **Update now** opens the Packages screen on
+  **Upgradable**, with the whole upgrade marked, and nothing changes yet. **Upgrade now** there
+  starts it: the log shows in the window, and afterwards you are back at the list, reloaded. It
+  stops at the review first if AUR packages have to be built (read their files, then **Apply**) or
+  something would be removed. Read the news on the Updates screen before you start. With only newer
+  helper commands waiting, **Update now** runs `arch-tools update`. The mirror refresh and package
+  cache cleaning of `arch-update` are not part of it.
 - **Packages:** a package manager for the repositories and the AUR ([below](#package-screen)).
 - **Apps:** every application [`arch-apps`](packages.md) knows, by category, and whether it is
   installed. Tick
@@ -124,7 +126,7 @@ happen and answer the questions.
 - **Start it:** "Arch Control" in the app menu, or `arch-ui`.
 - **Tray icon:** there while the window is open, or while the [update check](#update-check)
   has found updates. Its menu opens Arch Control; **Update now** opens the Updates screen, whose
-  **Update now** shows the review. It also checks again, or hides the
+  **Update now** opens the upgradable list. It also checks again, or hides the
   notice until the next check. In Hyprland it needs a bar with a tray, and starts at login
   only after you add `arch-ui --tray` to `hyprland.lua`.
 - **Password:** the app runs as your user. Only the check runs as root, through `pkexec`, so your
@@ -180,7 +182,9 @@ it will do.
   the installed files.
 - **Reload** fetches the package databases again; **Apply…** shows the preview first.
 - **Nothing changes until Apply.** The preview lists every package to be removed, installed or
-  updated, with versions (old → new for upgrades) and download sizes.
+  updated, with versions (old → new for upgrades) and download sizes. The one exception is
+  **Upgrade now**, after **Update now** on the Updates screen: the table is the list, and the
+  preview is only waited on for AUR builds and removals. Changing a mark brings back **Apply…**.
 - **No partial upgrades.** Installing anything updates the whole system in the same run, so the
   latest Arch news is shown with the preview.
 - **Removing** takes the dependencies nothing else needs (`pacman -Rns`). A dependency you
