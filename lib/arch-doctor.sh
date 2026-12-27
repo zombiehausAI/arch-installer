@@ -73,6 +73,14 @@ check_network() {
     if curl -fsI --max-time 8 https://archlinux.org >/dev/null 2>&1; then ok "archlinux.org is reachable"; else bad "archlinux.org is not reachable"; fi
 }
 
+check_nvidia() {
+    pacman -Q nvidia-utils >/dev/null 2>&1 || return 0
+    section "NVIDIA (experimental: please report how this works)"
+    if grep -q '^nvidia_drm ' < <(lsmod); then ok "the NVIDIA driver is loaded"; else bad "the NVIDIA driver is not loaded (restart; then see dkms status)"; fi
+    if [[ $(cat /sys/module/nvidia_drm/parameters/modeset 2>/dev/null) == Y ]]; then ok "kernel mode setting is on"; else bad "kernel mode setting is off"; fi
+    if grep -q '^nouveau ' < <(lsmod); then bad "nouveau is loaded too"; else ok "nouveau is not loaded"; fi
+}
+
 check_gaming() {
     local maps
     pacman -Q steam wine lug-helper >/dev/null 2>&1 || pacman -Q steam >/dev/null 2>&1 || pacman -Q wine >/dev/null 2>&1 || return 0
@@ -88,6 +96,7 @@ check_boot
 check_snapshots
 check_services
 check_network
+check_nvidia
 check_gaming
 echo
 if ((FAILS)); then echo "$FAILS check(s) failed."; exit 1; fi

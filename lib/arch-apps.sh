@@ -44,7 +44,7 @@ TARGET=""
 source "$DIR/defaults.sh"
 # shellcheck source=/dev/null
 source "$LISTS"
-for f in hyprland.sh desktop.sh remove-apps.sh; do
+for f in hyprland.sh desktop.sh remove-apps.sh nvidia.sh; do
     # shellcheck source=/dev/null
     source "$DIR/$f"
 done
@@ -73,6 +73,7 @@ is_installed() { # is_installed APP: every one of its packages is there
 if [[ $status == yes ]]; then
     for app in $(printf '%s\n' "${!APP_REPO[@]}" "${!APP_AUR[@]}" | sort -u); do
         here=no standard=no
+        app_available "$app" || is_installed "$app" || continue
         if is_installed "$app"; then here=yes; fi
         if [[ ,$defaults, == *",$app,"* ]]; then standard=yes; fi
         gone=no locked=no
@@ -96,6 +97,7 @@ done
 missing=() skipped=()
 for app in ${defaults//,/ }; do
     # An app you removed stays away, unless you name it with --only.
+    if ! app_available "$app"; then echo "Skipping $app: no NVIDIA card its driver supports."; continue; fi
     if [[ -z $only ]] && is_removed "$app"; then skipped+=("$app"); continue; fi
     is_installed "$app" || missing+=("$app")
 done

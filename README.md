@@ -91,6 +91,9 @@ That installs `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps`, `arch-
   - `arch-sign-boot`: re-signs the boot files for Secure Boot; a hook runs it after kernel and GRUB upgrades, so you rarely need it.
   - `arch-remove-old`: deletes the old system and other data the installer kept; this cannot be undone.
 
+**NVIDIA testers wanted:** the optional NVIDIA driver has not been tried on real hardware. See
+[what to test and report](docs/system.md#nvidia-experimental-testers-wanted).
+
 ## Documentation
 
 | Page | Covers |

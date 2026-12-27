@@ -27,6 +27,7 @@ declare -A APP_REPO=(
     [protontricks]="protontricks"
     [lact]="lact"
     [nzbget]="nzbget unrar 7zip"
+    [nvidia]="nvidia-open-dkms nvidia-utils lib32-nvidia-utils libva-nvidia-driver"
     [openrazer]="openrazer-daemon openrazer-driver-dkms python-openrazer"
     [vulkan-tools]="vulkan-tools mesa-utils"
     [btrbk]="btrbk"
@@ -111,6 +112,7 @@ show_app_choices() {
     echo "         protonup-qt lact"
     echo "  Razer devices: openrazer (driver and daemon), polychromatic (settings app)"
     echo "  mail and downloads: proton-mail nzbget (Usenet downloader)"
+    echo "  graphics: nvidia (experimental; only for GTX 16, RTX 20 and newer cards)"
     echo "  input devices: input-remapper (change what keys and buttons do)"
     echo "  tools (all default): vulkan-tools btrbk base-devel git"
     echo "  system: linux-lts linux-zen zram-generator nftables"
@@ -284,6 +286,7 @@ install_repo_apps() {
     enable_multilib
     pacman_install_safe "${pkgs[@]}"
     setup_nzbget
+    check_nvidia_module
     if has_app obs; then
         # The virtual camera: the module loads at boot, as one device that apps see as a camera.
         echo v4l2loopback > "$TARGET/etc/modules-load.d/v4l2loopback.conf"

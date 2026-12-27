@@ -21,6 +21,7 @@ so a mistake here destroys data.
 | `lib/remove-old.sh` | Installed as `arch-remove-old` on the new system; deletes the kept old data |
 | `lib/desktop.sh` | Desktop list (minimal package sets), display manager, AUR helper (paru-bin) |
 | `lib/apps.sh` | Optional apps and extras (games, kernels, tools), gaming sysctl/groups, `extra_*` and `post_install` |
+| `lib/nvidia.sh` | NVIDIA card detection and the optional, experimental driver |
 | `lib/remove-apps.sh` | `arch-apps --remove`: uninstalls apps with unused dependencies, keeps shared and system packages, records them so they are not reinstalled |
 | `lib/tuning.sh` | pacman/makepkg/reflector settings, upkeep timers, home snapper, installs shell colors and helper scripts |
 | `lib/shell-colors.sh` | Installed as `/etc/profile.d/gentoo-colors.sh` |
@@ -56,7 +57,7 @@ so a mistake here destroys data.
 ```bash
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
 shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
-    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-check-updates.sh lib/install-tools.sh lib/install-ui.sh lib/remove-apps.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
+    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-check-updates.sh lib/install-tools.sh lib/install-ui.sh lib/remove-apps.sh lib/nvidia.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
     lib/hyprland.sh tests/run.sh tests/clean.sh
 dotnet test ui/ArchUi.Tests   # when ui/ changes
 ```
@@ -123,5 +124,5 @@ Each run that keeps a home must leave a marker file in it intact.
 - Only one user from a kept home is created.
 - Booting into snapshots (grub-btrfs), Plymouth and the MokManager enrollment screen have not
   been exercised by any test.
-- No NVIDIA driver; TPM and disk encryption are not handled.
+- The optional NVIDIA driver (`lib/nvidia.sh`) has no real-hardware report; no VM test can cover it. TPM and disk encryption are not handled.
 - No support for encrypted drives, LVM or RAID, or `/home` as a folder on a non-btrfs system partition.

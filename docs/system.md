@@ -46,6 +46,7 @@ You are asked which to install (answers key `apps`; `none` installs none). The d
 | Games | `steam`, `wine` (with winetricks, mono and gecko), `game-libs` (OpenAL, SDL2/SDL3 and VA-API, with the 32-bit SDL3 and VA-API libraries Wine and Steam games load), `dxvk` (Direct3D 9/10/11 on Vulkan, with `vkd3d` for Direct3D 12 and the 32-bit Vulkan, GnuTLS, PulseAudio and PipeWire libraries it needs; `dxvk-bin` from the AUR), `lug-helper` (Star Citizen Linux Users Group helper), `lutris`, `gamescope`, `gamemode`, `mangohud`, `protontricks`, `protonup-qt`, `lact`, `vulkan-tools` |
 | Razer devices | `openrazer` (driver, built with DKMS, and daemon; your user is added to the `openrazer` group), `polychromatic` (settings app, AUR) |
 | Mail and downloads | `proton-mail` (Proton's desktop app, AUR), `nzbget` (Usenet downloader, [setup](#nzbget)); neither is installed by default |
+| Graphics | `nvidia` ([experimental](#nvidia-experimental-testers-wanted), only for supported NVIDIA cards) |
 | Input devices | `input-remapper` (change what keys, mouse and controller buttons do; AUR, not installed by default) |
 | System | `btrbk`, `linux-lts`, `linux-zen` (both get GRUB entries and re-signing), `zram-generator`, `nftables` |
 | Shell and tools | `zsh`, `tmux`, `neovim`, `btop`, `ripgrep`, `fastfetch` |
@@ -175,6 +176,24 @@ so change it under Settings, Security. The first start creates `~/.config/nzbget
 listens on this PC only; downloads go to `~/downloads`. To reach it from other devices, change the
 password first, then set `ControlIP=0.0.0.0` and run `sudo ufw allow 6789/tcp`. The package's own
 system service is not used. An existing `~/.config/nzbget.conf` is left as it is.
+
+## NVIDIA (experimental, testers wanted)
+
+**Nobody has tested this on a real NVIDIA card yet.** The maintainer has none, and the VM tests
+cannot cover it. If you try it, please [open an issue](https://github.com/zombiehausAI/arch-installer/issues)
+whether it works or not.
+
+- **Which cards:** GTX 16, RTX 20 and newer (Turing onwards). Older cards stay on `nouveau`; their
+  drivers exist only in the AUR and are not offered.
+- **What is installed:** `nvidia-open-dkms` (built for every installed kernel), `nvidia-utils`,
+  `lib32-nvidia-utils` (Steam and Wine) and `libva-nvidia-driver` (video decoding).
+- **Choosing it:** the installer asks when it finds a supported card. On an installed system,
+  `arch-tools update`, then `arch-apps --only nvidia` and restart.
+- **If the screen stays black:** switch to a text console (Ctrl+Alt+F3), or pick a snapshot in the
+  boot menu, then `sudo arch-apps --remove nvidia` and restart to get `nouveau` back.
+- **What to report:** the card (`lspci | grep -i -e vga -e 3d`), laptop or desktop, Secure Boot on
+  or off, the output of `arch-doctor` and `dkms status`, and whether the desktop, suspend and
+  resume, and a game work.
 
 ## Flatpak apps in a kept home
 

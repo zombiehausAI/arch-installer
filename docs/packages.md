@@ -89,4 +89,4 @@ More can be added with `extra_packages` and `extra_aur` in the answers file.
 ## Not installed
 
 No Firefox (Brave is the only browser), no system-wide Flatpak remote and no software store, no office suite or
-mail client, no NVIDIA driver. See [system](system.md) for services and settings.
+mail client. The NVIDIA driver is [optional and experimental](system.md#nvidia-experimental-testers-wanted). See [system](system.md) for services and settings.

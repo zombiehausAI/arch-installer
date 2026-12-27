@@ -13,6 +13,7 @@ source "$HERE/lib/disk.sh"
 source "$HERE/lib/restore.sh"
 source "$HERE/lib/backup.sh"
 source "$HERE/lib/apps.sh"
+source "$HERE/lib/nvidia.sh"
 source "$HERE/lib/tuning.sh"
 source "$HERE/lib/desktop.sh"
 source "$HERE/lib/hyprland.sh"
@@ -68,6 +69,7 @@ main() {
     ask_network
     ask_desktop
     ask_apps
+    ask_nvidia
     ask_ui
     ask_home_snapshots
     ask_backup

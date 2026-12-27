@@ -66,6 +66,9 @@ plan_removal() {
     while [[ $changed == yes ]]; do
         changed=no
         for pkg in "${!going[@]}"; do
+            # The driver goes as a whole or not at all: it provides virtual packages that other
+            # drivers also provide, which only pacman can judge. It refuses if one is really needed.
+            [[ $pkg != *nvidia* ]] || continue
             for by in $(required_by "$pkg"); do
                 [[ -z ${going[$by]:-} ]] || continue
                 kept[$pkg]="needed by $by"
@@ -114,6 +117,7 @@ removal_warnings() { # removal_warnings APP...
             brave) echo "brave: it is the default browser. Choose another one in your desktop's settings." ;;
             steam | lutris | wine) echo "$app: games and Windows programs installed with it stay on disk but will not start." ;;
             sunshine) echo "sunshine: other devices can no longer stream from this PC; its firewall ports are closed." ;;
+            nvidia) echo "nvidia: the card goes back to the slower nouveau driver after a restart." ;;
             nzbget) echo "nzbget: downloads stop. Your files and ~/.config/nzbget.conf are kept." ;;
             input-remapper) echo "input-remapper: your remapped keys and buttons go back to normal." ;;
             openrazer) echo "openrazer: Razer lighting and macro settings stop working." ;;
