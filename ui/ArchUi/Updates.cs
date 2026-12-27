@@ -33,6 +33,22 @@ public static class Updates
             toolsResult.Output.Contains("Update available"), errors);
     }
 
+    public static readonly string[] Frequencies = ["daily", "weekly", "monthly"];
+
+    /// Sets how often the background check runs, when asked to, and returns how often it does.
+    /// Null if the installed helper cannot say: an older one would run a whole check instead.
+    public static async Task<string?> EveryAsync(string? wanted)
+    {
+        if (!Helpers.Has("arch-check-updates", "--every")) return null;
+        if (wanted is not null && Frequencies.Contains(wanted))
+        {
+            var (failed, _, errors) = await Command.RunAsync("arch-check-updates", "--every", wanted);
+            if (failed != 0) throw new InvalidOperationException($"Could not change it. {errors.Trim()}");
+        }
+        var (code, output, _) = await Command.RunAsync("arch-check-updates", "--every");
+        return code == 0 && Frequencies.Contains(output.Trim()) ? output.Trim() : null;
+    }
+
     private static async Task<List<Package>?> PackagesAsync(string source, int none, string file, params string[] arguments)
     {
         var (code, output, _) = await Command.RunAsync(file, arguments);

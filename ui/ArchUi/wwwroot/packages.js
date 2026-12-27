@@ -63,10 +63,16 @@ let appMarks = [];
 // From the Updates screen: the newest package lists, everything marked, and the review.
 function upgradeAll() {
     if (working) return;
-    showPreview(false);
-    document.querySelector('nav button[data-screen="packages"]').click();
-    afterCatalog = () => { markUpgrades(); $("review").click(); };
+    // Not through the Apply button: it stays disabled while the AUR list loads.
+    afterCatalog = () => { markUpgrades(); requestPlan(); };
     if (!loading) loadCatalog(true);
+    document.querySelector('nav button[data-screen="packages"]').click();
+    // The review is up at once, so the package table is never mistaken for it.
+    showPreview(true);
+    $("plan").replaceChildren();
+    $("log").hidden = true;
+    $("apply").disabled = true;
+    $("preview-status").textContent = "Looking for the upgrades...";
 }
 
 // From the Apps screen: mark what the apps need and show the review.

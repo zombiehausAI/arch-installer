@@ -1,11 +1,39 @@
 #!/usr/bin/env bash
-# Installed as arch-check-updates and run weekly by a systemd user timer. Says whether repo, AUR
+# Installed as arch-check-updates and run by a systemd user timer, weekly unless changed. Says whether repo, AUR
 # or helper command updates or unread Arch news are waiting, on the terminal and as a desktop
 # notification. It only
 # looks: nothing is installed, and checkupdates leaves the pacman database alone.
 # What is waiting is saved for the tray icon of Arch Control, which is started if installed.
 # Exit 1 means a check or the notification failed, and the service tries again later.
+#   arch-check-updates                               check now
+#   arch-check-updates --every [daily|weekly|monthly]   show or set how often the timer runs
 set -euo pipefail
+
+if [[ ${1:-} == --every ]]; then
+    dropin=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/arch-check-updates.timer.d/frequency.conf
+    case ${2:-} in
+        "")
+            every=$(sed -n 's/^OnCalendar=\(..*\)$/\1/p' "$dropin" 2>/dev/null) || every=""
+            echo "${every:-weekly}"
+            exit 0 ;;
+        daily | weekly | monthly) ;;
+        *) echo "Use: arch-check-updates --every daily|weekly|monthly" >&2; exit 2 ;;
+    esac
+    [[ $EUID -ne 0 ]] || { echo "Run this as your normal user, without sudo." >&2; exit 2; }
+    # The empty line drops the timer's own schedule. Weekly is that schedule, so no file.
+    if [[ $2 == weekly ]]; then
+        rm -f "$dropin"
+    else
+        mkdir -p "${dropin%/*}"
+        printf '[Timer]\nOnCalendar=\nOnCalendar=%s\n' "$2" > "$dropin"
+    fi
+    if ! { systemctl --user daemon-reload && systemctl --user try-restart arch-check-updates.timer; }; then
+        echo "Saved; it applies from your next login." >&2
+    fi
+    echo "Checking $2."
+    exit 0
+fi
+(($# == 0)) || { echo "Use: arch-check-updates [--every daily|weekly|monthly]" >&2; exit 2; }
 
 failed=no lines=()
 # count COMMAND...: sets n to the number of lines it prints. checkupdates exits 2, and paru 1,

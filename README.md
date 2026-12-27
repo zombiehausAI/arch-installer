@@ -18,6 +18,7 @@ restore them.
 
 > [!NOTE]
 > **Project Context & Disclaimer**:
+> - **Not an official Arch Linux project**: it is for Arch Linux, and is neither made nor endorsed by the Arch Linux team.
 > - **Solo Developer Side Project**: arch-installer is an independent side project created and maintained by a single developer. Due to full-time work and outside commitments, I'm unable to dedicate full-time hours to it. Updates, bug fixes, and maintenance happen as personal time permits. Your patience and understanding are greatly appreciated!
 > - **Use at Your Own Risk**: The installer formats and partitions disks, and a mistake can destroy data. Back up first, read the plan it shows before you confirm it, and never run it on a disk you cannot afford to lose.
 > - **Third-Party Software**: The installer downloads and installs packages from the Arch repositories and the AUR, plus Fedora's signed shim. It does not distribute those programs. You are responsible for the licenses of what you install, and all trademarks belong to their owners.
@@ -65,7 +66,7 @@ sudo bash arch-installer/lib/install-tools.sh
 ```
 
 That installs `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps`, `arch-desktop`,
-`arch-tools` and `arch-check-updates` (with its weekly timer) and nothing else; with a desktop it then asks once whether you also want Arch Control. After that, `arch-tools update` keeps them current.
+`arch-tools` and `arch-check-updates` (with its timer) and nothing else; with a desktop it then asks once whether you also want Arch Control. After that, `arch-tools update` keeps them current.
 
 ## What it does
 
@@ -81,11 +82,11 @@ That installs `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps`, `arch-
   through shim, and Gentoo-style console colors, and a hardware clock kept in local time.
 - **Adds helper commands** you can run from the terminal on the new system:
   - `arch-doctor`: checks the install (boot, Secure Boot, snapshots, services, network, gaming) and prints ok or FAIL for each check.
-  - `arch-apps`: installs any default apps you are missing; `--remove` uninstalls apps, and they stay removed.
+  - `arch-apps`: installs any default apps you are missing; `--remove` uninstalls apps, and they stay removed, as do the ones you leave out at install.
   - `arch-desktop`: `arch-desktop add xfce` installs another desktop; `arch-desktop remove xfce` removes it and the packages only it needed.
   - `arch-tools`: `arch-tools update` brings these commands (and the default app list) up to the latest release.
   - Arch Control (optional, the installer asks): a small window for the health check, updates, a package manager (repositories and AUR), apps and desktops, and a tray icon while it is open or updates are waiting ([details](docs/system.md#arch-control)).
-  - `arch-check-updates`: runs weekly and notifies you when updates or new Arch news are waiting; it installs nothing ([details and how to turn it off](docs/system.md#weekly-update-check)).
+  - `arch-check-updates`: runs weekly (or daily or monthly, your choice) and notifies you when updates or new Arch news are waiting; it installs nothing ([details and how to turn it off](docs/system.md#update-check)).
   - `arch-update`: shows the latest Arch news, then updates the system and AUR packages in one go, with snapshots around it.
   - `arch-rollback`: rolls the system back to a snapper snapshot.
   - `arch-sign-boot`: re-signs the boot files for Secure Boot; a hook runs it after kernel and GRUB upgrades, so you rarely need it.

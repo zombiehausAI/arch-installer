@@ -79,6 +79,9 @@ all but LXQt get `lightdm` and `lightdm-gtk-greeter`.
 | `base-devel`, `git` | `base-devel`, `git` (also part of the base install, so `arch-apps` can restore them if removed) |
 | `python312` | `uv`; AUR: `python312` |
 
+A default app you leave out at install, or remove later, is not installed again by `arch-apps`
+([removing apps](system.md#removing-apps)).
+
 ## Optional (not installed unless chosen)
 
 `lutris`, `gamescope`, `gamemode` (with `lib32-gamemode`), `mangohud`, `protontricks`, `lact`,

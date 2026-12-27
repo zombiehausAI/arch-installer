@@ -62,7 +62,7 @@ install the 32-bit Mesa and Vulkan drivers first. `lug-helper` brings `zenity` a
 The answers file can add more with `extra_packages`, `extra_aur`, `extra_services` and a
 `post_install` script (see [installing](installing.md)).
 
-### Weekly update check
+### Update check
 
 `arch-check-updates` looks for waiting repo updates (`checkupdates`), AUR updates (`paru -Qua`),
 a newer release of the helper commands (`arch-tools check`) and new
@@ -70,9 +70,21 @@ a newer release of the helper commands (`arch-tools check`) and new
 installed**, because some Arch updates need manual steps from the news first. Run `arch-update`
 or `arch-tools update` when you are ready.
 
-- **When:** a systemd user timer runs it weekly for every user, with up to 10 minutes of random
-  delay. A run missed while the machine was off happens at the next login. If a check fails (no
-  network yet, say) it tries again 15 minutes later, up to four runs a day.
+- **When:** a systemd user timer runs it for every user, weekly unless you choose otherwise, with
+  up to 10 minutes of random delay. A run missed while the machine was off happens at the next
+  login. If a check fails (no network yet, say) it tries again 15 minutes later, up to four runs a
+  day.
+- **How often:** every day, week or month. Choose it on Arch Control's Updates screen, or:
+
+  ```bash
+  arch-check-updates --every            # shows the current choice
+  arch-check-updates --every daily      # or weekly, monthly
+  ```
+
+  The one setting covers the whole check: Arch and AUR packages, news and helper commands. It is
+  yours alone (no `sudo`), and tool updates keep it. It is saved in
+  `~/.config/systemd/user/arch-check-updates.timer.d/frequency.conf`; weekly needs no file. If
+  the choice is not on the Updates screen, run `arch-tools update`.
 - **What you see:** a desktop notification, only when something is waiting. With no desktop, or
   without `libnotify`, the result is only in the journal. Run `arch-check-updates` to see it now.
 - **Past results:** `journalctl --user -u arch-check-updates`
@@ -92,10 +104,12 @@ updated in the window, and so are apps and desktops. Only newer helper commands 
 happen and answer the questions.
 
 - **Health:** runs `arch-doctor` and shows the result.
-- **Updates:** the latest Arch news, the waiting repo and AUR packages, and **Update now**,
-  which marks every upgrade on the Packages screen and shows the review. With only newer helper
-  commands waiting, it runs `arch-tools update`. The mirror refresh and package cache cleaning of
-  `arch-update` are not part of it.
+- **Updates:** the latest Arch news, the waiting repo and AUR packages, and how often the
+  [update check](#update-check) runs. **Update now** goes to the review of the whole upgrade:
+  every package with its old and new version and download size. Nothing changes until you press
+  **Apply** there. With only newer helper commands waiting, **Update now** runs
+  `arch-tools update`. The mirror refresh and package cache cleaning of `arch-update` are not part
+  of it.
 - **Packages:** a package manager for the repositories and the AUR ([below](#package-screen)).
 - **Apps:** every application [`arch-apps`](packages.md) knows, by category, and whether it is
   installed. Tick
@@ -108,9 +122,9 @@ happen and answer the questions.
   removed from inside it. You see what it would do first; it then runs in the window.
 
 - **Start it:** "Arch Control" in the app menu, or `arch-ui`.
-- **Tray icon:** there while the window is open, or while the [weekly check](#weekly-update-check)
+- **Tray icon:** there while the window is open, or while the [update check](#update-check)
   has found updates. Its menu opens Arch Control; **Update now** opens the Updates screen, whose
-  **Update now** marks every upgrade and shows the review. It also checks again, or hides the
+  **Update now** shows the review. It also checks again, or hides the
   notice until the next check. In Hyprland it needs a bar with a tray, and starts at login
   only after you add `arch-ui --tray` to `hyprland.lua`.
 - **Password:** the app runs as your user. Only the check runs as root, through `pkexec`, so your
@@ -122,6 +136,9 @@ happen and answer the questions.
 - **Add it later:** `arch-tools --install-ui`, or `arch-tools update --install-ui` to update the
   tools too. This also works after a no. `arch-tools update` then keeps it current.
 - **Remove it:** `sudo rm -r /usr/local/lib/arch-ui /usr/local/sbin/arch-pkg /usr/share/polkit-1/actions/local.arch-control.pkg.policy /usr/local/bin/arch-ui /usr/local/share/applications/arch-ui.desktop /etc/xdg/autostart/arch-ui-tray.desktop`
+- **Icon:** its own, a blue stone arch with a white keystone
+  ([`arch-control.svg`](../ui/ArchUi/arch-control.svg)), installed in
+  `/usr/local/share/icons`. It is not the Arch Linux logo: this is not an official Arch project.
 - **What it is:** a .NET app with a [Photino](https://www.tryphotino.io/) window, drawn with
   `webkit2gtk-4.1`. It is self-contained (no .NET to install, about 80 MB on disk), a separate
   download in each release, and checked against its published SHA-256. x86_64 only.
@@ -163,7 +180,7 @@ it will do.
   the installed files.
 - **Reload** fetches the package databases again; **Apply…** shows the preview first.
 - **Nothing changes until Apply.** The preview lists every package to be removed, installed or
-  updated, with download sizes.
+  updated, with versions (old → new for upgrades) and download sizes.
 - **No partial upgrades.** Installing anything updates the whole system in the same run, so the
   latest Arch news is shown with the preview.
 - **Removing** takes the dependencies nothing else needs (`pacman -Rns`). A dependency you
@@ -211,7 +228,9 @@ warnings for the apps that need one, then asks. Files in your home folder are ke
   does not install them again. That covers `--remove`, Arch Control's Apps and Packages screens, and
   default apps you left out in the installer. `arch-apps --only vlc` (or ticking it in Arch Control)
   brings one back and takes it off the list. Uninstalling with `pacman` directly is not remembered,
-  and a package that something else depends on is still installed with it.
+  and a package that something else depends on is still installed with it. A default app that you
+  never removed or left out, such as one a newer release adds, is installed by `arch-apps`.
+  Leaving it unticked in Arch Control records nothing.
 
 ### Adding and removing desktops later
 
@@ -349,9 +368,9 @@ Gentoo-style: a green `user@host` and blue path prompt (red host for root), colo
 |---|---|
 | `arch-doctor` | Checks boot, Secure Boot signing, snapshots, services, network and the gaming setup |
 | `arch-tools` | `--install-ui` adds [Arch Control](#arch-control). `arch-tools check` compares the installed tools with the latest GitHub release; `arch-tools update` downloads it, checks its SHA-256 and replaces only the helper commands, their lists and the update check units. `--file TARBALL` updates from a release you already downloaded |
-| `arch-apps` | Installs the default applications you are missing, from the lists of your release, or your [own defaults](customizing.md) (`--list` only shows them, `--only a,b` installs just those, `--status` lists every app and whether it is installed, `--remove a,b` [uninstalls them](#removing-apps)). For a newer release's defaults, run `arch-tools update` first. It updates the system first |
+| `arch-apps` | Installs the default applications you are missing, from the lists of your release, or your [own defaults](customizing.md) (`--list` only shows them, `--only a,b` installs just those, `--status` lists every app and whether it is installed, `--remember a,b` records apps as removed, `--remove a,b` [uninstalls them](#removing-apps)). For a newer release's defaults, run `arch-tools update` first. It updates the system first |
 | `arch-desktop` | `list`, `add NAME` and `remove NAME` for desktop environments (see above); `--login` and `--yes` options |
-| `arch-check-updates` | Says whether repo, AUR or helper command updates are waiting, and installs nothing. A timer runs it weekly for each user (at the next login if the machine was off) and shows a desktop notification. Turn it off with `systemctl --user mask arch-check-updates.timer` |
+| `arch-check-updates` | Says whether repo, AUR or helper command updates are waiting, and installs nothing. A timer runs it weekly for each user, or daily or monthly with `--every` (at the next login if the machine was off) and shows a desktop notification. Turn it off with `systemctl --user mask arch-check-updates.timer` |
 | `arch-update` | Shows Arch news, refreshes mirrors, runs `paru -Syu`, cleans the package cache |
 | `arch-rollback` | A snapper rollback of `/` plus a rebuilt boot menu |
 | `arch-sign-boot` | Rebuilds and signs GRUB and the kernel (run by a pacman hook) |

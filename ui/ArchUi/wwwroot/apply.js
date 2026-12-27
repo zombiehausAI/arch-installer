@@ -74,7 +74,11 @@ function block(title, items) {
     return [element("h2", title), list];
 }
 
-const changeRow = c => row("", element("span", c.name, "grow"), element("span", c.version, "dim"), element("span", bytes(c.size), "dim"));
+const changeRow = c => {
+    const old = byName.get(c.name)?.installed;
+    return row("", element("span", c.name, "grow"), element("span", old && old !== c.version ? `${old} → ${c.version}` : c.version, "dim"),
+        element("span", bytes(c.size), "dim"));
+};
 
 // Which optional dependencies were ticked, and for which package.
 const extraOf = new Map();
@@ -144,7 +148,7 @@ Object.assign(screens, {
             p.added.length ? `${p.added.length} package(s) will be installed or updated (${bytes(total) || "nothing"} to download).` : "",
             p.recipes.length ? `${p.recipes.length} AUR package(s) will be built.` : "",
             p.setup.length ? `Then these apps are set up: ${p.setup.join(", ")}.` : "",
-            p.removed.length || p.added.length || p.recipes.length || p.setup.length ? "You are asked for your password." : "There is nothing to do.",
+            p.removed.length || p.added.length || p.recipes.length || p.setup.length ? "Press Apply to start; you are asked for your password." : "There is nothing to do.",
         ].filter(Boolean).join(" ");
         offerExtras(p.extras);
         if (p.removed.length) $("plan").append(...block("Removed, with dependencies nothing else needs", p.removed.map(changeRow)));
@@ -230,6 +234,7 @@ function requestPlan() {
 $("review").addEventListener("click", requestPlan);
 $("back").addEventListener("click", () => {
     if (working) return;
+    afterCatalog = null;
     // Leaving the review of an app install takes its marks back.
     for (const name of appMarks) unmark(name);
     appMarks = [];

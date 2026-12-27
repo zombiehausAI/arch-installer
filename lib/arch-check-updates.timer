@@ -1,5 +1,5 @@
 [Unit]
-Description=Weekly update check
+Description=Scheduled update check
 
 [Timer]
 OnCalendar=weekly

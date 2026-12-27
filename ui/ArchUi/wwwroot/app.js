@@ -35,6 +35,7 @@ function ask(command) {
         $(`${command}-status`).textContent = "Looking...";
     }
     send(command);
+    if (command === "updates") send("every");
 }
 
 const screens = {
@@ -71,6 +72,12 @@ const screens = {
         }));
         $("packages").replaceChildren(...result.packages.map(p => row("",
             element("span", p.name, "grow"), element("span", `${p.from} → ${p.to}`, "dim"), element("span", p.source, "dim"))));
+    },
+
+    // How often the background check runs; hidden where the helper cannot say.
+    every(result) {
+        $("every-row").hidden = !result.every;
+        if (result.every) $("every").value = result.every;
     },
 
     apps(result) {
@@ -154,6 +161,7 @@ for (const tab of document.querySelectorAll("nav button")) {
 }
 $("run").addEventListener("click", () => ask("doctor"));
 $("recheck").addEventListener("click", () => ask("updates"));
+$("every").addEventListener("change", () => send("every", { every: $("every").value }));
 $("reload").addEventListener("click", () => ask("apps"));
 $("redesktops").addEventListener("click", () => ask("desktops"));
 // Packages are updated in the window; newer helper commands alone still take a terminal.

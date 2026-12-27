@@ -23,11 +23,11 @@ so a mistake here destroys data.
 | `lib/apps.sh` | Optional apps and extras (games, kernels, tools), gaming sysctl/groups, `extra_*` and `post_install` |
 | `lib/nvidia.sh` | NVIDIA card detection and the optional, experimental driver |
 | `lib/arch-pkg.sh` | Installed as `arch-pkg` with Arch Control: the only root part of Arch Control besides the health check (pkexec): packages, app setup and removal, desktops; fixed requests only |
-| `lib/remove-apps.sh` | `arch-apps --remove`: uninstalls apps with unused dependencies, keeps shared and system packages, records them so they are not reinstalled |
+| `lib/remove-apps.sh` | `arch-apps --remove`: uninstalls apps with unused dependencies, keeps shared and system packages, records them (and the defaults left out at install) so they are not reinstalled |
 | `lib/tuning.sh` | pacman/makepkg/reflector settings, upkeep timers, home snapper, installs shell colors and helper scripts |
 | `lib/shell-colors.sh` | Installed as `/etc/profile.d/gentoo-colors.sh` |
 | `lib/arch-doctor.sh`, `arch-update.sh`, `arch-rollback.sh`, `arch-apps.sh`, `arch-desktop.sh`, `arch-tools.sh` | Installed as `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps` (installs missing default apps from `DEFAULT_APPS` in `apps.sh`), `arch-desktop` (adds or removes a desktop using the lists in `desktop.sh`), `arch-tools` (updates the installed tools from the latest release) |
-| `lib/arch-check-updates.sh`, `.service`, `.timer` | Installed as `arch-check-updates` and the user timer that runs it weekly; notifies only |
+| `lib/arch-check-updates.sh`, `.service`, `.timer` | Installed as `arch-check-updates` and the user timer that runs it (weekly, or `--every daily|monthly`); notifies only |
 | `lib/install-tools.sh` | Installs all the helper commands; used by the installer and to update an installed system from an unpacked release |
 | `lib/install-ui.sh` | Downloads and installs Arch Control from the matching release; used by the installer and `arch-tools --install-ui` |
 | `ui/` | Arch Control, the optional .NET Photino app (health, updates, packages, apps and desktops screens, tray icon); front end over the helper commands, never runs as root (changes go through `arch-pkg`) |

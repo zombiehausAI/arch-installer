@@ -35,7 +35,9 @@ bash arch-installer/arch-install.sh --config my.conf --unattended
 
 ## Your own default applications
 
-`apps=` picks what one install gets. To replace the **defaults**, so that `arch-apps` on the
+`apps=` picks what one install gets. Default apps you leave out of it (all of them with
+`apps=none`) count as [removed](system.md#removing-apps): a later `arch-apps` does not install
+them, and `arch-apps --only NAME` brings one back. To replace the **defaults**, so that `arch-apps` on the
 installed system also follows your list and not the owner's, set these:
 
 ```

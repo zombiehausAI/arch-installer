@@ -5,7 +5,7 @@ using ArchUi.Packages;
 namespace ArchUi;
 
 public sealed record Request(string Command, string[]? Apps, string? Link, string? Desktop,
-    string? Term, string? Name, bool Aur, string[]? Install, string[]? InstallAur, string[]? Remove, bool Upgrade, bool Refresh, string[]? Setup = null);
+    string? Term, string? Name, bool Aur, string[]? Install, string[]? InstallAur, string[]? Remove, bool Upgrade, bool Refresh, string[]? Setup = null, string? Every = null);
 
 /// Answers the page. It can ask for these things only, and nothing it sends reaches a
 /// command line or a browser unless this side had listed it first.
@@ -47,6 +47,9 @@ public sealed class Bridge(Action<string> send)
                     var updates = await Updates.CheckAsync();
                     news = updates.News;
                     Reply("updates", updates);
+                    break;
+                case "every":
+                    Reply("every", new { Every = await Updates.EveryAsync(request.Every) });
                     break;
                 case "apps":
                     var list = await Apps.ListAsync();
