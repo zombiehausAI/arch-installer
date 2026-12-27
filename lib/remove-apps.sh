@@ -114,6 +114,8 @@ removal_warnings() { # removal_warnings APP...
             brave) echo "brave: it is the default browser. Choose another one in your desktop's settings." ;;
             steam | lutris | wine) echo "$app: games and Windows programs installed with it stay on disk but will not start." ;;
             sunshine) echo "sunshine: other devices can no longer stream from this PC; its firewall ports are closed." ;;
+            nzbget) echo "nzbget: downloads stop. Your files and ~/.config/nzbget.conf are kept." ;;
+            input-remapper) echo "input-remapper: your remapped keys and buttons go back to normal." ;;
             openrazer) echo "openrazer: Razer lighting and macro settings stop working." ;;
             btrbk) echo "btrbk: any backups it makes on a schedule stop." ;;
             nftables) echo "nftables: firewall rules you wrote for it stop applying (ufw is not affected)." ;;
@@ -127,6 +129,11 @@ stop_app_services() { # stop_app_services APP...
     local app
     for app in "$@"; do
         if [[ -n ${APP_SERVICE[$app]:-} ]]; then systemctl disable --now "${APP_SERVICE[$app]}" >/dev/null 2>&1 || true; fi
+        if [[ $app == input-remapper ]]; then systemctl disable --now input-remapper.service >/dev/null 2>&1 || true; fi
+        if [[ $app == nzbget ]]; then
+            if [[ -n ${SUDO_USER:-} ]]; then systemctl --user -M "$SUDO_USER@" stop nzbget.service >/dev/null 2>&1 || true; fi
+            systemctl --global disable nzbget.service >/dev/null 2>&1 || true
+        fi
         if [[ $app == sunshine ]]; then systemctl --global disable sunshine.service >/dev/null 2>&1 || true; fi
     done
 }
@@ -135,6 +142,7 @@ clean_app_setup() { # clean_app_setup APP...
     local app rule list=/etc/xdg/mimeapps.list
     for app in "$@"; do
         case $app in
+            nzbget) rm -f /etc/systemd/user/nzbget.service ;;
             obs) rm -f /etc/modules-load.d/v4l2loopback.conf /etc/modprobe.d/v4l2loopback.conf ;;
             zram-generator) rm -f /etc/systemd/zram-generator.conf ;;
             sunshine)

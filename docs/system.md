@@ -45,11 +45,13 @@ You are asked which to install (answers key `apps`; `none` installs none). The d
 | Chat and streaming | `discord` and `mumble` (native), `moonlight` (`moonlight-qt`, client), `sunshine` (game streaming host, AUR; its ports, including the 47990 web UI, are opened in `ufw` at first boot and its user service is enabled for every login) |
 | Games | `steam`, `wine` (with winetricks, mono and gecko), `game-libs` (OpenAL, SDL2/SDL3 and VA-API, with the 32-bit SDL3 and VA-API libraries Wine and Steam games load), `dxvk` (Direct3D 9/10/11 on Vulkan, with `vkd3d` for Direct3D 12 and the 32-bit Vulkan, GnuTLS, PulseAudio and PipeWire libraries it needs; `dxvk-bin` from the AUR), `lug-helper` (Star Citizen Linux Users Group helper), `lutris`, `gamescope`, `gamemode`, `mangohud`, `protontricks`, `protonup-qt`, `lact`, `vulkan-tools` |
 | Razer devices | `openrazer` (driver, built with DKMS, and daemon; your user is added to the `openrazer` group), `polychromatic` (settings app, AUR) |
+| Mail and downloads | `proton-mail` (Proton's desktop app, AUR), `nzbget` (Usenet downloader, [setup](#nzbget)); neither is installed by default |
+| Input devices | `input-remapper` (change what keys, mouse and controller buttons do; AUR, not installed by default) |
 | System | `btrbk`, `linux-lts`, `linux-zen` (both get GRUB entries and re-signing), `zram-generator`, `nftables` |
 | Shell and tools | `zsh`, `tmux`, `neovim`, `btop`, `ripgrep`, `fastfetch` |
 | Python | `python312`: Python 3.12 (`python3.12`) next to the system Python 3.14, for AI and ML projects that need it; `uv` comes with it |
 
-`brave`, `vscodium`, `sunshine`, `lug-helper`, `protonup-qt`, `polychromatic` and `python312` come from the AUR and are built with
+`brave`, `vscodium`, `sunshine`, `lug-helper`, `protonup-qt`, `polychromatic`, `input-remapper`, `proton-mail` and `python312` come from the AUR and are built with
 `paru`, one package at a time and each retried once, so one broken or flaky build (a network timeout inside a package's own checks, for example) only skips that package and prints the `paru -S` line to run later; the rest come from the repos, where a failed batch falls back to one package at a time for the same reason. Steam and gamemode turn on the `multilib` repo and
 install the 32-bit Mesa and Vulkan drivers first. `lug-helper` brings `zenity` and `polkit`.
 
@@ -164,6 +166,15 @@ that is not Arch and changes nothing but the commands (and their lists) and the 
 check timer. `arch-doctor`,
 `arch-update` and `arch-rollback` skip what the system lacks (snapper, paru, the installer's boot
 setup). See the README.
+
+## NZBGet
+
+When chosen, NZBGet runs as your user from your next login (`systemctl --user start nzbget` starts
+it at once). Open <http://localhost:6789>; the login is `nzbget` / `tegbzn6789`, its public default,
+so change it under Settings, Security. The first start creates `~/.config/nzbget.conf`, which
+listens on this PC only; downloads go to `~/downloads`. To reach it from other devices, change the
+password first, then set `ControlIP=0.0.0.0` and run `sudo ufw allow 6789/tcp`. The package's own
+system service is not used. An existing `~/.config/nzbget.conf` is left as it is.
 
 ## Flatpak apps in a kept home
 

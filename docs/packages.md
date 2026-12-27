@@ -82,7 +82,7 @@ all but LXQt get `lightdm` and `lightdm-gtk-greeter`.
 ## Optional (not installed unless chosen)
 
 `lutris`, `gamescope`, `gamemode` (with `lib32-gamemode`), `mangohud`, `protontricks`, `lact`,
-`protonup-qt` (AUR), `linux-lts`, `linux-zen`,
+`protonup-qt` (AUR), `input-remapper` (AUR; changes what keys and buttons do, its service is enabled), `proton-mail` (AUR: `proton-mail-bin`), `nzbget` (with `unrar` and `7zip`; see [system](system.md#nzbget)), `linux-lts`, `linux-zen`,
 `zram-generator`, `nftables`, `zsh`, `tmux`, `neovim`, `btop`, `ripgrep` (with `fd`), `fastfetch`.
 More can be added with `extra_packages` and `extra_aur` in the answers file.
 

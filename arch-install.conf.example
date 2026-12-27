@@ -30,7 +30,8 @@ password=change-me            # or password_hash=$6$... (from: openssl passwd -6
 apps=brave,vscodium,vlc,obs,discord,mumble,moonlight,sunshine,steam,wine,dxvk,game-libs,lug-helper,openrazer,polychromatic,vulkan-tools,btrbk,base-devel,git,python312   # or none. Also: lutris, gamescope, gamemode,
                               # mangohud, protontricks, protonup-qt, lact,
                               # linux-lts, linux-zen, zram-generator, nftables, zsh, tmux,
-                              # neovim, btop, ripgrep, fastfetch
+                              # neovim, btop, ripgrep, fastfetch, input-remapper,
+                              # proton-mail, nzbget
 #install_ui=yes               # Arch Control, a graphical front end (default no; needs a desktop)
 #default_apps=vlc,git         # replaces the built-in list above, for arch-apps too (also
 #default_apps_console=git     # default_apps_console, for desktop=None); see defaults.conf

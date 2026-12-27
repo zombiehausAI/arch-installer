@@ -26,6 +26,7 @@ declare -A APP_REPO=(
     [mangohud]="mangohud"
     [protontricks]="protontricks"
     [lact]="lact"
+    [nzbget]="nzbget unrar 7zip"
     [openrazer]="openrazer-daemon openrazer-driver-dkms python-openrazer"
     [vulkan-tools]="vulkan-tools mesa-utils"
     [btrbk]="btrbk"
@@ -50,6 +51,8 @@ declare -A APP_AUR=(
     [dxvk]="dxvk-bin"
     [sunshine]="sunshine"
     [polychromatic]="polychromatic"
+    [input-remapper]="input-remapper"
+    [proton-mail]="proton-mail-bin"
     [python312]="python312"
 )
 declare -A APP_SERVICE=([nftables]="nftables.service" [lact]="lactd.service")
@@ -107,6 +110,8 @@ show_app_choices() {
     echo "  games: steam wine dxvk game-libs lug-helper lutris gamescope gamemode mangohud protontricks"
     echo "         protonup-qt lact"
     echo "  Razer devices: openrazer (driver and daemon), polychromatic (settings app)"
+    echo "  mail and downloads: proton-mail nzbget (Usenet downloader)"
+    echo "  input devices: input-remapper (change what keys and buttons do)"
     echo "  tools (all default): vulkan-tools btrbk base-devel git"
     echo "  system: linux-lts linux-zen zram-generator nftables"
     echo "  shell and tools: zsh tmux neovim btop ripgrep fastfetch"
@@ -236,6 +241,20 @@ setup_sunshine() {
     enable_units arch-firewall-sunshine.service
 }
 
+# NZBGet runs as your user, not as the package's system service (nothing creates its account or
+# config). The first start copies the stock config with the web page open to this PC only, since
+# its default password is public. An existing ~/.config/nzbget.conf is never changed.
+setup_nzbget() {
+    has_app nzbget || return 0
+    install -d "$TARGET/etc/systemd/user"
+    printf '%s\n' '[Unit]' 'Description=NZBGet (web page on http://localhost:6789)' '' '[Service]' \
+        "ExecStartPre=/bin/sh -c 'test -f %h/.config/nzbget.conf || { mkdir -p %h/.config && sed s/^ControlIP=.*/ControlIP=127.0.0.1/ /usr/share/nzbget/nzbget.conf > %h/.config/nzbget.conf; }'" \
+        'ExecStart=/usr/bin/nzbget -s -c %h/.config/nzbget.conf -o OutputMode=log -o WriteLog=none' \
+        'Restart=on-failure' '' '[Install]' 'WantedBy=default.target' > "$TARGET/etc/systemd/user/nzbget.service"
+    arch-chroot "$TARGET" systemctl --global enable nzbget.service \
+        || echo "Warning: the NZBGet user service was not enabled."
+}
+
 # Installs repo packages in one go; if that fails (one missing or conflicting package fails the
 # whole transaction), tries them one by one, so one bad package never costs the others. Only warns.
 pacman_install_safe() {
@@ -264,6 +283,7 @@ install_repo_apps() {
     mapfile -t pkgs < <(printf '%s\n' "${pkgs[@]}" | awk '!seen[$0]++')
     enable_multilib
     pacman_install_safe "${pkgs[@]}"
+    setup_nzbget
     if has_app obs; then
         # The virtual camera: the module loads at boot, as one device that apps see as a camera.
         echo v4l2loopback > "$TARGET/etc/modules-load.d/v4l2loopback.conf"
@@ -314,6 +334,13 @@ install_aur_apps() {
     done
     ((${#aur[@]})) || return 0
     aur_install_each "${aur[@]}"
+    # Its daemon does the remapping. Enabled here: the unit only exists after the AUR build.
+    if has_app input-remapper; then
+        enable_units input-remapper.service
+        if [[ -z $TARGET ]]; then
+            systemctl start input-remapper.service || echo "Warning: input-remapper starts at the next boot."
+        fi
+    fi
     if has_app sunshine; then
         arch-chroot "$TARGET" systemctl --global enable sunshine.service \
             || echo "Warning: the Sunshine user service was not enabled."
@@ -357,6 +384,7 @@ declare -A FLATPAK_NATIVE=(
     [com.valvesoftware.Steam]="steam steam"
     [net.lutris.Lutris]="lutris lutris"
     [com.brave.Browser]="brave brave-bin"
+    [me.proton.Mail]="proton-mail proton-mail-bin"
     [com.vscodium.codium]="vscodium vscodium-bin"
     [net.davidotek.pupgui2]="protonup-qt protonup-qt"
 )
