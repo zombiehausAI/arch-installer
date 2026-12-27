@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the helper commands (arch-doctor, arch-rollback, arch-update, arch-apps, arch-desktop,
-# arch-tools) and the lists they use. arch-sign-boot and arch-remove-old are refreshed only if already installed.
+# arch-tools, arch-check-updates and its weekly timer) and the lists they use. arch-sign-boot and arch-remove-old are refreshed only if already installed.
 # Used by the installer (--target the new system) and to update a system from an unpacked
 # release:  sudo bash arch-installer/lib/install-tools.sh
 # The same line installs the tools on any working Arch system, one this installer did not make.
@@ -26,6 +26,19 @@ put 755 arch-update.sh /usr/local/bin/arch-update
 put 755 arch-apps.sh /usr/local/bin/arch-apps
 put 755 arch-tools.sh /usr/local/bin/arch-tools
 put 755 arch-desktop.sh /usr/local/bin/arch-desktop
+put 755 arch-check-updates.sh /usr/local/bin/arch-check-updates
+# The timer is enabled for every user the first time only, so that
+# "systemctl --global disable arch-check-updates.timer" survives a tools update.
+timer=/usr/local/lib/systemd/user/arch-check-updates.timer
+first_time=no
+[[ -f $TARGET$timer ]] || first_time=yes
+put 644 arch-check-updates.service "${timer%.timer}.service"
+put 644 arch-check-updates.timer "$timer"
+if [[ $first_time == yes ]]; then
+    install -d "$TARGET/etc/systemd/user/timers.target.wants"
+    ln -sf "$timer" "$TARGET/etc/systemd/user/timers.target.wants/arch-check-updates.timer"
+    echo "  enabled the weekly update check (from the next login)"
+fi
 put 644 apps.sh /usr/local/lib/arch-installer/apps.sh
 put 644 defaults.sh /usr/local/lib/arch-installer/defaults.sh
 put 644 desktop.sh /usr/local/lib/arch-installer/desktop.sh

@@ -18,7 +18,7 @@ Everything is installed with `pacstrap` unless it says AUR (built with `paru`).
 | Audio | `pipewire`, `pipewire-pulse`, `pipewire-alsa`, `pipewire-jack`, `wireplumber`, `rtkit`, `alsa-utils` (every install, with or without a desktop) |
 | Kernel modules | `dkms`, `linux-headers`; with `linux-lts` or `linux-zen` also `linux-lts-headers` or `linux-zen-headers` |
 | Printing | `cups`, `cups-filters`, `ghostscript`, `gutenprint`, `avahi`, `nss-mdns`, `ipp-usb`, `sane`, `sane-airscan`; with a desktop also `print-manager` (KDE Plasma) or `system-config-printer` and `simple-scan` (the others) |
-| Tools | `reflector`, `pacman-contrib`, `pciutils`, `usbutils`, `smartmontools`, `nvme-cli`, `lm_sensors`, `rsync`, `wget`, `unzip`, `zip`, `7zip`, `cabextract`, `bash-completion`, `ffmpeg` |
+| Tools | `reflector`, `pacman-contrib`, `libnotify`, `pciutils`, `usbutils`, `smartmontools`, `nvme-cli`, `lm_sensors`, `rsync`, `wget`, `unzip`, `zip`, `7zip`, `cabextract`, `bash-completion`, `ffmpeg` |
 | Virtualization | `qemu-desktop`, `libvirt`, `edk2-ovmf`, `swtpm`, `dnsmasq`, `dmidecode`, `virtiofsd`; to run the VM test suite also `cdrtools` (mkisofs), `virt-firmware` (virt-fw-vars), `python`, `shellcheck` |
 | AUR helper | `paru-bin` (AUR) |
 | Printer drivers | AUR: `brlaser` (Brother lasers such as the HL-2270DW), `epson-inkjet-printer-escpr2` (Epson ESC/P-R such as the M2170) |

@@ -54,7 +54,7 @@ declare -A APP_SERVICE=([nftables]="nftables.service" [lact]="lactd.service")
 GAMING_APPS=(steam wine dxvk game-libs sunshine lug-helper lutris gamescope gamemode mangohud protontricks protonup-qt lact)
 
 # Packages every install gets, besides the desktop and firmware.
-BASE_EXTRAS=(reflector pacman-contrib bluez-utils pciutils usbutils man-pages smartmontools
+BASE_EXTRAS=(reflector pacman-contrib libnotify bluez-utils pciutils usbutils man-pages smartmontools
     nvme-cli lm_sensors rsync wget unzip zip bash-completion openssh ufw ffmpeg
     qemu-desktop libvirt edk2-ovmf swtpm dnsmasq dmidecode virtiofsd cabextract 7zip
     cdrtools virt-firmware python shellcheck

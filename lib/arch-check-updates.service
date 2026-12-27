@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for waiting updates (nothing is installed)
+# A missed run starts at login, maybe before the network is up: try a few more times.
+StartLimitIntervalSec=1d
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/arch-check-updates
+Restart=on-failure
+RestartSec=15min

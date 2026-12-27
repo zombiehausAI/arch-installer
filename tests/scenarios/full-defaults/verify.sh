@@ -13,6 +13,7 @@ check "VKB udev rule" grep -q 'idVendor}=="231d".*uaccess' "$CHECK/etc/udev/rule
 check "user is in video, render, input" bash -c "grep -E '^(video|render|input):' $CHECK/etc/group | grep -c tester | grep -qx 3"
 check "user is in openrazer" bash -c "grep -E '^openrazer:' $CHECK/etc/group | grep -qw tester"
 check "Razer driver built" bash -c "find $CHECK/usr/lib/modules -name 'razerkbd.ko*' | grep -q ."
+check "weekly update check enabled" test -L "$CHECK/etc/systemd/user/timers.target.wants/arch-check-updates.timer"
 check "Plasma login manager enabled" test -L "$CHECK/etc/systemd/system/display-manager.service"
 check "wobbly windows on for the new user" grep -q wobblywindowsEnabled=true "$CHECK/home/tester/.config/kwinrc"
 check "wobbly windows on for new users (skel)" grep -q wobblywindowsEnabled=true "$CHECK/etc/skel/.config/kwinrc"

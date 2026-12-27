@@ -56,12 +56,34 @@ install the 32-bit Mesa and Vulkan drivers first. `lug-helper` brings `zenity` a
 The answers file can add more with `extra_packages`, `extra_aur`, `extra_services` and a
 `post_install` script (see [installing](installing.md)).
 
+### Weekly update check
+
+`arch-check-updates` looks for waiting repo updates (`checkupdates`), AUR updates (`paru -Qua`)
+and a newer release of the helper commands (`arch-tools check`). **It only tells you; nothing is
+installed**, because some Arch updates need manual steps from the news first. Run `arch-update`
+or `arch-tools update` when you are ready.
+
+- **When:** a systemd user timer runs it weekly for every user, with up to 10 minutes of random
+  delay. A run missed while the machine was off happens at the next login. If a check fails (no
+  network yet, say) it tries again 15 minutes later, up to four runs a day.
+- **What you see:** a desktop notification, only when something is waiting. With no desktop, or
+  without `libnotify`, the result is only in the journal. Run `arch-check-updates` to see it now.
+- **Past results:** `journalctl --user -u arch-check-updates`
+- **Next run:** `systemctl --user list-timers arch-check-updates.timer`
+- **Off for you:** `systemctl --user mask arch-check-updates.timer`, then
+  `systemctl --user stop arch-check-updates.timer`. **On again:** `unmask`, then `start`.
+- **Off for every user:** `sudo systemctl --global disable arch-check-updates.timer`. Updating the
+  tools does not turn it back on.
+- **A system installed before this check:** `arch-tools update` adds it, from your next login.
+  If there is no pop-up, `sudo pacman -S --needed libnotify`.
+
 ### Updating the helper commands
 
 The helper commands are copies made at install time. `arch-tools update` brings them (and the
 lists `arch-apps` uses) to the latest release. A system installed before `arch-tools` existed
 unpacks a release and runs `sudo bash arch-installer/lib/install-tools.sh` once. Neither
-changes anything else: not the system, the boot setup or your files. `arch-tools` trusts the
+changes anything else: not the system, the boot setup or your files. The one addition beyond the
+commands is the weekly update check timer above. `arch-tools` trusts the
 release it downloads as much as you trusted the installer, and verifies it against the
 published SHA-256.
 
@@ -85,7 +107,8 @@ none is left. Do the removal from a text console (Ctrl+Alt+F3), not from the des
 
 The helper commands do not need this installer. On any working Arch system: download the release
 tar, unpack it, and run `sudo bash arch-installer/lib/install-tools.sh`. It refuses on anything
-that is not Arch and changes nothing but the commands (and their lists). `arch-doctor`,
+that is not Arch and changes nothing but the commands (and their lists) and the weekly update
+check timer. `arch-doctor`,
 `arch-update` and `arch-rollback` skip what the system lacks (snapper, paru, the installer's boot
 setup). See the README.
 
@@ -132,7 +155,7 @@ When any game application is chosen, matched to a working gaming install:
   firewall (incoming denied, SSH allowed; the SSH rule is added by a one-time service at
   first boot because `ufw` cannot add rules inside a chroot), Bluetooth, weekly `fstrim`,
   time sync, weekly mirror refresh (`reflector`, for your timezone's country),
-  `paccache` cleanup and monthly btrfs scrubs.
+  `paccache` cleanup, a weekly update check (below) and monthly btrfs scrubs.
 - **Virtualization (KVM):** `qemu-desktop`, `libvirt` (started at boot, with its default NAT
   network), UEFI firmware (`edk2-ovmf`), a TPM emulator (`swtpm`), `dnsmasq`, `dmidecode` and
   `virtiofsd`. Your user is in the `kvm` and `libvirt` groups, so `virsh` and VMs work
@@ -176,9 +199,10 @@ Gentoo-style: a green `user@host` and blue path prompt (red host for root), colo
 | Command | What it does |
 |---|---|
 | `arch-doctor` | Checks boot, Secure Boot signing, snapshots, services, network and the gaming setup |
-| `arch-tools` | `arch-tools check` compares the installed tools with the latest GitHub release; `arch-tools update` downloads it, checks its SHA-256 and replaces only the helper commands and their lists. `--file TARBALL` updates from a release you already downloaded |
+| `arch-tools` | `arch-tools check` compares the installed tools with the latest GitHub release; `arch-tools update` downloads it, checks its SHA-256 and replaces only the helper commands, their lists and the update check units. `--file TARBALL` updates from a release you already downloaded |
 | `arch-apps` | Installs the default applications you are missing, from the lists of your release, or your [own defaults](customizing.md) (`--list` only shows them, `--only a,b` installs just those). For a newer release's defaults, run `arch-tools update` first. It updates the system first |
 | `arch-desktop` | `list`, `add NAME` and `remove NAME` for desktop environments (see above); `--login` and `--yes` options |
+| `arch-check-updates` | Says whether repo, AUR or helper command updates are waiting, and installs nothing. A timer runs it weekly for each user (at the next login if the machine was off) and shows a desktop notification. Turn it off with `systemctl --user mask arch-check-updates.timer` |
 | `arch-update` | Shows Arch news, refreshes mirrors, runs `paru -Syu`, cleans the package cache |
 | `arch-rollback` | A snapper rollback of `/` plus a rebuilt boot menu |
 | `arch-sign-boot` | Rebuilds and signs GRUB and the kernel (run by a pacman hook) |
