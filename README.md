@@ -1,5 +1,7 @@
 # arch-installer
 
+<img src="ui/ArchUi/arch-control.svg" alt="arch-installer icon: a blue stone arch with a white keystone" width="128">
+
 [![Platform](https://img.shields.io/badge/Platform-Linux-FCC624?logo=linux&logoColor=black)](#)
 [![Shell](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnubash&logoColor=white)](#)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
