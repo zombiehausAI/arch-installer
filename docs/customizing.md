@@ -71,6 +71,8 @@ The file takes only `default_apps`, `default_apps_console`, `extra_packages`, `e
 file overrides it, and so does `/etc/arch-installer/defaults.conf` on an installed system. It is
 public in a public fork, so put no secrets in it.
 
+Test your file in a VM before you publish it: see [testing your fork](testing.md#testing-your-fork).
+
 To change more than this, edit the code: the app names are in [`lib/apps.sh`](../lib/apps.sh)
 and the desktop lists in [`lib/desktop.sh`](../lib/desktop.sh).
 

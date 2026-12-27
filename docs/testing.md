@@ -4,6 +4,120 @@ The installer formats disks, so it is tested in a KVM virtual machine that sees 
 image files. **Never run the installer, or any disk command, against a real machine's disks
 to test it.**
 
+## Step by step
+
+This takes you from a fresh clone to a passing test. The VM sees only disk image files under
+`~/vm-tests`, so your real disks are never touched. Run everything as your normal user, not
+with `sudo`.
+
+**1. Check the machine.** You need an x86_64 Linux with virtualization turned on in the
+firmware (Intel VT-x or AMD-V), at least 6 GB of free memory for each VM, about 20 GB of free
+disk and an internet connection (the VM downloads packages as a real install does).
+
+```bash
+ls -l /dev/kvm        # must exist, and be writable by you
+```
+
+If it exists but you cannot write to it, add yourself to the `kvm` group
+(`sudo usermod -aG kvm "$USER"`), then log out and back in.
+
+**2. Install the tools.** On Arch (a system from this installer already has them):
+
+```bash
+sudo pacman -S --needed git qemu-desktop edk2-ovmf swtpm cdrtools 7zip virt-firmware python
+```
+
+On openSUSE: `sudo zypper install git qemu-x86 qemu-img qemu-ovmf-x86_64 swtpm virt-firmware
+mkisofs 7zip python3`.
+
+**3. Get the code.** Clone your fork, or this repository:
+
+```bash
+git clone https://github.com/zombiehausAI/arch-installer.git
+cd arch-installer
+```
+
+**4. Download the Fedora live ISO** (about 3 GB) and check it:
+
+```bash
+mkdir -p ~/vm-tests/images
+(
+    cd ~/vm-tests/images
+    base=https://download.fedoraproject.org/pub/fedora/linux/releases/45/Workstation/x86_64/iso
+    curl -fLO "$base/Fedora-Workstation-Live-45-1.4.x86_64.iso"
+    curl -fLO "$base/Fedora-Workstation-45-1.4-x86_64-CHECKSUM"
+    sha256sum -c --ignore-missing Fedora-Workstation-45-1.4-x86_64-CHECKSUM
+)
+```
+
+It must print `OK`. A warning about improperly formatted lines is normal. The file name is
+fixed in `tests/run.sh` and `tests/vm.py`; for a newer Fedora, change it there.
+
+**5. Download the old system image** (about 300 MB). Only the `tumbleweed-*` scenarios and
+`explore` use it. It is saved under the short name the tests expect:
+
+```bash
+(
+    cd ~/vm-tests/images
+    base=https://download.opensuse.org/tumbleweed/appliances
+    name=openSUSE-Tumbleweed-Minimal-VM.x86_64-kvm-and-xen.qcow2
+    curl -fLO "$base/$name"
+    curl -fsSL "$base/$name.sha256" | sha256sum -c && mv "$name" tumbleweed.qcow2
+)
+```
+
+It must print `OK`. Tumbleweed is a rolling release, so you get the current image.
+
+**6. Run one small scenario** from the repository folder. It installs a console system on a
+blank disk, boots it and checks it:
+
+```bash
+tests/run.sh blank-small
+```
+
+The screen fills with the VM's console. No typing is needed. The end must read:
+
+```
+--- blank-small: PASS
+All scenarios passed.
+```
+
+`blank-small` and `tumbleweed-keep` together took about 7 minutes on the owner's machine.
+
+**7. Run more.** Name any scenarios from the list below, or none to run all of them one after
+another, which takes far longer:
+
+```bash
+tests/run.sh tumbleweed-keep secure-boot
+tests/run.sh
+```
+
+**8. If one fails,** look for the first `FAIL` line in its logs:
+
+```bash
+grep -m5 FAIL ~/vm-tests/work/blank-small.log         # the install
+grep -m5 FAIL ~/vm-tests/work/blank-small-boot.log    # the installed system, after booting
+```
+
+A failed scenario keeps its disk images (see [Cleaning up](#cleaning-up)).
+
+## Testing your fork
+
+The tests run your working copy, including `defaults.conf`, so you do not need to commit or
+publish first. After editing [`defaults.conf`](../defaults.conf):
+
+```bash
+tests/run.sh own-defaults
+```
+
+That installs KDE Plasma with your default apps and extra packages, checks that every one of
+their packages is there (a failed AUR build fails the test) and boots the result. It needs
+about 14 GB of disk and takes longer than the small scenarios. It does not check
+`default_apps_console`, `extra_services`, `arch-apps` on your lists or `update_repo`.
+
+Your `extra_packages` are also installed by the other scenarios, unless their `answers.conf`
+sets its own. `full-defaults` names the owner's apps itself, so it does not test yours.
+
 ## The VM suite
 
 `tests/run.sh [scenario ...]` boots the Fedora live ISO under KVM with UEFI firmware (OVMF),
@@ -23,21 +137,10 @@ disks and runs checks inside it (services, firewall, snapshots, `arch-doctor`).
 
 ### Host needs
 
-`qemu-system-x86_64`, `qemu-img`, OVMF firmware, `mkisofs`, `7z`, `virt-fw-vars`, `python3`, a usable
-`/dev/kvm`, and in `~/vm-tests/images` (override the folder with `VMDIR`):
-
-- `Fedora-Workstation-Live-45-1.4.x86_64.iso` (check it against Fedora's published SHA-256)
-- `tumbleweed.qcow2`, the openSUSE Tumbleweed minimal VM image, used as an old system: an
-  EFI partition and one btrfs partition in the openSUSE layout with `@/home` and a snapshot
-  as the default subvolume
-
-On openSUSE: `zypper install qemu-x86 qemu-img qemu-ovmf-x86_64 swtpm virt-firmware`.
-On Arch installed by this installer, all of it is already there (`qemu-desktop`, `edk2-ovmf`, `swtpm`,
-`cdrtools`, `7zip`, `virt-firmware`, `python`); only the two images below are yours to download. `vm.py`
-looks for the firmware in `/usr/share/qemu` (openSUSE) and `/usr/share/edk2` (Arch, Fedora). The Arch
-paths have not been run on a real Arch install yet.
-Disk images, ISOs and logs live in `~/vm-tests`, outside the repository, and are ignored by
-git.
+The tools in step 2 and the images in steps 4 and 5. Set `VMDIR` to use another folder than
+`~/vm-tests`. `vm.py` looks for the UEFI firmware in `/usr/share/qemu` (openSUSE) and
+`/usr/share/edk2` (Arch, Fedora). Disk images, ISOs and logs stay in that folder, outside the
+repository.
 
 ### Scenarios
 
@@ -53,6 +156,7 @@ A scenario is a folder under `tests/scenarios/`:
 
 Current scenarios:
 
+- `own-defaults`: KDE Plasma with what `defaults.conf` says; see above.
 - `blank-small`: scratch install on a blank 40 GB disk, then boot the result.
 - `tumbleweed-keep`: keep-layout install next to Tumbleweed, with a marker file in the kept
   `@/home` that must survive; the old system must be set aside as `@old-*`; then boot.
@@ -92,7 +196,8 @@ inside a chroot.
 ```bash
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
 shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
-    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/install-tools.sh
+    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/install-tools.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
+    lib/hyprland.sh tests/run.sh tests/clean.sh
 ```
 
 These also run in GitHub Actions on every push.

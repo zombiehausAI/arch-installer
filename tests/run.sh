@@ -45,7 +45,10 @@ main() {
     check_host
     build_payload
     if ((${#names[@]} == 0)); then
-        for name in "$HERE"/scenarios/*/; do names+=("$(basename "$name")"); done
+        # A folder without answers (explore) is a tool, not a scenario.
+        for name in "$HERE"/scenarios/*/; do
+            if [[ -f $name/answers.conf ]]; then names+=("$(basename "$name")"); fi
+        done
     fi
     for name in "${names[@]}"; do
         [[ -d $HERE/scenarios/$name ]] || die "no scenario $name"

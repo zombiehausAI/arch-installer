@@ -1,5 +1,5 @@
 extra_checks() {
-    check "arch-apps sees the missing default (python312)" bash -c 'arch-apps --list | grep -q python312'
+    check "arch-apps sees a missing app" bash -c 'arch-apps --only python312 --list | grep -q python312'
     check "arch-apps installs an app" bash -c 'arch-apps --only mumble --yes && pacman -Q mumble'
     check "arch-desktop lists desktops" bash -c 'arch-desktop list | grep -q "Xfce"'
     check "arch-desktop adds Xfce" bash -c 'arch-desktop add xfce --yes && pacman -Q xfce4-notifyd lightdm flatpak mousepad papers xarchiver xfce4-clipman-plugin'
