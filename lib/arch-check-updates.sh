@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installed as arch-check-updates and run weekly by a systemd user timer. Says whether repo, AUR
-# or helper command updates are waiting, on the terminal and as a desktop notification. It only
+# or helper command updates or unread Arch news are waiting, on the terminal and as a desktop
+# notification. It only
 # looks: nothing is installed, and checkupdates leaves the pacman database alone.
 # What is waiting is saved for the tray icon of Arch Control, which is started if installed.
 # Exit 1 means a check or the notification failed, and the service tries again later.
@@ -18,8 +19,32 @@ count() {
     ((status == 0 || status == none))
 }
 
+# Sets titles to the news posted since the last full system upgrade (before the first one:
+# since the system was installed), however that upgrade was run.
+new_news() {
+    local log=${PACMAN_LOG:-/var/log/pacman.log} feed stamp since item title date
+    titles=()
+    feed=$(curl -fsS --max-time 15 https://archlinux.org/feeds/news/ 2>/dev/null) || return 1
+    [[ $feed == *"<rss"* ]] || return 1
+    stamp=$(grep -a 'starting full system upgrade' "$log" 2>/dev/null | tail -n 1) || stamp=$(head -n 1 "$log" 2>/dev/null) || stamp=""
+    stamp=${stamp#\[}
+    since=$(date -d "${stamp%%]*}" +%s 2>/dev/null) && [[ -n $stamp ]] || since=$(date -d '14 days ago' +%s)
+    while IFS= read -r item; do
+        [[ $item == *"<item>"* ]] || continue
+        item=${item#*<item>}
+        title=${item#*<title>} title=${title%%</title>*}
+        date=${item#*<pubDate>} date=${date%%</pubDate>*}
+        date=$(date -d "$date" +%s 2>/dev/null) || return 1
+        if ((date > since)); then
+            titles+=("$(sed 's/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&#39;/'"'"'/g; s/&amp;/\&/g' <<< "$title")")
+        fi
+    done < <(tr '\n' ' ' <<< "$feed" | sed 's|</item>|\n|g')
+}
+
 if command -v checkupdates >/dev/null; then
     if ! count 2 checkupdates; then failed=yes; elif ((n)); then lines+=("$n package update(s): run arch-update"); fi
+else
+    lines+=("Arch updates are not checked: sudo pacman -S pacman-contrib")
 fi
 if command -v paru >/dev/null; then
     if ! count 1 paru -Qua; then failed=yes; elif ((n)); then lines+=("$n AUR update(s): run arch-update"); fi
@@ -30,6 +55,16 @@ if command -v arch-tools >/dev/null; then
     elif [[ $out == *"Update available"* ]]; then
         lines+=("Newer helper commands: run arch-tools update")
     fi
+fi
+
+news=0
+if ! new_news; then
+    failed=yes
+elif ((${#titles[@]})); then
+    news=1
+    list=$(printf '; %s' "${titles[@]:0:3}")
+    if ((${#titles[@]} > 3)); then list+="; and $((${#titles[@]} - 3)) more"; fi
+    lines+=("${#titles[@]} new Arch news item(s): ${list:2}")
 fi
 
 state=${XDG_STATE_HOME:-$HOME/.local/state}/arch-updates/pending
@@ -44,9 +79,11 @@ if ((${#lines[@]})); then
         systemd-run --user --collect --quiet /usr/local/lib/arch-ui/arch-ui --tray \
             || echo "Warning: the tray icon was not started." >&2
     fi
+    heading="Updates are waiting"
+    if ((news == ${#lines[@]})); then heading="New Arch news"; fi
     if [[ -n ${WAYLAND_DISPLAY:-}${DISPLAY:-}${DBUS_SESSION_BUS_ADDRESS:-} ]] && command -v notify-send >/dev/null; then
         notify-send --app-name="Arch updates" --icon=system-software-update --urgency=normal \
-            "Updates are waiting" "$(printf '%s\n' "${lines[@]}")" || failed=yes
+            "$heading" "$(printf '%s\n' "${lines[@]}")" || failed=yes
     fi
 elif [[ $failed == no ]]; then
     # Only a check that worked may say that nothing is waiting.

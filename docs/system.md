@@ -61,8 +61,9 @@ The answers file can add more with `extra_packages`, `extra_aur`, `extra_service
 
 ### Weekly update check
 
-`arch-check-updates` looks for waiting repo updates (`checkupdates`), AUR updates (`paru -Qua`)
-and a newer release of the helper commands (`arch-tools check`). **It only tells you; nothing is
+`arch-check-updates` looks for waiting repo updates (`checkupdates`), AUR updates (`paru -Qua`),
+a newer release of the helper commands (`arch-tools check`) and new
+[Arch news](https://archlinux.org/news/): items posted since your last full system upgrade. **It only tells you; nothing is
 installed**, because some Arch updates need manual steps from the news first. Run `arch-update`
 or `arch-tools update` when you are ready.
 
