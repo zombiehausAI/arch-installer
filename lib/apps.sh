@@ -315,6 +315,8 @@ install_repo_apps() {
     if has_app zram-generator; then
         printf '%s\n' '[zram0]' 'zram-size = min(ram / 2, 16384)' 'compression-algorithm = zstd' \
             'swap-priority = 100' > "$TARGET/etc/systemd/zram-generator.conf"
+        # zswap, on by default, would catch pages before they reach zram.
+        echo 'w /sys/module/zswap/parameters/enabled - - - - N' > "$TARGET/etc/tmpfiles.d/arch-zram.conf"
     fi
     ((${#services[@]})) && enable_units "${services[@]}"
     return 0

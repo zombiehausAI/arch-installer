@@ -52,6 +52,9 @@ You are asked which to install (answers key `apps`; `none` installs none). The d
 | Shell and tools | `zsh`, `tmux`, `neovim`, `btop`, `ripgrep`, `fastfetch` |
 | Python | `python312`: Python 3.12 (`python3.12`) next to the system Python 3.14, for AI and ML projects that need it; `uv` comes with it |
 
+`zram-generator` sets up compressed swap in RAM (half the RAM, at most 16 GB, used before the swap
+partition) and turns `zswap` off, which would otherwise catch pages before they reach it.
+
 `brave`, `vscodium`, `sunshine`, `lug-helper`, `protonup-qt`, `polychromatic`, `input-remapper`, `proton-mail` and `python312` come from the AUR and are built with
 `paru`, one package at a time and each retried once, so one broken or flaky build (a network timeout inside a package's own checks, for example) only skips that package and prints the `paru -S` line to run later; the rest come from the repos, where a failed batch falls back to one package at a time for the same reason. Steam and gamemode turn on the `multilib` repo and
 install the 32-bit Mesa and Vulkan drivers first. `lug-helper` brings `zenity` and `polkit`.
@@ -200,9 +203,9 @@ warnings for the apps that need one, then asks. Files in your home folder are ke
 
 - **Stays installed:** a package another installed app uses, one that something else requires, and
   anything belonging to the base system or a desktop.
-- **Also undone:** the app's services, Sunshine's firewall ports, the OBS virtual camera and zram
-  settings, the Brave default-browser file, and the GRUB entry of a removed kernel. Group
-  memberships stay.
+- **Also undone:** the app's services, Sunshine's firewall ports, the OBS virtual camera, zram
+  settings (zswap is on again after a restart), the Brave default-browser file, and the GRUB entry
+  of a removed kernel. Group memberships stay.
 - **Refused:** `git` and `base-devel` (the AUR needs them), and the kernel that is running.
 - **Remembered:** removed apps are listed in `/etc/arch-installer/removed-apps`, so `arch-apps`
   does not install them again. `arch-apps --only vlc` (or ticking it in Arch Control) brings one

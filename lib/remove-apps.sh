@@ -148,7 +148,7 @@ clean_app_setup() { # clean_app_setup APP...
         case $app in
             nzbget) rm -f /etc/systemd/user/nzbget.service ;;
             obs) rm -f /etc/modules-load.d/v4l2loopback.conf /etc/modprobe.d/v4l2loopback.conf ;;
-            zram-generator) rm -f /etc/systemd/zram-generator.conf ;;
+            zram-generator) rm -f /etc/systemd/zram-generator.conf /etc/tmpfiles.d/arch-zram.conf ;;
             sunshine)
                 for rule in 47984/tcp 47989/tcp 47990/tcp 48010/tcp 47998:48000/udp 48002/udp 48010/udp; do
                     ufw delete allow "$rule" >/dev/null 2>&1 || true
