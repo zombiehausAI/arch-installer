@@ -131,6 +131,7 @@ run_in_bootstrap() {
     LIVE_TZ=$(timedatectl show -p Timezone --value 2>/dev/null) || LIVE_TZ=""
     rm -f /tmp/arch-installer.reboot
     # The image is never removed with rm: your folders are mounted inside it.
+    # shellcheck disable=SC2016 # the shell inside the image expands $1 and $@
     ARCH_INSTALLER_ROOT=$BOOTSTRAP_ROOT INHIBITED=1 LIVE_DISKS=$LIVE_DISKS HOST_MOUNTED=$HOST_MOUNTED \
         LIVE_NET=$LIVE_NET LIVE_TZ=$LIVE_TZ LANG=C.UTF-8 LC_ALL=C.UTF-8 HOME=/root \
         PATH=/usr/local/sbin:/usr/local/bin:/usr/bin \
