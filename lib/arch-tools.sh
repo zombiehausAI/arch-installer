@@ -78,7 +78,8 @@ if [[ -d /usr/local/lib/arch-ui ]]; then had_ui=yes; fi
 offer=()
 if [[ $want_ui == yes ]]; then offer=(--no-ui-offer); fi
 sudo bash "$release/install-tools.sh" "${offer[@]}"
-if [[ $had_ui == yes || $want_ui == yes ]]; then
+# install-tools.sh brings Arch Control along itself; an older release's does not.
+if [[ $want_ui == yes ]] || { [[ $had_ui == yes ]] && ! cmp -s /usr/local/lib/arch-ui/VERSION "$release/../VERSION"; }; then
     sudo bash "$release/install-ui.sh" --repo "$REPO" \
         || echo "Warning: Arch Control was not updated. Later: arch-tools --install-ui"
 fi

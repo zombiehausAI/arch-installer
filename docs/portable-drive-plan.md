@@ -110,6 +110,14 @@ portable-drive marker this installer writes is accepted.
 - `confirm=yes` only after the review screen is approved. Rescan if disks changed.
 - The console installer keeps working.
 
+## Also in 2.0
+
+- Refine Arch Control's interface.
+- Done: the package list reloads after an upgrade, says when it is reloading, and offers a
+  retry when that fails.
+- Done: several packages can be selected and marked at once.
+- Done: an installed Arch Control is upgraded together with the tools.
+
 ## Testing and done criteria
 
 Before finishing each phase: `bash -n`, ShellCheck (new files too, also in the release

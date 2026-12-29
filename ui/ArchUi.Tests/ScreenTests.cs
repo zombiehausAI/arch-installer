@@ -10,6 +10,17 @@ public class ScreenTests
         Assert.Equal(["--", "bash", "-c", Terminal.Tools, "arch-ui", "vlc,git"], arguments);
     }
 
+    // A request that arrives while Applying is dropped, so it has to be over when the page is told.
+    [Fact]
+    public async Task ChangingIsOverBeforeTheResultIsReported()
+    {
+        var bridge = new Bridge(_ => { });
+        Assert.Null(await bridge.ChangeAsync(() => Task.FromResult<string?>(bridge.Applying ? null : "not marked busy")));
+        Assert.False(bridge.Applying);
+        Assert.Equal("boom", await bridge.ChangeAsync(() => throw new InvalidOperationException("boom")));
+        Assert.False(bridge.Applying);
+    }
+
     [Fact]
     public void NoTerminalIsNull() => Assert.Null(Terminal.Find(_ => false, Terminal.Tools));
 

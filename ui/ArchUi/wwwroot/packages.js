@@ -36,7 +36,9 @@ const byName = new Map();
 let shown = [];
 let filter = "all";
 let sort = { key: "name", up: true };
-let selected = null;
+let selected = null; // the row whose details are shown
+const picked = new Set(); // rows selected together, for marking at once
+let anchor = null; // where a Shift selection starts
 let fullUpgrade = false;
 let loading = false;
 let aurLoading = false;
@@ -45,12 +47,26 @@ const bytes = n => !n ? "" : n < 1048576 ? `${Math.ceil(n / 1024)} KB`
     : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(1)} GB`;
 
 let refreshing = false;
+let slow;
+
+// The banner over the table. "stale" greys the rows, which are not current while it is set.
+function notice(text, { stale = false, retry = false } = {}) {
+    $("reloading").hidden = !text;
+    $("reloading-text").textContent = text;
+    $("retry").hidden = !retry;
+    $("browse").classList.toggle("stale", stale);
+}
 
 function loadCatalog(refresh) {
     loading = true;
     refreshing = refresh;
     $("reload-catalog").disabled = true;
     $("found-status").textContent = refresh ? "Fetching the package databases..." : "Reading the package list...";
+    const stale = byName.size > 0;
+    const what = stale ? "Refreshing the package list. The greyed rows are the old ones." : "Reading the package list...";
+    notice(what, { stale });
+    clearTimeout(slow);
+    slow = setTimeout(() => notice(`${what} This is taking longer than usual.`, { stale }), 15000);
     send("catalog", { refresh });
 }
 
@@ -126,6 +142,9 @@ function refilter() {
             return rank(a) - rank(b) || (sort.up ? order : -order);
         });
     $("table").scrollTop = 0;
+    // A row that is filtered away is no longer selected.
+    const visible = new Set(shown.map(p => p.name));
+    for (const name of picked) if (!visible.has(name)) picked.delete(name);
     draw();
     status();
 }
@@ -142,7 +161,7 @@ function status() {
     if (loading || aurLoading) return;
     const count = action => [...marks.values()].filter(a => a === action).length;
     const installed = [...byName.values()].filter(p => p.installed).length;
-    $("found-status").textContent = `${shown.length} listed · ${installed} installed · ` +
+    $("found-status").textContent = (picked.size > 1 ? `${picked.size} selected · ` : "") + `${shown.length} listed · ${installed} installed · ` +
         `${count("install")} to install · ${count("upgrade")} to upgrade · ${count("remove")} to remove` +
         (fullUpgrade ? " · full system upgrade" : "") + (note ? ` · ${note}` : "");
     $("review").textContent = direct ? "Upgrade now" : "Apply…";
@@ -152,6 +171,13 @@ function status() {
 // What a click on the mark box does: undo, or the obvious change for the package.
 // Unmarking a package also unmarks the optional dependencies ticked for it.
 function unmark(name) {
+    // Arch has no partial upgrades: leaving one repository package out drops the whole upgrade.
+    if (marks.get(name) === "upgrade" && byName.get(name)?.repo !== "AUR") {
+        fullUpgrade = false;
+        for (const [other, action] of marks) {
+            if (action === "upgrade" && byName.get(other)?.repo !== "AUR") marks.delete(other);
+        }
+    }
     marks.delete(name);
     extraOf.delete(name);
     for (const [extra, of] of extraOf) if (of === name) unmark(extra);
@@ -165,10 +191,47 @@ function toggle(p) {
     status();
 }
 
-function mark(p, action) {
+// One action, or none to unmark, for every package given.
+function mark(packages, action) {
     direct = false;
-    if (action) marks.set(p.name, action);
-    else unmark(p.name);
+    // Repository packages only upgrade together.
+    if (action === "upgrade" && packages.some(p => p.repo !== "AUR")) return markUpgrades();
+    for (const p of packages) {
+        if (action) marks.set(p.name, action);
+        else unmark(p.name);
+    }
+    draw();
+    status();
+}
+
+// Space on several rows: the obvious change for those not marked yet, else unmark them all.
+function toggleAll(packages) {
+    const open = packages.filter(p => !marks.has(p.name));
+    direct = false;
+    for (const p of open.length ? open : packages) {
+        if (open.length) marks.set(p.name, p.installed ? "remove" : "install");
+        else unmark(p.name);
+    }
+    draw();
+    status();
+}
+
+const pickedPackages = () => shown.filter(p => picked.has(p.name));
+
+// A click or arrow key: alone it selects one row, Ctrl adds or takes out, Shift selects a range.
+function pick(name, { shiftKey = false, ctrlKey = false, metaKey = false } = {}) {
+    const from = shown.findIndex(p => p.name === anchor);
+    if (shiftKey && from >= 0) {
+        const to = shown.findIndex(p => p.name === name);
+        if (!ctrlKey && !metaKey) picked.clear();
+        for (const p of shown.slice(Math.min(from, to), Math.max(from, to) + 1)) picked.add(p.name);
+    } else {
+        if (!ctrlKey && !metaKey) picked.clear();
+        if (picked.has(name)) picked.delete(name);
+        else picked.add(name);
+        anchor = name;
+    }
+    select(name);
     draw();
     status();
 }
@@ -195,7 +258,8 @@ function draw() {
     // Only the rows in view exist: there are some fifteen thousand packages.
     $("rows").style.height = `${shown.length * ROW}px`;
     $("rows").replaceChildren(...rows.map((p, i) => {
-        const line = element("div", "", `line${p.name === selected ? " selected" : ""}`);
+        const line = element("div", "", `line${picked.has(p.name) ? " selected" : ""}`);
+        line.setAttribute("aria-selected", picked.has(p.name));
         line.setAttribute("role", "row");
         line.style.top = `${(first + i) * ROW}px`;
         const box = element("span", boxText[boxOf(p)], `box ${boxOf(p)}`);
@@ -204,9 +268,14 @@ function draw() {
         line.append(box, element("span", p.name, "name"), element("span", p.installed ?? ""), element("span", p.latest),
             element("span", p.repo), element("span", bytes(p.size), "number"),
             element("span", p.repo === "AUR" ? String(p.votes ?? "") : "", "number"), element("span", p.description));
-        line.addEventListener("click", () => select(p.name));
+        line.addEventListener("click", e => pick(p.name, e));
         line.addEventListener("dblclick", () => toggle(p));
-        line.addEventListener("contextmenu", e => { e.preventDefault(); select(p.name); openMenu(p, e.clientX, e.clientY); });
+        line.addEventListener("contextmenu", e => {
+            e.preventDefault();
+            // Inside the selection the menu is for all of it; outside, for that row alone.
+            if (!picked.has(p.name)) pick(p.name);
+            openMenu(e.clientX, e.clientY);
+        });
         return line;
     }));
 }
@@ -223,22 +292,26 @@ function select(name) {
     looking = setTimeout(() => send("details", { name, aur }), 250);
 }
 
-function move(step) {
+function move(step, shiftKey) {
     if (!shown.length) return;
     const at = shown.findIndex(p => p.name === selected);
     const next = Math.min(shown.length - 1, Math.max(0, at + step));
     const table = $("table");
     if (next * ROW < table.scrollTop) table.scrollTop = next * ROW;
     if ((next + 1) * ROW > table.scrollTop + table.clientHeight) table.scrollTop = (next + 1) * ROW - table.clientHeight;
-    select(shown[next].name);
+    pick(shown[next].name, { shiftKey });
 }
 
-function openMenu(p, x, y) {
+function openMenu(x, y) {
+    const packages = pickedPackages();
+    const several = packages.length > 1;
+    const item = (verb, those, action) => [several && those.length ? `${verb} (${those.length})` : verb,
+        those.length > 0, () => mark(those, action)];
     const items = [
-        ["Mark for installation", !p.installed, () => mark(p, "install")],
-        ["Mark for upgrade", p.upgradable, () => p.repo === "AUR" ? mark(p, "upgrade") : markUpgrades()],
-        ["Mark for removal", p.installed, () => mark(p, "remove")],
-        ["Unmark", marks.has(p.name), () => mark(p, null)],
+        item("Mark for installation", packages.filter(p => !p.installed), "install"),
+        item("Mark for upgrade", packages.filter(p => p.upgradable), "upgrade"),
+        item("Mark for removal", packages.filter(p => p.installed), "remove"),
+        item("Unmark", packages.filter(p => marks.has(p.name)), null),
     ];
     $("menu").replaceChildren(...items.map(([text, allowed, run]) => {
         const button = element("button", text);
@@ -278,7 +351,9 @@ function drawHead() {
 Object.assign(screens, {
     catalog(result) {
         loading = false;
+        clearTimeout(slow);
         $("reload-catalog").disabled = false;
+        notice(result.error ?? "", { retry: !!result.error });
         byName.clear();
         for (const p of result.entries) byName.set(p.name, p);
         setOrigins(result.repos);
@@ -291,6 +366,15 @@ Object.assign(screens, {
             afterCatalog = null;
             next();
         }
+    },
+    // No new list: the old rows stay, greyed, with a way to ask again.
+    catalogfailed(result) {
+        loading = false;
+        clearTimeout(slow);
+        afterCatalog = null;
+        $("reload-catalog").disabled = false;
+        notice(`Could not refresh the package list: ${result.error}`, { stale: byName.size > 0, retry: true });
+        status();
     },
     aur(result) {
         for (const [name, latest, description, votes, category] of result.rows) {
@@ -322,9 +406,11 @@ $("term").addEventListener("input", () => {
 });
 $("table").addEventListener("scroll", () => { $("menu").hidden = true; draw(); });
 $("table").addEventListener("keydown", e => {
+    const several = picked.size > 1 ? pickedPackages() : null;
     const p = byName.get(selected);
-    if (e.key === "ArrowDown") move(1);
-    else if (e.key === "ArrowUp") move(-1);
+    if (e.key === "ArrowDown") move(1, e.shiftKey);
+    else if (e.key === "ArrowUp") move(-1, e.shiftKey);
+    else if (e.key === " " && several) toggleAll(several);
     else if (e.key === " " && p) toggle(p);
     else return;
     e.preventDefault();
@@ -332,6 +418,7 @@ $("table").addEventListener("keydown", e => {
 window.addEventListener("resize", draw);
 document.addEventListener("click", () => { $("menu").hidden = true; });
 $("reload-catalog").addEventListener("click", () => loadCatalog(true));
+$("retry").addEventListener("click", () => loadCatalog(true));
 $("mark-upgrades").addEventListener("click", markUpgrades);
 document.querySelector('nav button[data-screen="packages"]').addEventListener("click", () => {
     if (!byName.size && !loading) loadCatalog(false);

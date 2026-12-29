@@ -103,22 +103,10 @@ public sealed class Bridge(Action<string> send)
                     // Exactly the plan that was shown; the page only says "go".
                     var doing = plan;
                     plan = null;
-                    Applying = true;
-                    try
-                    {
-                        var failure = await Applier.ApplyAsync(doing, line => Reply("log", new { Line = line }));
-                        Reply("applied", new { Error = failure });
-                        // Clears the update notice and the tray's list once nothing is waiting.
-                        if (File.Exists("/usr/local/bin/arch-check-updates")) _ = Command.RunAsync("arch-check-updates");
-                    }
-                    catch (Exception e)
-                    {
-                        Reply("applied", new { Error = e.Message });
-                    }
-                    finally
-                    {
-                        Applying = false;
-                    }
+                    var failure = await ChangeAsync(() => Applier.ApplyAsync(doing, line => Reply("log", new { Line = line })));
+                    Reply("applied", new { Error = failure });
+                    // Clears the update notice and the tray's list once nothing is waiting.
+                    if (File.Exists("/usr/local/bin/arch-check-updates")) _ = Command.RunAsync("arch-check-updates");
                     break;
                 case "open" when request.Link is { } wanted && links.Contains(wanted):
                     Process.Start("xdg-open", [wanted]);
@@ -159,7 +147,8 @@ public sealed class Bridge(Action<string> send)
         catch (Exception e)
         {
             // An exception here would end the app.
-            Reply("error", new { Error = e.Message });
+            // The package screen waits for its list, so it is told apart from other failures.
+            Reply(request?.Command == "catalog" ? "catalogfailed" : "error", new { Error = e.Message });
         }
         finally
         {
@@ -187,23 +176,31 @@ public sealed class Bridge(Action<string> send)
         Reply("task", new { wanted.Title, Text = $"{output}{errors}".Trim(), Ready = code == 0, News = latest });
     }
 
-    private async Task RunAsync(ScriptTask doing)
+    /// Changes the system, refusing every other request until it is done. It is over before the
+    /// page hears of it: the page asks for fresh lists at once, and those must not be refused.
+    public async Task<string?> ChangeAsync(Func<Task<string?>> change)
     {
-        task = null;
         Applying = true;
         try
         {
-            var done = await Applier.RootAsync(line => Reply("tasklog", new { Line = line }), doing.Request);
-            Reply("taskdone", new { Error = done ? null : "It failed. The log says why." });
+            return await change();
         }
         catch (Exception e)
         {
-            Reply("taskdone", new { Error = e.Message });
+            return e.Message;
         }
         finally
         {
             Applying = false;
         }
+    }
+
+    private async Task RunAsync(ScriptTask doing)
+    {
+        task = null;
+        var failure = await ChangeAsync(async () =>
+            await Applier.RootAsync(line => Reply("tasklog", new { Line = line }), doing.Request) ? null : "It failed. The log says why.");
+        Reply("taskdone", new { Error = failure });
         if (File.Exists("/usr/local/bin/arch-check-updates")) _ = Command.RunAsync("arch-check-updates");
     }
 

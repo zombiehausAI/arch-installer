@@ -33,6 +33,9 @@ body.wide > nav { margin: 0; padding: 4px 8px 0; border-bottom: 1px solid var(--
 .toolbar { display: flex; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .toolbar button, .toolbar input { font: inherit; padding: 3px 12px; }
 .toolbar input { width: 300px; }
+#reloading { display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, #c98a1b 25%, transparent); font-weight: 600; }
+#reloading button { font: inherit; padding: 2px 12px; }
+#browse.stale #rows { opacity: .4; }
 .manager { flex: 1; min-height: 0; display: flex; }
 #filters { flex: 0 0 170px; flex-direction: column; gap: 0; margin: 0; overflow: auto; border-right: 1px solid var(--line); }
 #filters h2 { margin: 8px 10px 4px; font-size: 11px; text-transform: uppercase; color: var(--note); }

@@ -198,13 +198,17 @@ it will do.
 - **Questions:** pacman runs without asking. Where it would ask to replace a conflicting package,
   it stops and changes nothing: do that one in a terminal. The same goes for AUR packages that need
   a signing key you have not imported, or a dependency the screen cannot work out.
+- **Several at once:** Ctrl+click adds a row to the selection and Shift+click selects a range
+  (Shift with the arrow keys too). Right-click marks them all; Space marks or unmarks them.
+- **While the list reloads** a notice says so and the old rows are greyed out. A failed reload
+  offers to try again.
 - **While applying** the window cannot be closed and there is no cancel. The log is in the window,
   and pacman's part also in `/var/log/arch-pkg.log`.
 
 ### Updating the helper commands
 
 The helper commands are copies made at install time. `arch-tools update` brings them (and the
-lists `arch-apps` uses) to the latest release. A system installed before `arch-tools` existed
+lists `arch-apps` uses) to the latest release, and Arch Control with them if it is installed. A system installed before `arch-tools` existed
 unpacks a release and runs `sudo bash arch-installer/lib/install-tools.sh` once. Neither
 changes anything else: not the system, the boot setup or your files. The one addition beyond the
 commands is the weekly update check timer above. `arch-tools` trusts the

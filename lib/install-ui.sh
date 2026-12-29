@@ -114,3 +114,4 @@ printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Arch Control updates' \
 # KDE rebuilds its menu when a folder changes, which rewriting a file in it does not count as.
 touch "$TARGET/usr/local/share/applications"
 echo "Arch Control $version installed."
+if [[ -z $TARGET ]]; then echo "If it is open now, close and reopen it to use this version."; fi

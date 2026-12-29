@@ -232,7 +232,7 @@ function requestPlan() {
     $("apply").disabled = true;
     $("preview-status").textContent = "Working out what would change...";
     const names = (actions, aur) => [...marks]
-        .filter(([name, action]) => actions.includes(action) && (byName.get(name).repo === "AUR") === aur)
+        .filter(([name, action]) => actions.includes(action) && ((byName.get(name)?.repo ?? "AUR") === "AUR") === aur)
         .map(([name]) => name);
     send("plan", {
         install: names(["install"], false),

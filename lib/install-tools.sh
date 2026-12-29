@@ -72,6 +72,11 @@ if [[ -z $TARGET ]]; then
     done
 fi
 echo "Tools are at version $(cat "$TARGET/usr/local/lib/arch-installer/VERSION" 2>/dev/null || echo unknown)."
+# An installed Arch Control must match the commands it calls, however they were upgraded.
+if [[ -z $TARGET && -d /usr/local/lib/arch-ui && -f $SRC/../VERSION ]] && ! cmp -s /usr/local/lib/arch-ui/VERSION "$SRC/../VERSION"; then
+    echo "Updating Arch Control to match."
+    bash "$SRC/install-ui.sh" || echo "Warning: Arch Control was not updated. Later: arch-tools --install-ui"
+fi
 if [[ -z $TARGET && $ui_offer == yes ]]; then
     bash "$SRC/install-ui.sh" --offer || echo "Warning: Arch Control was not installed. Later: arch-tools --install-ui"
 fi
