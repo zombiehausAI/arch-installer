@@ -113,6 +113,7 @@ portable-drive marker this installer writes is accepted.
 ## Also in 2.0
 
 - Refine Arch Control's interface.
+- Done: every tab uses the same text size and top bar as the package screen.
 - Done: the package list reloads after an upgrade, says when it is reloading, and offers a
   retry when that fails.
 - Done: several packages can be selected and marked at once.
