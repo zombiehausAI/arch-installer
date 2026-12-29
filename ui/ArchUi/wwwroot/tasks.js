@@ -3,8 +3,11 @@
 // Installing apps goes through the Packages screen, like any package.
 
 let taskRunning = false;
+let taskFrom = "";
 
 function openTask(from, extra) {
+    taskFrom = from;
+    $("task-restart").hidden = true;
     // This screen scrolls like the others, unlike the package screen it was opened from.
     document.body.classList.toggle("wide", false);
     for (const section of document.querySelectorAll("section")) section.hidden = section.id !== "task";
@@ -21,6 +24,12 @@ function openTask(from, extra) {
 
 // Back to the package screen; its bundles are looked up again, as they may have changed.
 function closeTask() {
+    if (taskFrom === "tools") {
+        // Looked up again: the versions may have changed.
+        loaded.delete("updates");
+        document.querySelector('nav button[data-screen="updates"]').click();
+        return;
+    }
     send("bundles");
     document.querySelector('nav button[data-screen="packages"]').click();
 }
@@ -45,7 +54,9 @@ Object.assign(screens, {
     taskdone(result) {
         taskRunning = false;
         $("task-back").disabled = false;
-        $("task-status").textContent = result.error ? `${result.error} See the log below.` : "Done.";
+        $("task-status").textContent = result.error ? `${result.error} See the log below.`
+            : result.restart ? "Done. Restart Arch Control to use the new version." : "Done.";
+        $("task-restart").hidden = !result.restart;
         // The package table, if it was read, is out of date now.
         if (byName.size && !loading) loadCatalog(false);
     },
@@ -61,6 +72,7 @@ Object.assign(screens, {
 });
 
 $("task-back").addEventListener("click", closeTask);
+$("task-restart").addEventListener("click", () => send("restart"));
 $("task-run").addEventListener("click", () => {
     taskRunning = true;
     $("task-run").disabled = true;

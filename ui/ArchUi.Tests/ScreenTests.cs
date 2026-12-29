@@ -3,11 +3,18 @@ using ArchUi;
 public class ScreenTests
 {
     [Fact]
-    public void PicksTheTerminalThatExistsAndKeepsValuesOutOfTheScript()
+    public void ReadsWhatArchToolsSays()
     {
-        var (file, arguments) = Terminal.Find(f => f == "/usr/bin/kgx", Terminal.Tools, "vlc,git")!.Value;
-        Assert.Equal("/usr/bin/kgx", file);
-        Assert.Equal(["--", "bash", "-c", Terminal.Tools, "arch-ui", "vlc,git"], arguments);
+        var state = Updates.ParseTools("Channel:         development\nInstalled tools: 2.0.0-dev-05\nLatest release:  2.0.0-dev-06\nUpdate available. Run: arch-tools update\n", "development");
+        Assert.Equal(new ToolsState("2.0.0-dev-05", "2.0.0-dev-06", "development", true), state);
+    }
+
+    [Fact]
+    public void OnlyFixedToolRequestsAreMade()
+    {
+        Assert.Equal(["tools", "update"], ScriptTask.Tools("update")!.Request);
+        Assert.Equal(["tools", "stable"], ScriptTask.Tools("stable")!.Request);
+        Assert.Null(ScriptTask.Tools("nightly"));
     }
 
     // A request that arrives while Applying is dropped, so it has to be over when the page is told.
@@ -20,9 +27,6 @@ public class ScreenTests
         Assert.Equal("boom", await bridge.ChangeAsync(() => throw new InvalidOperationException("boom")));
         Assert.False(bridge.Applying);
     }
-
-    [Fact]
-    public void NoTerminalIsNull() => Assert.Null(Terminal.Find(_ => false, Terminal.Tools));
 
     [Fact]
     public void ReadsPackageLines()

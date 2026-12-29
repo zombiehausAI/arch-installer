@@ -3,7 +3,6 @@
 const $ = id => document.getElementById(id);
 const labels = { ok: "OK", fail: "FAIL", note: "Note" };
 const loaded = new Set(["doctor", "packages"]);
-let waiting = 0;
 
 function send(command, extra = {}) {
     $("error").textContent = "";
@@ -36,6 +35,20 @@ function ask(command) {
     if (command === "updates") send("every");
 }
 
+let channel = "";
+
+function drawTools(tools) {
+    $("tools").hidden = !tools?.installed;
+    if (!tools?.installed) return;
+    channel = tools.channel;
+    $("tools-status").textContent = !tools.latest ? `Version ${tools.installed}. The newest release could not be checked.`
+        : tools.newer ? `Version ${tools.installed} is installed; ${tools.latest} is available.`
+            : `Version ${tools.installed}, up to date.`;
+    $("tools-update").disabled = !tools.newer;
+    $("channel-row").hidden = !channel;
+    if (channel) $("channel").value = channel;
+}
+
 const screens = {
     doctor(result) {
         $("run").disabled = false;
@@ -56,10 +69,10 @@ const screens = {
     updates(result) {
         $("recheck").disabled = false;
         const count = result.packages.length;
-        waiting = count;
-        $("update").disabled = count === 0 && !result.newTools;
+        $("update").disabled = count === 0;
+        drawTools(result.tools);
         const summary = [count ? `${count} package update(s) waiting.` : "No package updates found."];
-        if (result.newTools) summary.push("Newer helper commands are available.");
+        if (result.newTools) summary.push("Newer Arch tools are available.");
         $("updates-status").textContent = [...summary, ...result.errors].join(" ");
         $("news").replaceChildren(...result.news.map(item => {
             const title = element("a", item.title, "grow");
@@ -107,8 +120,14 @@ for (const tab of document.querySelectorAll("nav button")) {
 $("run").addEventListener("click", () => ask("doctor"));
 $("recheck").addEventListener("click", () => ask("updates"));
 $("every").addEventListener("change", () => send("every", { every: $("every").value }));
-// Packages are updated in the window; newer helper commands alone still take a terminal.
-$("update").addEventListener("click", () => waiting ? upgradeAll() : send("update"));
+$("update").addEventListener("click", () => upgradeAll());
+$("tools-update").addEventListener("click", () => openTask("tools", { tools: "update" }));
+$("channel").addEventListener("change", () => {
+    const wanted = $("channel").value;
+    // It shows what is installed until the switch is done.
+    $("channel").value = channel;
+    if (wanted !== channel) openTask("tools", { tools: wanted });
+});
 window.external.receiveMessage(message => {
     const { kind, data } = JSON.parse(message);
     screens[kind](data);

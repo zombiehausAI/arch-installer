@@ -6,7 +6,7 @@ namespace ArchUi;
 
 public sealed record Request(string Command, string[]? Apps, string? Link, string? Desktop,
     string? Term, string? Name, bool Aur, string[]? Install, string[]? InstallAur, string[]? Remove, bool Upgrade, bool Refresh, string[]? Setup = null, string? Every = null,
-    string? Bundle = null, bool Drop = false, string? Choice = null);
+    string? Bundle = null, bool Drop = false, string? Choice = null, string? Tools = null);
 
 /// Answers the page. It can ask for these things only, and nothing it sends reaches a
 /// command line or a browser unless this side had listed it first.
@@ -23,6 +23,9 @@ public sealed class Bridge(Action<string> send)
     // For the bundle the plan is about: what it will bring in, and whether it goes afterwards.
     private (string Name, List<string> Missing, bool Drop)? bundled;
     private ScriptTask? task;
+
+    /// Closes the window, so that the updated app can open in its place.
+    public Action? Restart { get; set; }
 
     /// True while packages are being changed: the window must not close then.
     public bool Applying { get; private set; }
@@ -134,9 +137,10 @@ public sealed class Bridge(Action<string> send)
                 case "open" when request.Link is { } wanted && links.Contains(wanted):
                     Process.Start("xdg-open", [wanted]);
                     break;
-                case "update":
-                    // Packages are updated in the window; only the helper commands need this.
-                    Open(Terminal.Tools);
+                case "restart":
+                    // After the tools were updated. The new window starts once this one is gone.
+                    Process.Start("sh", ["-c", "sleep 1; exec /usr/local/bin/arch-ui --screen updates"]);
+                    Restart?.Invoke();
                     break;
                 case "apppackages":
                     var asked = Apps.Installable(request.Apps ?? [], apps);
@@ -155,7 +159,9 @@ public sealed class Bridge(Action<string> send)
                     });
                     break;
                 case "task":
-                    await PreviewAsync(request.Desktop is { } desktop
+                    await PreviewAsync(request.Tools is { } what
+                        ? ScriptTask.Tools(what)
+                        : request.Desktop is { } desktop
                         ? ScriptTask.Desktop(desktop, desktops)
                         : ScriptTask.RemoveApps(Apps.Removable(request.Apps ?? [], apps)));
                     break;
@@ -215,6 +221,12 @@ public sealed class Bridge(Action<string> send)
         task = null;
         plan = null;
         if (wanted is null) return;
+        if (wanted.Text is not null)
+        {
+            task = wanted;
+            Reply("task", new { wanted.Title, wanted.Text, Ready = true, News = new List<News>() });
+            return;
+        }
         if (!Helpers.Previews(wanted.Preview[0]))
         {
             Reply("task", new { wanted.Title, Text = Helpers.Outdated, Ready = false, News = new List<News>() });
@@ -251,7 +263,7 @@ public sealed class Bridge(Action<string> send)
         task = null;
         var failure = await ChangeAsync(async () =>
             await Applier.RootAsync(line => Reply("tasklog", new { Line = line }), doing.Request) ? null : "It failed. The log says why.");
-        Reply("taskdone", new { Error = failure });
+        Reply("taskdone", new { Error = failure, Restart = failure is null && doing.Request[0] == "tools" });
         if (File.Exists("/usr/local/bin/arch-check-updates")) _ = Command.RunAsync("arch-check-updates");
     }
 
@@ -273,11 +285,6 @@ public sealed class Bridge(Action<string> send)
         {
             Reply("aur", new { Rows = Array.Empty<object[]>(), Done = true, Error = "The AUR list could not be loaded." });
         }
-    }
-
-    private void Open(string script, params string[] values)
-    {
-        if (!Terminal.Open(script, values)) Reply("error", new { Error = "No terminal was found." });
     }
 
     // Photino passes each message to the window's thread, so this needs no lock of its own.

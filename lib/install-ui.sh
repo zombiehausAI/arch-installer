@@ -70,12 +70,15 @@ in_system pacman -S --needed --noconfirm webkit2gtk-4.1 libnotify polkit libayat
     || die "Could not install the packages it needs. Update the system (arch-update), then: arch-tools --install-ui"
 
 dest=$TARGET/usr/local/lib/arch-ui
-rm -rf "${dest:?}"
 install -d "$TARGET/usr/local/lib" "$TARGET/usr/local/bin" "$TARGET/usr/local/share/applications" "$TARGET/etc/xdg/autostart"
-cp -R "$tmp/arch-ui" "$dest"
-chmod -R u=rwX,go=rX "$dest"
-chmod 755 "$dest/arch-ui"
-echo "$version" > "$dest/VERSION"
+# Made beside the old one and swapped in: the app may be open, updating itself.
+rm -rf "${dest:?}.new"
+cp -R "$tmp/arch-ui" "$dest.new"
+chmod -R u=rwX,go=rX "$dest.new"
+chmod 755 "$dest.new/arch-ui"
+echo "$version" > "$dest.new/VERSION"
+rm -rf "${dest:?}"
+mv "$dest.new" "$dest"
 # Its icon goes in the icon theme, for the menu, the tray and the password box.
 if [[ -f $dest/arch-control.svg ]]; then
     install -D -m 644 "$dest/arch-control.svg" "$TARGET/usr/local/share/icons/hicolor/scalable/apps/arch-control.svg"

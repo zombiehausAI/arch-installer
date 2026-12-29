@@ -7,7 +7,11 @@ public sealed record Package(string Name, string From, string To, string Source)
 
 public sealed record News(string Title, string Date, string Link);
 
-public sealed record UpdateReport(List<Package> Packages, List<News> News, bool NewTools, List<string> Errors);
+/// The helper commands: what is installed, the newest release of their channel, and whether
+/// this window can update them.
+public sealed record ToolsState(string Installed, string Latest, string Channel, bool Newer);
+
+public sealed record UpdateReport(List<Package> Packages, List<News> News, bool NewTools, List<string> Errors, ToolsState? Tools = null);
 
 /// What is waiting, and the Arch news to read first. Looking only; no root.
 public static class Updates
@@ -22,6 +26,7 @@ public static class Updates
         var aur = PackagesAsync("AUR", 1, "paru", "-Qua");
         var tools = Command.RunAsync("arch-tools", "check");
         var news = NewsAsync();
+        var channel = Helpers.Has("arch-channel", "development") ? Command.RunAsync("arch-channel") : null;
         var errors = new List<string>();
         var (repoList, aurList, toolsResult) = (await repo, await aur, await tools);
         if (repoList is null) errors.Add("Could not check the Arch packages.");
@@ -29,8 +34,16 @@ public static class Updates
         if (toolsResult.Code != 0) errors.Add("Could not check for newer helper commands.");
         var latest = await news;
         if (latest is null) errors.Add("Could not fetch the Arch news.");
-        return new UpdateReport([.. repoList ?? [], .. aurList ?? []], latest ?? [],
-            toolsResult.Output.Contains("Update available"), errors);
+        var state = ParseTools(toolsResult.Output, channel is null ? "" : (await channel).Output.Trim());
+        return new UpdateReport([.. repoList ?? [], .. aurList ?? []], latest ?? [], state.Newer, errors, state);
+    }
+
+    /// From what "arch-tools check" prints.
+    public static ToolsState ParseTools(string output, string channel)
+    {
+        string Value(string label) => Command.Lines(output)
+            .FirstOrDefault(l => l.StartsWith(label, StringComparison.Ordinal))?[label.Length..].Trim() ?? "";
+        return new ToolsState(Value("Installed tools:"), Value("Latest release:"), channel, output.Contains("Update available"));
     }
 
     public static readonly string[] Frequencies = ["daily", "weekly", "monthly"];

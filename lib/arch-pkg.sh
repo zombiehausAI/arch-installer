@@ -9,6 +9,8 @@
 #   arch-pkg apps-setup a,b       set up installed apps (arch-apps --setup)
 #   arch-pkg apps-remove a,b      uninstall apps (arch-apps --remove)
 #   arch-pkg desktop add|remove NAME    (arch-desktop)
+#   arch-pkg tools update               newer helper commands and Arch Control (arch-tools)
+#   arch-pkg tools stable|development   switch the release channel (arch-channel)
 # pacman runs with --noconfirm: where it would ask to replace a conflicting package the answer is
 # no, so it stops and changes nothing.
 set -euo pipefail
@@ -91,5 +93,8 @@ case $request in
     desktop)
         [[ $# -eq 2 && $1 =~ ^(add|remove)$ && $2 =~ ^[a-z]+$ ]] || die "Usage: arch-pkg desktop add|remove NAME"
         run_for_user /usr/local/bin/arch-desktop "$1" "$2" --yes ;;
-    *) die "Usage: arch-pkg upgrade|deps|asdeps|remove|files|apps-setup|apps-remove|desktop ..." ;;
+    tools)
+        [[ $# -eq 1 && $1 =~ ^(update|stable|development)$ ]] || die "Usage: arch-pkg tools update|stable|development"
+        if [[ $1 == update ]]; then run /usr/local/bin/arch-tools update; else run /usr/local/bin/arch-channel "$1"; fi ;;
+    *) die "Usage: arch-pkg upgrade|deps|asdeps|remove|files|apps-setup|apps-remove|desktop|tools ..." ;;
 esac

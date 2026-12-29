@@ -32,6 +32,16 @@
                 <option value="weekly">every week</option>
                 <option value="monthly">every month</option>
             </select></label></p>
+        <div id="tools" hidden>
+            <h2>Arch tools</h2>
+            <p id="tools-status"></p>
+            <p><button id="tools-update" type="button" disabled>Update tools</button>
+                <label id="channel-row">Get
+                    <select id="channel">
+                        <option value="stable">stable releases</option>
+                        <option value="development">test builds</option>
+                    </select></label></p>
+        </div>
         <h2>Arch news</h2>
         <p>Read it before updating: some updates need manual steps.</p>
         <ul id="news"></ul>
@@ -99,7 +109,7 @@
     <section id="task" hidden>
         <header>
             <h1 id="task-title"></h1>
-            <div><button id="task-back" type="button">Back</button> <button id="task-run" type="button" disabled>Apply</button></div>
+            <div><button id="task-restart" type="button" hidden>Restart Arch Control</button> <button id="task-back" type="button">Back</button> <button id="task-run" type="button" disabled>Apply</button></div>
         </header>
         <p id="task-status" role="status"></p>
         <ul id="task-news"></ul>

@@ -100,8 +100,8 @@ or `arch-tools update` when you are ready.
 
 An optional graphical front end, asked about during an install with a desktop (answers key
 `install_ui`, default no). It has three screens and a tray icon. Packages are installed, removed and
-updated in the window, and so are apps and desktops. Only newer helper commands open a terminal, where you see it
-happen and answer the questions.
+updated in the window, and so are apps, desktops and the helper commands themselves. No terminal is
+needed.
 
 - **Health:** runs `arch-doctor` and shows the result.
 - **Updates:** the latest Arch news, the waiting repo and AUR packages, and how often the
@@ -109,9 +109,13 @@ happen and answer the questions.
   **Upgradable**, with the whole upgrade marked, and nothing changes yet. **Upgrade now** there
   starts it: the log shows in the window, and afterwards you are back at the list, reloaded. It
   stops at the review first if AUR packages have to be built (read their files, then **Apply**) or
-  something would be removed. Read the news on the Updates screen before you start. With only newer
-  helper commands waiting, **Update now** runs `arch-tools update`. The mirror refresh and package
+  something would be removed. Read the news on the Updates screen before you start. The mirror refresh and package
   cache cleaning of `arch-update` are not part of it.
+  **Arch tools**, on the same screen, shows the installed version. **Update tools** does what
+  `arch-tools update` does, and **Get: stable releases / test builds** what
+  [`arch-channel`](#updating-the-helper-commands) does. Both show what will happen first, ask for
+  your password, log in the window, and end with **Restart Arch Control**. Stable releases older
+  than 2.0 have no channel choice: come back with `arch-channel development`.
 - **Packages:** a package manager for the repositories and the AUR ([below](#package-screen)).
   Apps and desktops are under **Curated** there ([below](#curated-bundles-and-your-own)).
 

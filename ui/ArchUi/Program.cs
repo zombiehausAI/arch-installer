@@ -37,7 +37,11 @@ var window = new PhotinoWindow()
     .SetDevToolsEnabled(false)
     .RegisterWebMessageReceivedHandler(async (sender, message) =>
     {
-        bridge ??= new Bridge(((PhotinoWindow)sender!).SendWebMessage);
+        if (bridge is null)
+        {
+            var shown = (PhotinoWindow)sender!;
+            bridge = new Bridge(shown.SendWebMessage) { Restart = () => shown.Invoke(shown.Close) };
+        }
         // The first message says the page is there to be told things.
         watch ??= new Timer(_ =>
         {
