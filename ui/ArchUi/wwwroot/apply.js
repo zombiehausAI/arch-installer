@@ -203,12 +203,12 @@ Object.assign(screens, {
             extraOf.clear();
             appMarks = [];
             setupApps = [];
+            pendingBundle = null;
             fullUpgrade = false;
             direct = false;
         }
         // Whatever happened, show the system as it is now.
         loaded.delete("updates");
-        loaded.delete("apps");
         $("update").disabled = true;
         shownDetails = null;
         selected = null;
@@ -240,6 +240,7 @@ function requestPlan() {
         remove: [...names(["remove"], false), ...names(["remove"], true)],
         upgrade: fullUpgrade,
         setup: setupApps,
+        ...pendingBundle,
     });
 }
 $("review").addEventListener("click", requestPlan);
@@ -250,6 +251,7 @@ $("back").addEventListener("click", () => {
     for (const name of appMarks) unmark(name);
     appMarks = [];
     setupApps = [];
+    pendingBundle = null;
     showPreview(false);
     status();
 });

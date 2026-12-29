@@ -2,13 +2,11 @@
 // Removing apps and adding or removing desktops: a review, then the progress, in the window.
 // Installing apps goes through the Packages screen, like any package.
 
-let taskFrom = "apps";
 let taskRunning = false;
 
-const screenButton = name => document.querySelector(`nav button[data-screen="${name}"]`);
-
 function openTask(from, extra) {
-    taskFrom = from;
+    // This screen scrolls like the others, unlike the package screen it was opened from.
+    document.body.classList.toggle("wide", false);
     for (const section of document.querySelectorAll("section")) section.hidden = section.id !== "task";
     $("task-title").textContent = "Review changes";
     $("task-status").textContent = "Working out what would change...";
@@ -21,10 +19,10 @@ function openTask(from, extra) {
     send("task", extra);
 }
 
-// The list the task came from is looked up again: it may have changed.
+// Back to the package screen; its bundles are looked up again, as they may have changed.
 function closeTask() {
-    loaded.delete(taskFrom);
-    screenButton(taskFrom).click();
+    send("bundles");
+    document.querySelector('nav button[data-screen="packages"]').click();
 }
 
 Object.assign(screens, {

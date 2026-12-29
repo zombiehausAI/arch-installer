@@ -119,6 +119,25 @@ portable-drive marker this installer writes is accepted.
 - Done: several packages can be selected and marked at once.
 - Done: an installed Arch Control is upgraded together with the tools.
 
+### Curated bundles and your own
+
+Done in the development builds.
+
+- A "Curated" section in the package screen's sidebar with Apps and Desktops. The Apps and
+  Desktops tabs then go.
+- A bundle is a row that shows installed, not installed or partly (3 of 5), with its packages
+  listed in the details pane. Not real pacman meta packages: the lists in `apps.sh` and
+  `desktop.sh` stay the source, and `arch-apps` and `arch-desktop` still do setup and removal.
+- A desktop is added or removed on its own, with its own review. The one in use stays.
+- Your own bundles: select packages, "Save as bundle", give it a name. Saved for your user as
+  a plain list of package names (repository and AUR), so it can be copied to another PC.
+  Installing one goes through the normal review, build recipes included.
+- A bundle records which packages it installed itself. Those you already had, or that another
+  bundle or the system uses, are never offered for removal.
+- Deleting a bundle asks what to do with the packages it installed: keep them (default),
+  remove them after the usual review, or mark them as dependencies so that they show under
+  "No longer needed".
+
 ## Testing and done criteria
 
 Before finishing each phase: `bash -n`, ShellCheck (new files too, also in the release

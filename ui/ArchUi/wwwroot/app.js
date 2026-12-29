@@ -3,8 +3,6 @@
 const $ = id => document.getElementById(id);
 const labels = { ok: "OK", fail: "FAIL", note: "Note" };
 const loaded = new Set(["doctor", "packages"]);
-const chosen = new Set();
-const unwanted = new Set();
 let waiting = 0;
 
 function send(command, extra = {}) {
@@ -31,7 +29,7 @@ function ask(command) {
         $("run").disabled = true;
         $("doctor-status").textContent = "Checking...";
     } else {
-        $({ updates: "recheck", apps: "reload", desktops: "redesktops" }[command]).disabled = true;
+        $("recheck").disabled = true;
         $(`${command}-status`).textContent = "Looking...";
     }
     send(command);
@@ -80,59 +78,6 @@ const screens = {
         if (result.every) $("every").value = result.every;
     },
 
-    apps(result) {
-        $("reload").disabled = false;
-        chosen.clear();
-        unwanted.clear();
-        $("install").disabled = true;
-        $("remove").disabled = true;
-        const missing = result.apps.filter(a => !a.installed).length;
-        $("apps-status").textContent = result.error
-            ?? `${result.apps.length - missing} installed, ${missing} not installed. Tick to install, untick to remove.`;
-        const rows = result.apps.map(app => {
-            const box = element("input");
-            box.type = "checkbox";
-            box.checked = app.installed;
-            box.disabled = app.installed && app.locked;
-            box.addEventListener("change", () => {
-                // Only a change from how things are now counts.
-                const set = app.installed ? unwanted : chosen;
-                if (box.checked !== app.installed) set.add(app.name); else set.delete(app.name);
-                $("install").disabled = chosen.size === 0;
-                $("remove").disabled = unwanted.size === 0;
-            });
-            const label = element("label");
-            const state = [
-                app.installed ? "installed" : "",
-                app.default ? "default" : "",
-                app.removed && !app.installed ? "removed by you" : "",
-                app.installed && app.locked ? "required" : "",
-            ].filter(Boolean).join(", ");
-            label.append(box, element("span", app.name, "grow"), element("span", state, "dim"));
-            return [app.category, row("", label)];
-        });
-        // One heading for each category, installed or not.
-        const categories = [...new Set(result.apps.map(a => a.category))].sort();
-        $("list").replaceChildren(...categories.flatMap(category => [
-            element("li", category, "category"),
-            ...rows.filter(([c]) => c === category).map(([, item]) => item),
-        ]));
-    },
-
-    desktops(result) {
-        $("redesktops").disabled = false;
-        $("desktops-status").textContent = result.error
-            ?? "Adding updates the system first. Removing keeps your files and settings. You are asked before anything changes.";
-        $("desktop-list").replaceChildren(...result.desktops.map(desktop => {
-            const state = [desktop.installed ? "installed" : "", desktop.current ? "in use" : ""].filter(Boolean).join(", ");
-            const button = element("button", desktop.installed ? "Remove" : "Add");
-            button.type = "button";
-            button.disabled = desktop.installed && desktop.current;
-            button.addEventListener("click", () => openTask("desktops", { desktop: desktop.name }));
-            return row("", element("span", desktop.name, "grow"), element("span", state, "dim"), button);
-        }));
-    },
-
     // The tray asks for a screen.
     show(result) {
         if (result.screen !== "updates") return;
@@ -162,12 +107,8 @@ for (const tab of document.querySelectorAll("nav button")) {
 $("run").addEventListener("click", () => ask("doctor"));
 $("recheck").addEventListener("click", () => ask("updates"));
 $("every").addEventListener("change", () => send("every", { every: $("every").value }));
-$("reload").addEventListener("click", () => ask("apps"));
-$("redesktops").addEventListener("click", () => ask("desktops"));
 // Packages are updated in the window; newer helper commands alone still take a terminal.
 $("update").addEventListener("click", () => waiting ? upgradeAll() : send("update"));
-$("install").addEventListener("click", () => send("apppackages", { apps: [...chosen] }));
-$("remove").addEventListener("click", () => openTask("apps", { apps: [...unwanted] }));
 window.external.receiveMessage(message => {
     const { kind, data } = JSON.parse(message);
     screens[kind](data);

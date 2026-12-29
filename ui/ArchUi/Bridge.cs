@@ -5,7 +5,8 @@ using ArchUi.Packages;
 namespace ArchUi;
 
 public sealed record Request(string Command, string[]? Apps, string? Link, string? Desktop,
-    string? Term, string? Name, bool Aur, string[]? Install, string[]? InstallAur, string[]? Remove, bool Upgrade, bool Refresh, string[]? Setup = null, string? Every = null);
+    string? Term, string? Name, bool Aur, string[]? Install, string[]? InstallAur, string[]? Remove, bool Upgrade, bool Refresh, string[]? Setup = null, string? Every = null,
+    string? Bundle = null, bool Drop = false, string? Choice = null);
 
 /// Answers the page. It can ask for these things only, and nothing it sends reaches a
 /// command line or a browser unless this side had listed it first.
@@ -18,6 +19,9 @@ public sealed class Bridge(Action<string> send)
     private List<News> news = [];
     private List<Desktop> desktops = [];
     private Plan? plan;
+    private readonly Bundles bundles = Bundles.ForUser();
+    // For the bundle the plan is about: what it will bring in, and whether it goes afterwards.
+    private (string Name, List<string> Missing, bool Drop)? bundled;
     private ScriptTask? task;
 
     /// True while packages are being changed: the window must not close then.
@@ -51,15 +55,23 @@ public sealed class Bridge(Action<string> send)
                 case "every":
                     Reply("every", new { Every = await Updates.EveryAsync(request.Every) });
                     break;
-                case "apps":
-                    var list = await Apps.ListAsync();
-                    apps = list.Apps;
-                    Reply("apps", list);
+                case "bundles":
+                    var (report, listed, found) = await Curated.LoadAsync(bundles);
+                    (apps, desktops) = (listed, found);
+                    Reply("bundles", report);
                     break;
-                case "desktops":
-                    var found = await Desktops.ListAsync();
-                    desktops = found.Desktops;
-                    Reply("desktops", found);
+                case "bundlesave":
+                    var chosen = (request.Install ?? []).Select(n => new BundlePackage(n, false))
+                        .Concat((request.InstallAur ?? []).Select(n => new BundlePackage(n, true)));
+                    var saved = bundles.Save(request.Name, chosen);
+                    Reply("bundlesaved", new { request.Name, Error = saved ? null : "A name is letters, numbers, spaces and . _ + -, up to 40." });
+                    break;
+                case "bundledelete":
+                    Reply("bundledeleted", new { Error = await DeleteBundleAsync(request.Name, request.Choice) });
+                    break;
+                case "bundlefolder":
+                    Directory.CreateDirectory(bundles.Folder);
+                    Process.Start("xdg-open", [bundles.Folder]);
                     break;
                 case "catalog":
                     var (entries, problem) = await Catalog.LoadAsync(request.Refresh);
@@ -97,6 +109,12 @@ public sealed class Bridge(Action<string> send)
                     // Only listed, not yet installed apps are set up.
                     made = made with { Setup = [.. Apps.Installable(request.Setup ?? [], apps)] };
                     plan = made.Error is null ? made : null;
+                    bundled = null;
+                    if (bundles.Find(request.Bundle) is { } bundle)
+                    {
+                        var have = await Curated.InstalledAsync();
+                        bundled = (bundle.Name, [.. bundle.Packages.Select(p => p.Name).Where(n => !have.Contains(n))], request.Drop);
+                    }
                     Reply("plan", made);
                     break;
                 case "apply" when plan is not null:
@@ -104,6 +122,7 @@ public sealed class Bridge(Action<string> send)
                     var doing = plan;
                     plan = null;
                     var failure = await ChangeAsync(() => Applier.ApplyAsync(doing, line => Reply("log", new { Line = line })));
+                    if (failure is null) await RememberBundleAsync();
                     Reply("applied", new { Error = failure });
                     // Clears the update notice and the tray's list once nothing is waiting.
                     if (File.Exists("/usr/local/bin/arch-check-updates")) _ = Command.RunAsync("arch-check-updates");
@@ -157,6 +176,34 @@ public sealed class Bridge(Action<string> send)
                 lock (busy) busy.Remove(key);
             }
         }
+    }
+
+    // Only what a bundle itself installed is ever offered for removal, so that is noted.
+    private async Task RememberBundleAsync()
+    {
+        if (bundled is not var (name, missing, drop)) return;
+        bundled = null;
+        if (drop) bundles.Delete(name);
+        else bundles.Record(name, missing.Intersect(await Curated.InstalledAsync()));
+    }
+
+    // "release" marks what the bundle installed as dependencies, so pacman counts it as unused.
+    private async Task<string?> DeleteBundleAsync(string? name, string? choice)
+    {
+        if (choice is not ("keep" or "release") || bundles.Find(name) is null) return "No such bundle.";
+        if (choice == "release")
+        {
+            var (report, _, _) = await Curated.LoadAsync(bundles);
+            var ours = report.Mine.FirstOrDefault(b => b.Name == name)?.Removable ?? [];
+            if (ours.Count > 0)
+            {
+                var failure = await ChangeAsync(async () =>
+                    await Applier.RootAsync(line => Reply("log", new { Line = line }), ["asdeps", .. ours]) ? null : "The packages were not marked, so the bundle was kept.");
+                if (failure is not null) return failure;
+            }
+        }
+        bundles.Delete(name);
+        return null;
     }
 
     private async Task PreviewAsync(ScriptTask? wanted)

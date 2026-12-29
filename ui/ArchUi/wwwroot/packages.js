@@ -75,6 +75,11 @@ let afterCatalog = null;
 // Apps whose packages are being installed, and the marks made for them.
 let setupApps = [];
 let appMarks = [];
+// The own bundle being installed or removed, and whether it is deleted afterwards.
+let pendingBundle = null;
+// The bundle view that is open ("" is the table), and the views there are; see bundles.js.
+let view = "";
+const VIEWS = [["apps", "Apps"], ["desktops", "Desktops"], ["mine", "My bundles"]];
 
 // Set by "Update now": the whole upgrade and nothing else, so it can start from the table.
 let direct = false;
@@ -89,7 +94,9 @@ function upgradeAll() {
     extraOf.clear();
     appMarks = [];
     setupApps = [];
+    pendingBundle = null;
     note = "";
+    if (view) showView("");
     filter = "upgradable";
     drawFilters();
     afterCatalog = () => { markUpgrades(); direct = true; status(); };
@@ -97,14 +104,15 @@ function upgradeAll() {
     document.querySelector('nav button[data-screen="packages"]').click();
 }
 
-// From the Apps screen: mark what the apps need and show the review.
-function reviewApps(apps, packages) {
+// From a bundle: mark its packages and show the review.
+function reviewApps(apps, packages, { action = "install", bundle = null, drop = false } = {}) {
     if (working) return;
     showPreview(false);
     direct = false;
     document.querySelector('nav button[data-screen="packages"]').click();
     const go = () => {
         setupApps = apps;
+        pendingBundle = bundle && { bundle, drop };
         appMarks = packages.map(p => p.name);
         for (const p of packages) {
             // The AUR list may not be in yet.
@@ -114,7 +122,7 @@ function reviewApps(apps, packages) {
                     explicit: false, orphan: false, upgradable: false, category: "",
                 });
             }
-            marks.set(p.name, "install");
+            marks.set(p.name, action);
         }
         draw();
         status();
@@ -312,6 +320,7 @@ function openMenu(x, y) {
         item("Mark for upgrade", packages.filter(p => p.upgradable), "upgrade"),
         item("Mark for removal", packages.filter(p => p.installed), "remove"),
         item("Unmark", packages.filter(p => marks.has(p.name)), null),
+        [several ? `Save as bundle (${packages.length})…` : "Save as bundle…", packages.length > 0, () => openSave(packages)],
     ];
     $("menu").replaceChildren(...items.map(([text, allowed, run]) => {
         const button = element("button", text);
@@ -325,14 +334,24 @@ function openMenu(x, y) {
     $("menu").style.top = `${Math.min(y, window.innerHeight - 160)}px`;
 }
 
+function filterButton(text, current, choose) {
+    const button = element("button", text);
+    button.type = "button";
+    if (current) button.setAttribute("aria-current", "true");
+    button.addEventListener("click", choose);
+    return button;
+}
+
 function drawFilters() {
-    $("filters").replaceChildren(...FILTERS.flatMap(([title, list]) => [element("h2", title), ...list.map(([id, text]) => {
-        const button = element("button", text);
-        button.type = "button";
-        if (id === filter) button.setAttribute("aria-current", "true");
-        button.addEventListener("click", () => { filter = id; drawFilters(); refilter(); });
-        return button;
-    })]));
+    const open = view;
+    const top = [element("h2", "Curated"), ...VIEWS.map(([id, text]) => filterButton(text, id === open, () => showView(id)))];
+    $("filters").replaceChildren(...top, ...FILTERS.flatMap(([title, list]) => [element("h2", title),
+        ...list.map(([id, text]) => filterButton(text, !open && id === filter, () => {
+            filter = id;
+            if (open) showView("");
+            drawFilters();
+            refilter();
+        }))]));
 }
 
 function drawHead() {
@@ -360,6 +379,9 @@ Object.assign(screens, {
         refilter();
         // The AUR rows were thrown away with the rest, so they are asked for again.
         loadAur(refreshing);
+        // What is installed may have changed, so the bundles are looked up again.
+        if (curated) send("bundles");
+        if (view) drawBundles();
         if (result.error) $("found-status").textContent = result.error;
         if (afterCatalog) {
             const next = afterCatalog;

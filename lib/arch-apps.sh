@@ -10,13 +10,14 @@
 #   arch-apps --status   (every app as "name installed default removed locked category", tab separated)
 # For Arch Control, which installs the packages itself after showing them:
 #   arch-apps --packages app,app           the missing packages, "repo NAME" or "aur NAME"
+#   arch-apps --contents                   every app as "name repo-packages aur-packages"
 #   arch-apps --setup app,app              sets the apps up once their packages are installed
 #   arch-apps --remove app,app --preview   shows what --remove would do, and changes nothing
 set -euo pipefail
 
-# --status, --packages and --preview only read, so they need no sudo.
+# --status, --packages, --contents and --preview only read, so they need no sudo.
 reads=no
-if [[ ${1:-} == --status || ${1:-} == --packages || " $* " == *" --preview "* ]]; then reads=yes; fi
+if [[ ${1:-} == --status || ${1:-} == --packages || ${1:-} == --contents || " $* " == *" --preview "* ]]; then reads=yes; fi
 [[ $EUID -eq 0 || $reads == yes ]] || exec sudo bash "$0" "$@"
 HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 LISTS=""
@@ -31,11 +32,12 @@ RELEASE_DEFAULTS=$DIR/defaults.conf
 if [[ $DIR == */lib && ! -f $RELEASE_DEFAULTS ]]; then RELEASE_DEFAULTS=${DIR%/lib}/defaults.conf; fi
 USER_NAME=${SUDO_USER:-}
 [[ $reads == yes || ( -n $USER_NAME && $USER_NAME != root ) ]] || { echo "Run this as your normal user (it uses sudo)."; exit 1; }
-list_only=no assume_yes=no only="" status=no remove="" packages="" setup="" remember=""
+list_only=no assume_yes=no only="" status=no contents=no remove="" packages="" setup="" remember=""
 while (($#)); do
     case $1 in
         --list) list_only=yes ;;
         --status) status=yes ;;
+        --contents) contents=yes ;;
         --packages) packages=${2:-}; [[ -n $packages ]] || { echo "--packages needs app names."; exit 1; }; shift ;;
         --setup) setup=${2:-}; [[ -n $setup ]] || { echo "--setup needs app names."; exit 1; }; shift ;;
         --remember) remember=${2:-}; [[ -n $remember ]] || { echo "--remember needs app names."; exit 1; }; shift ;;
@@ -91,6 +93,12 @@ if [[ $status == yes ]]; then
         if is_removed "$app"; then gone=yes; fi
         if is_locked "$app"; then locked=yes; fi
         printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$app" "$here" "$standard" "$gone" "$locked" "${APP_CATEGORY[$app]:-Other}"
+    done
+    exit 0
+fi
+if [[ $contents == yes ]]; then
+    for app in $(printf '%s\n' "${!APP_REPO[@]}" "${!APP_AUR[@]}" | sort -u); do
+        printf '%s\t%s\t%s\n' "$app" "${APP_REPO[$app]:-}" "${APP_AUR[$app]:-}"
     done
     exit 0
 fi

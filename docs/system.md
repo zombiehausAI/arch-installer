@@ -99,7 +99,7 @@ or `arch-tools update` when you are ready.
 ### Arch Control
 
 An optional graphical front end, asked about during an install with a desktop (answers key
-`install_ui`, default no). It has five screens and a tray icon. Packages are installed, removed and
+`install_ui`, default no). It has three screens and a tray icon. Packages are installed, removed and
 updated in the window, and so are apps and desktops. Only newer helper commands open a terminal, where you see it
 happen and answer the questions.
 
@@ -113,15 +113,7 @@ happen and answer the questions.
   helper commands waiting, **Update now** runs `arch-tools update`. The mirror refresh and package
   cache cleaning of `arch-update` are not part of it.
 - **Packages:** a package manager for the repositories and the AUR ([below](#package-screen)).
-- **Apps:** every application [`arch-apps`](packages.md) knows, by category, and whether it is
-  installed. Tick
-  the ones you want and press **Install selected**. Untick installed ones and
-  press **Remove unchecked** ([removing apps](#removing-apps)). `git` and `base-devel` are locked.
-  Installing shows the Packages review (AUR recipes included), then sets the apps up
-  (`arch-apps --setup`). Removing shows what `arch-apps --remove` would do before anything runs.
-- **Desktops:** which desktops are installed, with **Add** or **Remove** for each
-  ([`arch-desktop`](#adding-and-removing-desktops-later)). The one you are using cannot be
-  removed from inside it. You see what it would do first; it then runs in the window.
+  Apps and desktops are under **Curated** there ([below](#curated-bundles-and-your-own)).
 
 - **Start it:** "Arch Control" in the app menu, or `arch-ui`.
 - **Tray icon:** there while the window is open, or while the [update check](#update-check)
@@ -204,6 +196,28 @@ it will do.
   offers to try again.
 - **While applying** the window cannot be closed and there is no cancel. The log is in the window,
   and pacman's part also in `/var/log/arch-pkg.log`.
+
+### Curated bundles and your own
+
+**Curated**, at the top of the package screen's sidebar, lists sets of packages. Each row says
+whether it is installed, and selecting it shows what is in it.
+
+- **Apps:** every application [`arch-apps`](packages.md) knows. Select one or more (Ctrl or
+  Shift) and press **Install** or **Remove** ([removing apps](#removing-apps)). Installing shows
+  the usual review (AUR recipes included), then sets the apps up (`arch-apps --setup`).
+  Removing shows what `arch-apps --remove` would do before anything runs. `git` and
+  `base-devel` are locked.
+- **Desktops:** **Add** or **Remove** one at a time, with its own review
+  ([`arch-desktop`](#adding-and-removing-desktops-later)). The one you are using cannot be
+  removed from inside it.
+- **My bundles:** your own sets. In the package table, select packages, right-click and choose
+  **Save as bundle**. An existing name adds to it. Installing one installs what is missing.
+  - Each is a plain list in `~/.config/arch-control/bundles/`, one package a line (`aur:name`
+    for the AUR). Copy a file to another PC to have it there (**Open folder**, then **Refresh**).
+  - **Remove its packages** offers only what that bundle installed itself, and not what another
+    bundle, an installed app or desktop, or a package that stays needs.
+  - **Delete bundle** asks what to do with those: keep them, remove them, or mark them as
+    dependencies, so that they show under "No longer needed".
 
 ### Updating the helper commands
 

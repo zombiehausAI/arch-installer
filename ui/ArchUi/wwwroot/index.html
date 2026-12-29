@@ -11,8 +11,6 @@
         <button type="button" data-screen="doctor" aria-current="page">Health</button>
         <button type="button" data-screen="updates">Updates</button>
         <button type="button" data-screen="packages">Packages</button>
-        <button type="button" data-screen="apps">Apps</button>
-        <button type="button" data-screen="desktops">Desktops</button>
     </nav>
     <p id="error" role="alert"></p>
 
@@ -54,9 +52,20 @@
                 <span id="reloading-text" role="status"></span>
                 <button id="retry" type="button" hidden>Try again</button>
             </div>
+            <div id="save-bar" hidden>
+                <span id="save-label"></span>
+                <input id="save-name" type="text" maxlength="40" placeholder="Name" aria-label="Bundle name">
+                <button id="save-ok" type="button">Save</button>
+                <button id="save-cancel" type="button">Cancel</button>
+            </div>
             <div class="manager">
                 <nav id="filters" aria-label="Filters"></nav>
-                <div class="main">
+                <div class="main" id="bundleview" hidden>
+                    <div class="toolbar" id="bundle-actions"></div>
+                    <ul id="bundle-list"></ul>
+                    <div class="detail"><div id="bundle-details"></div></div>
+                </div>
+                <div class="main" id="packagetable">
                     <div class="head" id="head"></div>
                     <div id="table" tabindex="0" role="grid" aria-label="Packages"><div id="rows"></div></div>
                     <div class="detail">
@@ -84,21 +93,6 @@
         </div>
     </section>
 
-    <section id="apps" hidden>
-        <header>
-            <h1>Apps</h1>
-            <div><button id="reload" type="button">Refresh</button> <button id="install" type="button" disabled>Install selected</button> <button id="remove" type="button" disabled>Remove unchecked</button></div>
-        </header>
-        <p id="apps-status" role="status"></p>
-        <ul id="list"></ul>
-    </section>
-
-    <section id="desktops" hidden>
-        <header><h1>Desktops</h1><button id="redesktops" type="button">Refresh</button></header>
-        <p id="desktops-status" role="status"></p>
-        <ul id="desktop-list"></ul>
-    </section>
-
     <section id="task" hidden>
         <header>
             <h1 id="task-title"></h1>
@@ -113,6 +107,7 @@
     <script src="app.js"></script>
     <script src="packages.js"></script>
     <script src="tasks.js"></script>
+    <script src="bundles.js"></script>
     <script src="apply.js"></script>
 </body>
 </html>
