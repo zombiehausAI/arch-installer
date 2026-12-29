@@ -45,6 +45,8 @@
                 <button id="reload-catalog" type="button">Reload</button>
                 <button id="mark-upgrades" type="button">Mark all upgrades</button>
                 <button id="review" type="button" disabled>Apply…</button>
+                <button id="bundle-create" type="button" disabled>Create bundle…</button>
+                <button id="bundle-add" type="button" disabled>Add to bundle…</button>
                 <span class="grow"></span>
                 <input id="term" type="search" placeholder="Search" aria-label="Search">
             </div>
@@ -55,6 +57,7 @@
             <div id="save-bar" hidden>
                 <span id="save-label"></span>
                 <input id="save-name" type="text" maxlength="40" placeholder="Name" aria-label="Bundle name">
+                <select id="save-into" aria-label="Bundle" hidden></select>
                 <button id="save-ok" type="button">Save</button>
                 <button id="save-cancel" type="button">Cancel</button>
             </div>

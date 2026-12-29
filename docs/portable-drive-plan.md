@@ -129,7 +129,7 @@ Done in the development builds.
   listed in the details pane. Not real pacman meta packages: the lists in `apps.sh` and
   `desktop.sh` stay the source, and `arch-apps` and `arch-desktop` still do setup and removal.
 - A desktop is added or removed on its own, with its own review. The one in use stays.
-- Your own bundles: select packages, "Save as bundle", give it a name. Saved for your user as
+- Your own bundles: select packages, "Create bundle" or "Add to bundle". Saved for your user as
   a plain list of package names (repository and AUR), so it can be copied to another PC.
   Installing one goes through the normal review, build recipes included.
 - A bundle records which packages it installed itself. Those you already had, or that another

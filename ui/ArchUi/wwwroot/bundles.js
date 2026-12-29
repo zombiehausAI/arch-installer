@@ -5,7 +5,9 @@ let curated = null; // as the app sent it
 const chosenBundles = new Set();
 let bundleAnchor = null;
 let deleting = false;
-let saving = []; // the packages "Save as bundle" was chosen for
+let saving = []; // the packages a bundle is being made of
+let adding = false; // to one that exists, rather than a new one
+let target = ""; // the bundle "Add packages" was pressed on
 
 const isInstalled = name => !!byName.get(name)?.installed;
 
@@ -14,6 +16,9 @@ function showView(name) {
     chosenBundles.clear();
     bundleAnchor = null;
     deleting = false;
+    $("save-bar").hidden = true;
+    $("bundle-create").hidden = !!view;
+    $("bundle-add").hidden = !!view;
     $("packagetable").hidden = !!view;
     $("bundleview").hidden = !view;
     drawFilters();
@@ -112,6 +117,8 @@ function drawBundleActions() {
         const b = rows[0]?.item;
         const missing = b ? b.packages.filter(p => !isInstalled(p.name)) : [];
         buttons = [
+            action("Create bundle…", true, () => startPicking("")),
+            action("Add to bundle…", !!b, () => startPicking(b.name)),
             action("Install", missing.length, () => reviewApps([], missing, { bundle: b.name })),
             action("Remove its packages", b?.removable.length, () => removeBundle(b, false)),
             action("Delete bundle…", !!b, () => { deleting = true; drawBundleDetails(); }),
@@ -134,7 +141,7 @@ function drawBundleDetails() {
     if (curated?.error) panel.append(element("p", curated.error, "warning"));
     if (rows.length !== 1) {
         const hint = view === "mine" && curated && !curated.mine.length
-            ? "No bundles yet. In All, select packages, right-click and choose \"Save as bundle\"."
+            ? "No bundles yet. Press \"Create bundle\" and select the packages for it."
             : rows.length ? `${rows.length} selected.` : "Select one to see what is in it.";
         panel.append(element("p", hint));
         return;
@@ -158,18 +165,51 @@ function drawBundleDetails() {
     panel.append(list);
 }
 
-// "Save as bundle" from the package table: ask for a name.
-function openSave(packages) {
+// From My bundles to the table, to select what goes in.
+function startPicking(name) {
+    target = name;
+    showView("");
+    $("error").textContent = "";
+    note = name ? `select packages, then "Add to bundle" for ${name}` : `select packages, then "Create bundle"`;
+    status();
+}
+
+// Create asks for a new name, Add for one of the bundles there are.
+function openSave(packages, add) {
     saving = packages.map(p => ({ name: p.name, aur: p.repo === "AUR" }));
+    adding = add;
+    const count = saving.length === 1 ? "1 package" : `${saving.length} packages`;
     $("save-bar").hidden = false;
-    $("save-label").textContent = `Save ${saving.length} package(s) as a bundle. An existing name adds to it.`;
+    $("save-label").textContent = add ? `Add ${count} to` : `Create a bundle of ${count}`;
+    $("save-ok").textContent = add ? "Add" : "Create";
+    $("save-name").hidden = add;
+    $("save-into").hidden = !add;
     $("save-name").value = "";
-    $("save-name").focus?.();
+    if (!add) $("save-name").focus?.();
+    else if (!curated) send("bundles");
+    drawChoices();
+}
+
+function drawChoices() {
+    const names = (curated?.mine ?? []).map(b => b.name);
+    $("save-into").replaceChildren(...names.map(name => {
+        const option = element("option", name);
+        option.value = name;
+        return option;
+    }));
+    $("save-into").value = names.includes(target) ? target : names[0] ?? "";
+    if (adding) {
+        $("save-ok").disabled = !names.length;
+        if (curated && !names.length) $("save-label").textContent = "There is no bundle yet. Use Create bundle.";
+    } else {
+        $("save-ok").disabled = false;
+    }
 }
 
 function saveBundle() {
     send("bundlesave", {
-        name: $("save-name").value.trim(),
+        name: adding ? $("save-into").value : $("save-name").value.trim(),
+        choice: adding ? "add" : "create",
         install: saving.filter(p => !p.aur).map(p => p.name),
         installAur: saving.filter(p => p.aur).map(p => p.name),
     });
@@ -178,6 +218,7 @@ function saveBundle() {
 Object.assign(screens, {
     bundles(result) {
         curated = result;
+        if (!$("save-bar").hidden) drawChoices();
         if (view) drawBundles();
     },
 
@@ -186,7 +227,8 @@ Object.assign(screens, {
             $("error").textContent = result.error;
             return;
         }
-        $("save-bar").hidden = true;
+        target = "";
+        note = "";
         curated = null;
         showView("mine");
         chosenBundles.add(result.name);
@@ -204,6 +246,8 @@ Object.assign(screens, {
     },
 });
 
+$("bundle-create").addEventListener("click", () => openSave(pickedPackages(), false));
+$("bundle-add").addEventListener("click", () => openSave(pickedPackages(), true));
 $("save-ok").addEventListener("click", saveBundle);
 $("save-cancel").addEventListener("click", () => { $("save-bar").hidden = true; });
 $("save-name").addEventListener("keydown", e => { if (e.key === "Enter") saveBundle(); });

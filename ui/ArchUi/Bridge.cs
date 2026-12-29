@@ -63,8 +63,12 @@ public sealed class Bridge(Action<string> send)
                 case "bundlesave":
                     var chosen = (request.Install ?? []).Select(n => new BundlePackage(n, false))
                         .Concat((request.InstallAur ?? []).Select(n => new BundlePackage(n, true)));
-                    var saved = bundles.Save(request.Name, chosen);
-                    Reply("bundlesaved", new { request.Name, Error = saved ? null : "A name is letters, numbers, spaces and . _ + -, up to 40." });
+                    // Creating never changes a bundle that is already there.
+                    var taken = request.Choice == "create" && bundles.Find(request.Name) is not null;
+                    var saved = !taken && bundles.Save(request.Name, chosen);
+                    Reply("bundlesaved", new { request.Name, Error = saved ? null : taken
+                        ? $"There is already a bundle named {request.Name}. Use Add to bundle."
+                        : "A name is letters, numbers, spaces and . _ + -, up to 40." });
                     break;
                 case "bundledelete":
                     Reply("bundledeleted", new { Error = await DeleteBundleAsync(request.Name, request.Choice) });

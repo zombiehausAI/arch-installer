@@ -84,7 +84,7 @@ dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; padding: 10px; border: 1px solid var(--note); max-height: 340px; overflow: auto; }
 #log { max-height: 55vh; }
 #save-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-#save-bar input { width: 260px; padding: 3px 8px; }
+#save-bar input, #save-bar select { width: 260px; padding: 3px 8px; }
 #bundle-list { flex: 1; min-height: 0; overflow: auto; }
 #bundle-list li { padding: 4px 12px; cursor: default; user-select: none; }
 #bundle-list li.selected { background: Highlight; color: HighlightText; }

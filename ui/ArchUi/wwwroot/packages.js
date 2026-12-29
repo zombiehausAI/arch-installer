@@ -166,6 +166,9 @@ function loadAur(refresh) {
 }
 
 function status() {
+    // Before the lists are all in, too: what is selected can go into a bundle.
+    $("bundle-create").disabled = !picked.size;
+    $("bundle-add").disabled = !picked.size;
     if (loading || aurLoading) return;
     const count = action => [...marks.values()].filter(a => a === action).length;
     const installed = [...byName.values()].filter(p => p.installed).length;
@@ -320,7 +323,8 @@ function openMenu(x, y) {
         item("Mark for upgrade", packages.filter(p => p.upgradable), "upgrade"),
         item("Mark for removal", packages.filter(p => p.installed), "remove"),
         item("Unmark", packages.filter(p => marks.has(p.name)), null),
-        [several ? `Save as bundle (${packages.length})…` : "Save as bundle…", packages.length > 0, () => openSave(packages)],
+        [several ? `Create bundle (${packages.length})…` : "Create bundle…", packages.length > 0, () => openSave(packages, false)],
+        [several ? `Add to bundle (${packages.length})…` : "Add to bundle…", packages.length > 0, () => openSave(packages, true)],
     ];
     $("menu").replaceChildren(...items.map(([text, allowed, run]) => {
         const button = element("button", text);
@@ -331,7 +335,7 @@ function openMenu(x, y) {
     }));
     $("menu").hidden = false;
     $("menu").style.left = `${Math.min(x, window.innerWidth - 220)}px`;
-    $("menu").style.top = `${Math.min(y, window.innerHeight - 160)}px`;
+    $("menu").style.top = `${Math.min(y, window.innerHeight - 190)}px`;
 }
 
 function filterButton(text, current, choose) {

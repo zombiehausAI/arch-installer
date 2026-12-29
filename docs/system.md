@@ -210,8 +210,10 @@ whether it is installed, and selecting it shows what is in it.
 - **Desktops:** **Add** or **Remove** one at a time, with its own review
   ([`arch-desktop`](#adding-and-removing-desktops-later)). The one you are using cannot be
   removed from inside it.
-- **My bundles:** your own sets. In the package table, select packages, right-click and choose
-  **Save as bundle**. An existing name adds to it. Installing one installs what is missing.
+- **My bundles:** your own sets. In the package table, select packages and press **Create
+  bundle** (a new name) or **Add to bundle** (one you have); both are in the right-click menu
+  too. **Create bundle** and **Add to bundle** under My bundles take you to the table to select
+  them. Installing a bundle installs what is missing.
   - Each is a plain list in `~/.config/arch-control/bundles/`, one package a line (`aur:name`
     for the AUR). Copy a file to another PC to have it there (**Open folder**, then **Refresh**).
   - **Remove its packages** offers only what that bundle installed itself, and not what another
