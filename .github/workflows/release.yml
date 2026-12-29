@@ -2,7 +2,7 @@ name: release
 
 on:
   push:
-    branches: [main]
+    branches: [main, development]
     tags: ['v*']
   pull_request:
 
@@ -24,12 +24,15 @@ jobs:
       - name: ShellCheck
         run: |
           shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
-              lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-check-updates.sh lib/install-tools.sh lib/install-ui.sh lib/arch-pkg.sh lib/remove-apps.sh lib/nvidia.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
-              lib/hyprland.sh tests/run.sh tests/clean.sh
+              lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-channel.sh lib/arch-check-updates.sh lib/install-tools.sh lib/install-ui.sh lib/arch-pkg.sh lib/remove-apps.sh lib/nvidia.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
+              lib/hyprland.sh lib/live.sh tests/run.sh tests/clean.sh
 
-  # Runs when VERSION changes on main (or a v* tag is pushed) and the release is missing.
+  # On main (or a pushed v* tag): runs when VERSION changes and the release is missing.
+  # On development: every push publishes a pre-release for testing, which arch-channel installs.
   release:
     if: github.event_name == 'push'
+    # One at a time, so two quick pushes cannot take the same development number.
+    concurrency: release-${{ github.ref }}
     needs: check
     runs-on: ubuntu-latest
     permissions:
@@ -41,7 +44,17 @@ jobs:
       - name: Work out the version
         id: version
         run: |
-          tag="v$(tr -d '[:space:]' < VERSION)"
+          version=$(tr -d '[:space:]' < VERSION)
+          prerelease=no
+          if [[ $GITHUB_REF == refs/heads/development ]]; then
+              # DEV_VERSION is the release being worked towards; the number counts its builds.
+              base=$(tr -d '[:space:]' < DEV_VERSION)
+              tags=$(gh release list --limit 100 --json tagName --jq '.[].tagName')
+              last=$(sed -n "s/^v${base//./\\.}-dev-0*\([0-9]*\)$/\1/p" <<< "$tags" | sort -n | tail -n 1)
+              version=$(printf '%s-dev-%02d' "$base" $((${last:-0} + 1)))
+              prerelease=yes
+          fi
+          tag=v$version
           if [[ $GITHUB_REF == refs/tags/v* && $GITHUB_REF_NAME != "$tag" ]]; then
               echo "::error::Tag $GITHUB_REF_NAME does not match VERSION ($tag)"
               exit 1
@@ -52,7 +65,11 @@ jobs:
           else
               echo "publish=yes" >> "$GITHUB_OUTPUT"
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          {
+              echo "tag=$tag"
+              echo "version=$version"
+              echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/setup-dotnet@v6
         if: steps.version.outputs.publish == 'yes'
         with:
@@ -61,18 +78,32 @@ jobs:
         if: steps.version.outputs.publish == 'yes'
         run: |
           dotnet publish ui/ArchUi -c Release -r linux-x64 --self-contained \
-              -p:Version="$(tr -d '[:space:]' < VERSION)" -o "$RUNNER_TEMP/arch-ui"
+              -p:Version="${{ steps.version.outputs.version }}" -o "$RUNNER_TEMP/arch-ui"
           tar -czf arch-ui-linux-x64.tar.gz -C "$RUNNER_TEMP" arch-ui
           sha256sum arch-ui-linux-x64.tar.gz > arch-ui-linux-x64.tar.gz.sha256
       - name: Build the tar
         if: steps.version.outputs.publish == 'yes'
         run: |
-          git archive --format=tar.gz --prefix=arch-installer/ \
-              -o arch-installer.tar.gz HEAD arch-install.sh arch-install.conf.example defaults.conf lib docs README.md LICENSE VERSION
+          stage=$RUNNER_TEMP/stage
+          mkdir "$stage"
+          git archive --prefix=arch-installer/ HEAD arch-install.sh arch-install.conf.example defaults.conf \
+              lib docs README.md LICENSE VERSION | tar -x -C "$stage"
+          # A pre-release carries its own number; VERSION in git stays as it is.
+          echo "${{ steps.version.outputs.version }}" > "$stage/arch-installer/VERSION"
+          tar -czf arch-installer.tar.gz -C "$stage" --owner=0 --group=0 arch-installer
           sha256sum arch-installer.tar.gz > arch-installer.tar.gz.sha256
       - name: Publish the release
         if: steps.version.outputs.publish == 'yes'
         run: |
+          flags=()
+          if [[ ${{ steps.version.outputs.prerelease }} == yes ]]; then flags=(--prerelease --latest=false); fi
           gh release create "${{ steps.version.outputs.tag }}" arch-installer.tar.gz arch-installer.tar.gz.sha256 \
               arch-ui-linux-x64.tar.gz arch-ui-linux-x64.tar.gz.sha256 \
-              --target "$GITHUB_SHA" --generate-notes
+              --target "$GITHUB_SHA" --generate-notes "${flags[@]}"
+      - name: Keep the five newest pre-releases
+        if: steps.version.outputs.prerelease == 'yes'
+        run: |
+          gh release list --limit 100 --json tagName,isPrerelease \
+              --jq '.[] | select(.isPrerelease and (.tagName | test("-dev-"))) | .tagName' \
+              | sort -V | head -n -5 \
+              | while read -r old; do gh release delete "$old" --yes --cleanup-tag; done

@@ -18,8 +18,10 @@ if [[ -z $TARGET && ! -f /etc/arch-release ]]; then
     exit 1
 fi
 
+PUT=()
 put() { # put MODE SOURCE DESTINATION
     install -D -m "$1" "$SRC/$2" "$TARGET$3"
+    PUT+=("$3")
     echo "  installed $3"
 }
 put 755 arch-doctor.sh /usr/local/sbin/arch-doctor
@@ -27,6 +29,7 @@ put 755 arch-rollback.sh /usr/local/sbin/arch-rollback
 put 755 arch-update.sh /usr/local/bin/arch-update
 put 755 arch-apps.sh /usr/local/bin/arch-apps
 put 755 arch-tools.sh /usr/local/bin/arch-tools
+put 755 arch-channel.sh /usr/local/bin/arch-channel
 put 755 arch-desktop.sh /usr/local/bin/arch-desktop
 put 755 arch-check-updates.sh /usr/local/bin/arch-check-updates
 # The timer is enabled for every user the first time only, so that
@@ -53,9 +56,16 @@ put 644 install-ui.sh /usr/local/lib/arch-installer/install-ui.sh
 if [[ -f $SRC/../defaults.conf ]]; then put 644 ../defaults.conf /usr/local/lib/arch-installer/defaults.conf; fi
 if [[ -f $SRC/../VERSION ]]; then
     install -D -m 644 "$SRC/../VERSION" "$TARGET/usr/local/lib/arch-installer/VERSION"
+    # A development pre-release keeps updating from development, however it got here.
+    if grep -q -- '-dev-' "$SRC/../VERSION"; then
+        install -d "$TARGET/etc/arch-installer"
+        echo development > "$TARGET/etc/arch-installer/channel"
+    fi
 fi
 if [[ -f $TARGET/usr/local/sbin/arch-sign-boot ]]; then put 755 sign-boot.sh /usr/local/sbin/arch-sign-boot; fi
 if [[ -f $TARGET/usr/local/sbin/arch-remove-old ]]; then put 755 remove-old.sh /usr/local/sbin/arch-remove-old; fi
+# For arch-channel, to remove what another release does not have.
+printf '%s\n' "${PUT[@]}" > "$TARGET/usr/local/lib/arch-installer/installed-files"
 if [[ -z $TARGET ]]; then
     for tool in paru snapper checkupdates; do
         command -v "$tool" >/dev/null || echo "Note: $tool is not installed; arch-update, arch-doctor and arch-rollback skip what needs it."

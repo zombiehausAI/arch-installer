@@ -2,7 +2,8 @@
 # Installed as arch-tools. Checks for a newer release of this installer and updates the helper
 # commands (arch-doctor, arch-update, arch-apps, ...) from it. It changes only those commands,
 # their lists and the weekly update check units, nothing else on the system. The download is checked against the SHA-256 published
-# with the release. A fork sets update_repo=owner/name in its defaults.conf.
+# with the release. A fork sets update_repo=owner/name in its defaults.conf. arch-channel
+# chooses between the released versions and the development pre-releases.
 #   arch-tools [check|update] [--file TARBALL]   (--file: use a tarball you downloaded)
 #   arch-tools [update] --install-ui             (adds or repairs Arch Control)
 # update asks once whether you want Arch Control, and keeps it current if it is installed.
@@ -45,14 +46,16 @@ tmp=$(mktemp -d)
 trap 'rm -rf "${tmp:?}"' EXIT
 
 if [[ -z $file ]]; then
-    tag=$(curl -fsSL --max-time 15 "https://api.github.com/repos/$REPO/releases/latest" \
-        | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1) || tag=""
+    channel=$(cat /etc/arch-installer/channel 2>/dev/null || echo stable)
+    tag=$(arch-channel tag "$channel") || tag=""
     [[ -n $tag ]] || { echo "Could not find the latest release (no network, or no release yet)."; exit 1; }
     latest=${tag#v}
+    [[ $channel == stable ]] || echo "Channel:         $channel"
     echo "Installed tools: $have"
     echo "Latest release:  $latest"
     if [[ $have == "$latest" ]]; then echo "Up to date."; up_to_date; fi
-    if [[ $have != unknown && $(printf '%s\n%s\n' "$have" "$latest" | sort -V | tail -n 1) == "$have" ]]; then
+    # On the development channel any other build counts, older ones too.
+    if [[ $channel == stable && $have != unknown && $(printf '%s\n%s\n' "$have" "$latest" | sort -V | tail -n 1) == "$have" ]]; then
         echo "The installed tools are newer than the latest release."; up_to_date
     fi
     [[ $cmd == update ]] || { echo "Update available. Run: arch-tools update"; exit 0; }

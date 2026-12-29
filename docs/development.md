@@ -23,6 +23,7 @@
 | `lib/sign-boot.sh` | Installed as `arch-sign-boot` |
 | `lib/shell-colors.sh` | Installed as `/etc/profile.d/gentoo-colors.sh` |
 | `lib/arch-doctor.sh`, `arch-update.sh`, `arch-rollback.sh`, `arch-apps.sh`, `arch-desktop.sh`, `arch-tools.sh`, `arch-check-updates.sh` | Installed as the helper commands |
+| `lib/arch-channel.sh` | Installed as `arch-channel`: chooses stable releases or development pre-releases |
 | `lib/nvidia.sh` | NVIDIA detection and driver (experimental). `PCI_DEVICES` points detection at a fake tree |
 | `lib/arch-pkg.sh` | Root helper of the package screen |
 | `lib/live.sh` | Differences between live systems (tools, live disk, Arch bootstrap image) |
@@ -34,6 +35,7 @@
 | `lib/system.sh` | pacstrap, configuration, reboot |
 | `tests/` | The KVM test suite ([testing](testing.md)); `tests/clean.sh` frees its space |
 | `VERSION` | Release number |
+| `DEV_VERSION` | On `development`: the release being worked towards |
 
 ## Code style
 
@@ -68,6 +70,22 @@ git commit -am "Release 0.2.0" && git push
 ```
 
 Pushing a `v*` tag by hand also works, but the tag must match `VERSION`.
+
+## Testing the development branch
+
+Every push to `development` publishes a pre-release named `v<DEV_VERSION>-dev-<number>`
+(`v2.0.0-dev-01`, `-02`, ...), with the same files as a release. Stable systems never see it,
+and only the five newest are kept. `DEV_VERSION` is the release being worked towards; `VERSION`
+stays at the last release, so merging to `main` publishes nothing until it is changed.
+
+- **First time, on a system with a released version:** download `arch-installer.tar.gz` from the
+  pre-release and run `arch-tools update --file arch-installer.tar.gz`.
+- **Switch:** `arch-channel stable` or `arch-channel development`. `arch-channel` alone shows the
+  channel.
+- **Update:** `arch-tools update` follows the channel.
+- A switch changes the helper commands and Arch Control only, not packages or system settings.
+- To install a new system from development, use the pre-release tar. A git checkout says it is
+  the released version.
 
 ## Known gaps
 
