@@ -13,7 +13,9 @@ public static class Doctor
         var standIn = Environment.GetEnvironmentVariable("ARCH_UI_DOCTOR");
         if (standIn is null && !File.Exists(Tool)) return Fail($"{Tool} is not installed.");
         var (code, output, errors) = standIn is null
-            ? await Command.RunAsync("pkexec", Tool)
+            // Through arch-pkg where it can, so that one password covers the whole app.
+            ? await Command.RunAsync("pkexec", Helpers.Has("arch-pkg", "doctor)", "/usr/local/sbin")
+                ? ["/usr/local/sbin/arch-pkg", "doctor"] : [Tool])
             : await Command.RunAsync(standIn);
         if (code is null) return Fail($"Could not start the check: {errors}");
         var sections = DoctorReport.Parse(output);

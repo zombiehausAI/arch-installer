@@ -110,6 +110,26 @@ cat > "$TARGET/usr/share/polkit-1/actions/local.arch-control.pkg.policy" <<'POLI
   </action>
 </policyconfig>
 POLICY
+# Never covered by an earlier password: its own program, with its own rule.
+install -m 755 "$SRC/arch-pkg-ask.sh" "$TARGET/usr/local/sbin/arch-pkg-ask"
+cat > "$TARGET/usr/share/polkit-1/actions/local.arch-control.ask.policy" <<'POLICY'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <action id="local.arch-control.ask">
+    <description>Turn the firewall off or add a device rule</description>
+    <message>Arch Control wants to make a change that needs your password every time</message>
+    <icon_name>arch-control</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/sbin/arch-pkg-ask</annotate>
+  </action>
+</policyconfig>
+POLICY
 # Brings the tray icon back at login while updates are waiting; otherwise it exits at once.
 printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Arch Control updates' \
     'Exec=/usr/local/bin/arch-ui --tray' 'Icon=arch-control' 'NoDisplay=true' 'Terminal=false' \

@@ -6,11 +6,12 @@ namespace ArchUi;
 
 public sealed record Request(string Command, string[]? Apps, string? Link, string? Desktop,
     string? Term, string? Name, bool Aur, string[]? Install, string[]? InstallAur, string[]? Remove, bool Upgrade, bool Refresh, string[]? Setup = null, string? Every = null,
-    string? Bundle = null, bool Drop = false, string? Choice = null, string? Tools = null);
+    string? Bundle = null, bool Drop = false, string? Choice = null, string? Tools = null,
+    string[]? Args = null);
 
 /// Answers the page. It can ask for these things only, and nothing it sends reaches a
 /// command line or a browser unless this side had listed it first.
-public sealed class Bridge(Action<string> send)
+public sealed partial class Bridge(Action<string> send)
 {
     private readonly HashSet<string> busy = [];
     // Pages of the packages looked at: the only addresses the page can have opened.
@@ -45,6 +46,7 @@ public sealed class Bridge(Action<string> send)
             if (!mine) return;
             // Nothing else starts while the system is being changed.
             if (Applying) return;
+            if (await HandleSystemAsync(request)) return;
             switch (request.Command)
             {
                 case "doctor":

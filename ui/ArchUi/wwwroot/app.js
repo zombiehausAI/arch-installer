@@ -28,25 +28,19 @@ function ask(command) {
         $("run").disabled = true;
         $("doctor-status").textContent = "Checking...";
     } else {
-        $("recheck").disabled = true;
+        if (command === "updates") $("recheck").disabled = true;
         $(`${command}-status`).textContent = "Looking...";
     }
     send(command);
-    if (command === "updates") send("every");
 }
-
-let channel = "";
 
 function drawTools(tools) {
     $("tools").hidden = !tools?.installed;
     if (!tools?.installed) return;
-    channel = tools.channel;
     $("tools-status").textContent = !tools.latest ? `Version ${tools.installed}. The newest release could not be checked.`
         : tools.newer ? `Version ${tools.installed} is installed; ${tools.latest} is available.`
             : `Version ${tools.installed}, up to date.`;
     $("tools-update").disabled = !tools.newer;
-    $("channel-row").hidden = !channel;
-    if (channel) $("channel").value = channel;
 }
 
 const screens = {
@@ -104,30 +98,24 @@ const screens = {
     },
 };
 
-for (const tab of document.querySelectorAll("nav button")) {
+for (const tab of document.querySelectorAll("nav button[data-screen]")) {
     tab.addEventListener("click", () => {
         const name = tab.dataset.screen;
-        for (const other of document.querySelectorAll("nav button")) other.removeAttribute("aria-current");
+        for (const other of document.querySelectorAll("nav button[data-screen]")) other.removeAttribute("aria-current");
         tab.setAttribute("aria-current", "page");
         document.body.classList.toggle("wide", name === "packages");
         for (const section of document.querySelectorAll("section")) section.hidden = section.id !== (name === "packages" ? "packages-screen" : name);
         if (!loaded.has(name)) {
-            loaded.add(name);
+            // Settings and devices are cheap to read, and change from outside: read every time.
+            if (name !== "settings" && name !== "devices") loaded.add(name);
             ask(name);
         }
     });
 }
 $("run").addEventListener("click", () => ask("doctor"));
 $("recheck").addEventListener("click", () => ask("updates"));
-$("every").addEventListener("change", () => send("every", { every: $("every").value }));
 $("update").addEventListener("click", () => upgradeAll());
 $("tools-update").addEventListener("click", () => openTask("tools", { tools: "update" }));
-$("channel").addEventListener("change", () => {
-    const wanted = $("channel").value;
-    // It shows what is installed until the switch is done.
-    $("channel").value = channel;
-    if (wanted !== channel) openTask("tools", { tools: wanted });
-});
 window.external.receiveMessage(message => {
     const { kind, data } = JSON.parse(message);
     screens[kind](data);

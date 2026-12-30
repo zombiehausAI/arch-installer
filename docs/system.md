@@ -74,17 +74,17 @@ or `arch-tools update` when you are ready.
   up to 10 minutes of random delay. A run missed while the machine was off happens at the next
   login. If a check fails (no network yet, say) it tries again 15 minutes later, up to four runs a
   day.
-- **How often:** every day, week or month. Choose it on Arch Control's Updates screen, or:
+- **How often:** every day, week or month. Choose it on Arch Control's Settings screen (or never), or:
 
   ```bash
   arch-check-updates --every            # shows the current choice
-  arch-check-updates --every daily      # or weekly, monthly
+  arch-check-updates --every daily      # or weekly, monthly, never
   ```
 
   The one setting covers the whole check: Arch and AUR packages, news and helper commands. It is
   yours alone (no `sudo`), and tool updates keep it. It is saved in
   `~/.config/systemd/user/arch-check-updates.timer.d/frequency.conf`; weekly needs no file. If
-  the choice is not on the Updates screen, run `arch-tools update`.
+  the choice is not on the Settings screen, run `arch-tools update`.
 - **What you see:** a desktop notification, only when something is waiting. With no desktop, or
   without `libnotify`, the result is only in the journal. Run `arch-check-updates` to see it now.
 - **Past results:** `journalctl --user -u arch-check-updates`
@@ -99,20 +99,19 @@ or `arch-tools update` when you are ready.
 ### Arch Control
 
 An optional graphical front end, asked about during an install with a desktop (answers key
-`install_ui`, default no). It has three screens and a tray icon. Packages are installed, removed and
+`install_ui`, default no). It has six screens and a tray icon. Packages are installed, removed and
 updated in the window, and so are apps, desktops and the helper commands themselves. No terminal is
 needed.
 
 - **Health:** runs `arch-doctor` and shows the result.
-- **Updates:** the latest Arch news, the waiting repo and AUR packages, and how often the
-  [update check](#update-check) runs. **Update now** opens the Packages screen on
+- **Updates:** the latest Arch news, and the waiting repo and AUR packages. **Update now** opens the Packages screen on
   **Upgradable**, with the whole upgrade marked, and nothing changes yet. **Upgrade now** there
   starts it: the log shows in the window, and afterwards you are back at the list, reloaded. It
   stops at the review first if AUR packages have to be built (read their files, then **Apply**) or
   something would be removed. Read the news on the Updates screen before you start. The mirror refresh and package
   cache cleaning of `arch-update` are not part of it.
   **Arch tools**, on the same screen, shows the installed version. **Update tools** does what
-  `arch-tools update` does, and **Get: stable releases / test builds** what
+  `arch-tools update` does; **Settings** chooses between stable releases and test builds, as
   [`arch-channel`](#updating-the-helper-commands) does. Both show what will happen first, ask for
   your password, log in the window, and end with **Restart Arch Control**. Stable releases older
   than 2.0 have no channel choice: come back with `arch-channel development`.
@@ -125,15 +124,26 @@ needed.
   **Update now** opens the upgradable list. It also checks again, or hides the
   notice until the next check. In Hyprland it needs a bar with a tray, and starts at login
   only after you add `arch-ui --tray` to `hyprland.lua`.
-- **Password:** the app runs as your user. Only the check runs as root, through `pkexec`, so your
-  desktop asks for the password. Packages, apps and desktops do the same through `arch-pkg`. A desktop
-  without a polkit agent running cannot ask.
+- **Firewall:** turns `ufw` on or off, opens and closes TCP and UDP ports (also to the local
+  network only), and has switches for SSH, KDE Connect, Sunshine, Steam Remote Play, Windows file
+  sharing and network discovery. If `firewalld` or `nftables` is running, it changes nothing.
+  In a terminal: `arch-firewall`.
+- **Devices:** for a plugged-in USB device, one press lets you use it without root, stops it
+  waking the PC, or stops it sleeping. You can also add a rules file you were given and remove
+  your own (a copy stays in `/var/lib/arch-installer/udev-removed`). In a terminal: `arch-udev`.
+- **Settings:** mirror country, number and order, **Refresh now** (the old list is kept if the
+  new one is empty, and saved as `mirrorlist.bak`), weekly refresh, update checks, release
+  channel, package cache, snapshots and 32-bit packages. In a terminal: `arch-settings`.
+- **Password:** the app runs as your user; what needs root goes through `pkexec` and
+  `arch-pkg`, which takes fixed requests only. Your desktop's polkit agent asks, and remembers
+  for a few minutes (**Lock now** ends that). Turning the firewall off and adding a rules file
+  ask every time. A desktop without a polkit agent running cannot ask.
 - **Asked once:** the installer asks. On a system that was never asked, `arch-tools update` asks
   (and so does `install-tools.sh`), if it has a desktop and you are at a terminal. A no is
   remembered in `/etc/arch-installer/no-ui` and it is not asked again.
 - **Add it later:** `arch-tools --install-ui`, or `arch-tools update --install-ui` to update the
   tools too. This also works after a no. `arch-tools update` then keeps it current.
-- **Remove it:** `sudo rm -r /usr/local/lib/arch-ui /usr/local/sbin/arch-pkg /usr/share/polkit-1/actions/local.arch-control.pkg.policy /usr/local/bin/arch-ui /usr/local/share/applications/arch-ui.desktop /etc/xdg/autostart/arch-ui-tray.desktop`
+- **Remove it:** `sudo rm -r /usr/local/lib/arch-ui /usr/local/sbin/arch-pkg /usr/local/sbin/arch-pkg-ask /usr/share/polkit-1/actions/local.arch-control.pkg.policy /usr/share/polkit-1/actions/local.arch-control.ask.policy /usr/local/bin/arch-ui /usr/local/share/applications/arch-ui.desktop /etc/xdg/autostart/arch-ui-tray.desktop`
 - **Icon:** its own, a blue stone arch with a white keystone
   ([`arch-control.svg`](../ui/ArchUi/arch-control.svg)), installed in
   `/usr/local/share/icons`. It is not the Arch Linux logo: this is not an official Arch project.

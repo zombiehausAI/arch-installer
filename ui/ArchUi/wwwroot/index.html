@@ -11,6 +11,10 @@
         <button type="button" data-screen="doctor" aria-current="page">Health</button>
         <button type="button" data-screen="updates">Updates</button>
         <button type="button" data-screen="packages">Packages</button>
+        <button type="button" data-screen="firewall">Firewall</button>
+        <button type="button" data-screen="devices">Devices</button>
+        <button type="button" data-screen="settings">Settings</button>
+        <span id="unlocked" hidden>Unlocked: your password is remembered for a few minutes. <button id="lock" type="button">Lock now</button></span>
     </nav>
     <p id="error" role="alert"></p>
 
@@ -26,21 +30,10 @@
             <div><button id="recheck" type="button">Check again</button> <button id="update" type="button" disabled>Update now</button></div>
         </header>
         <p id="updates-status" role="status"></p>
-        <p id="every-row" hidden><label>Check for updates automatically
-            <select id="every">
-                <option value="daily">every day</option>
-                <option value="weekly">every week</option>
-                <option value="monthly">every month</option>
-            </select></label></p>
         <div id="tools" hidden>
             <h2>Arch tools</h2>
             <p id="tools-status"></p>
-            <p><button id="tools-update" type="button" disabled>Update tools</button>
-                <label id="channel-row">Get
-                    <select id="channel">
-                        <option value="stable">stable releases</option>
-                        <option value="development">test builds</option>
-                    </select></label></p>
+            <p><button id="tools-update" type="button" disabled>Update tools</button></p>
         </div>
         <h2>Arch news</h2>
         <p>Read it before updating: some updates need manual steps.</p>
@@ -106,6 +99,100 @@
         </div>
     </section>
 
+    <section id="firewall" hidden>
+        <header><h1>Firewall</h1><button id="firewall-refresh" type="button">Refresh</button></header>
+        <p id="firewall-status" role="status"></p>
+        <div id="firewall-body" hidden>
+            <p id="firewall-power"></p>
+            <h2>Allow</h2>
+            <ul id="services"></ul>
+            <h2>Open ports</h2>
+            <ul id="ports"></ul>
+            <h2>Open a port</h2>
+            <p class="form">
+                <input id="port" type="text" maxlength="11" placeholder="Port or range" aria-label="Port or range">
+                <select id="protocol" aria-label="Protocol">
+                    <option value="both">TCP and UDP</option>
+                    <option value="tcp">TCP</option>
+                    <option value="udp">UDP</option>
+                </select>
+                <label><input id="lan" type="checkbox"> local network only</label>
+                <button id="port-open" type="button">Open</button>
+            </p>
+        </div>
+    </section>
+
+    <section id="devices" hidden>
+        <header><h1>Devices</h1></header>
+        <p id="devices-status" role="status"></p>
+        <h2>Plugged in</h2>
+        <ul id="device-list"></ul>
+        <h2>Your rules</h2>
+        <ul id="rule-list"></ul>
+        <pre id="rule-view" hidden></pre>
+        <h2>Add a rule you were given</h2>
+        <p>A udev rule can run commands with full rights. Add only one you trust. It asks for your password every time.</p>
+        <p class="form">
+            <input id="rule-name" type="text" maxlength="80" placeholder="70-my-device.rules" aria-label="File name">
+            <input id="rule-file" type="file" accept=".rules" aria-label="Load a rules file">
+        </p>
+        <textarea id="rule-text" rows="6" spellcheck="false" aria-label="The rule"></textarea>
+        <p><button id="rule-add" type="button">Add rule</button></p>
+    </section>
+
+    <section id="settings" hidden>
+        <header><h1>Settings</h1></header>
+        <p id="settings-status" role="status"></p>
+        <h2>Updates</h2>
+        <p id="every-row" hidden><label>Check for updates automatically
+            <select id="every">
+                <option value="daily">every day</option>
+                <option value="weekly">every week</option>
+                <option value="monthly">every month</option>
+                <option value="never">never</option>
+            </select></label></p>
+        <p id="channel-row" hidden><label>Arch tools come from
+            <select id="channel">
+                <option value="stable">stable releases</option>
+                <option value="development">test builds</option>
+            </select></label></p>
+        <div id="mirrors" hidden>
+            <h2>Mirrors</h2>
+            <p class="form">
+                <label>Country <select id="country"></select></label>
+                <label>How many <input id="mirror-count" type="number" min="1" max="99"></label>
+                <label>Prefer <select id="mirror-sort">
+                    <option value="rate">the fastest</option>
+                    <option value="age">the most up to date</option>
+                </select></label>
+                <button id="mirrors-save" type="button">Save</button>
+                <button id="mirrors-refresh" type="button">Refresh now</button>
+            </p>
+            <p><label><input id="mirrors-weekly" type="checkbox"> Refresh the list every week</label></p>
+            <p>Save keeps the choice; Refresh now fetches a list with it.</p>
+            <ul id="servers"></ul>
+        </div>
+        <div id="cache" hidden>
+            <h2>Package cache</h2>
+            <p class="form"><span id="cache-size"></span> <button id="cache-clean" type="button">Clean now</button></p>
+            <p><label><input id="cache-weekly" type="checkbox"> Clean it every week</label></p>
+        </div>
+        <div id="snapshots" hidden>
+            <h2>Snapshots</h2>
+            <p><label><input id="snap-hourly" type="checkbox"> Take one every hour</label></p>
+            <p class="form">
+                <label>Keep from package changes <input id="snap-number" type="number" min="0" max="999"></label>
+                <label>hourly <input id="snap-hours" type="number" min="0" max="999"></label>
+                <label>daily <input id="snap-days" type="number" min="0" max="999"></label>
+                <button id="snap-save" type="button">Save</button>
+            </p>
+        </div>
+        <div id="multilib" hidden>
+            <h2>32-bit packages</h2>
+            <p><label><input id="multilib-on" type="checkbox"> Offer 32-bit packages (multilib), which Steam and many games need</label></p>
+        </div>
+    </section>
+
     <section id="task" hidden>
         <header>
             <h1 id="task-title"></h1>
@@ -121,6 +208,8 @@
     <script src="packages.js"></script>
     <script src="tasks.js"></script>
     <script src="bundles.js"></script>
+    <script src="firewall.js"></script>
+    <script src="settings.js"></script>
     <script src="apply.js"></script>
 </body>
 </html>

@@ -11,6 +11,11 @@
 #   arch-pkg desktop add|remove NAME    (arch-desktop)
 #   arch-pkg tools update               newer helper commands and Arch Control (arch-tools)
 #   arch-pkg tools stable|development   switch the release channel (arch-channel)
+#   arch-pkg doctor                     the health check (arch-doctor)
+#   arch-pkg settings ...               system settings (arch-settings)
+#   arch-pkg firewall ...               ports (arch-firewall)
+#   arch-pkg udev add|remove ...        device rules (arch-udev)
+# What must ask for the password every time (firewall off, adding a rules file) is arch-pkg-ask.
 # pacman runs with --noconfirm: where it would ask to replace a conflicting package the answer is
 # no, so it stops and changes nothing.
 set -euo pipefail
@@ -96,5 +101,17 @@ case $request in
     tools)
         [[ $# -eq 1 && $1 =~ ^(update|stable|development)$ ]] || die "Usage: arch-pkg tools update|stable|development"
         if [[ $1 == update ]]; then run /usr/local/bin/arch-tools update; else run /usr/local/bin/arch-channel "$1"; fi ;;
-    *) die "Usage: arch-pkg upgrade|deps|asdeps|remove|files|apps-setup|apps-remove|desktop|tools ..." ;;
+    doctor) [[ $# -eq 0 ]] || die "doctor takes nothing."; exec /usr/local/sbin/arch-doctor ;;
+    settings)
+        [[ ${1:-} =~ ^(mirrors|cache|snapshots|multilib)$ ]] || die "Not a setting."
+        run /usr/local/bin/arch-settings "$@" ;;
+    firewall)
+        # Not "off": that one asks for the password every time, so it has a program of its own.
+        [[ ${1:-} =~ ^(show|on|open|close|service)$ ]] || die "Not a firewall request."
+        run /usr/local/sbin/arch-firewall "$@" ;;
+    udev)
+        # Not "import": a rule can run commands as root.
+        [[ ${1:-} =~ ^(add|remove)$ ]] || die "Not a device rule request."
+        run /usr/local/bin/arch-udev "$@" ;;
+    *) die "Usage: arch-pkg doctor|settings|firewall|udev|upgrade|deps|asdeps|remove|files|apps-setup|apps-remove|desktop|tools ..." ;;
 esac

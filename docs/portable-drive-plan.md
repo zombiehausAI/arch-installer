@@ -138,6 +138,18 @@ Done in the development builds.
   remove them after the usual review, or mark them as dependencies so that they show under
   "No longer needed".
 
+### Settings, Firewall, Devices and one unlock
+
+Done in the development builds.
+
+- **Settings:** mirrors, update checks, release channel, package cache, snapshots, multilib.
+  Nothing that can stop a PC booting.
+- **Firewall:** open and close TCP and UDP ports, named switches, on and off. No advanced rule
+  editor and nothing tied to one desktop; more is added as we go.
+- **Devices:** udev rules for a plugged-in USB device, adding a rules file, removing your own.
+- **One unlock:** a password covers the app for polkit's few minutes, with "Lock now". Turning
+  the firewall off and adding a rules file ask every time.
+
 ## Testing and done criteria
 
 Before finishing each phase: `bash -n`, ShellCheck (new files too, also in the release

@@ -46,7 +46,7 @@ public static class Updates
         return new ToolsState(Value("Installed tools:"), Value("Latest release:"), channel, output.Contains("Update available"));
     }
 
-    public static readonly string[] Frequencies = ["daily", "weekly", "monthly"];
+    public static readonly string[] Frequencies = ["daily", "weekly", "monthly", "never"];
 
     /// Sets how often the background check runs, when asked to, and returns how often it does.
     /// Null if the installed helper cannot say: an older one would run a whole check instead.

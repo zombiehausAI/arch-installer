@@ -99,5 +99,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; padding: 
 #bundle-details .warning { color: #d9822b; font-weight: 600; }
 #bundle-details li { padding: 2px 0; border: 0; }
 #bundle-details .name { flex: 0 0 240px; }
+#unlocked { margin-left: auto; align-self: center; padding-right: 10px; color: var(--note); }
+section[inert] { opacity: 0.55; }
+.form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.form label { flex: 0 0 auto; gap: 6px; align-items: center; }
+input[type="number"] { width: 64px; }
+#rule-text { width: 100%; box-sizing: border-box; font-family: monospace; }
+#device-list li, #rule-list li, #ports li { display: flex; align-items: center; gap: 8px; }
 [hidden] { display: none !important; }
 #task pre { white-space: pre-wrap; overflow-wrap: anywhere; }

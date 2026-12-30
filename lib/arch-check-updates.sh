@@ -6,20 +6,37 @@
 # What is waiting is saved for the tray icon of Arch Control, which is started if installed.
 # Exit 1 means a check or the notification failed, and the service tries again later.
 #   arch-check-updates                               check now
-#   arch-check-updates --every [daily|weekly|monthly]   show or set how often the timer runs
+#   arch-check-updates --every [daily|weekly|monthly|never]   show or set how often the timer runs
 set -euo pipefail
 
 if [[ ${1:-} == --every ]]; then
-    dropin=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/arch-check-updates.timer.d/frequency.conf
+    units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+    dropin=$units/arch-check-updates.timer.d/frequency.conf
+    # "never" is the timer masked for this user.
+    mask=$units/arch-check-updates.timer
     case ${2:-} in
         "")
             every=$(sed -n 's/^OnCalendar=\(..*\)$/\1/p' "$dropin" 2>/dev/null) || every=""
+            if [[ $(readlink "$mask") == /dev/null ]]; then every=never; fi
             echo "${every:-weekly}"
             exit 0 ;;
-        daily | weekly | monthly) ;;
-        *) echo "Use: arch-check-updates --every daily|weekly|monthly" >&2; exit 2 ;;
+        daily | weekly | monthly | never) ;;
+        *) echo "Use: arch-check-updates --every daily|weekly|monthly|never" >&2; exit 2 ;;
     esac
     [[ $EUID -ne 0 ]] || { echo "Run this as your normal user, without sudo." >&2; exit 2; }
+    if [[ $2 == never ]]; then
+        mkdir -p "$units"
+        ln -sfn /dev/null "$mask"
+        if ! { systemctl --user daemon-reload && systemctl --user stop arch-check-updates.timer; }; then
+            echo "Saved; it applies from your next login." >&2
+        fi
+        echo "Automatic checks are off."
+        exit 0
+    fi
+    if [[ $(readlink "$mask") == /dev/null ]]; then
+        rm -f "$mask"
+        systemctl --user daemon-reload && systemctl --user start arch-check-updates.timer || true
+    fi
     # The empty line drops the timer's own schedule. Weekly is that schedule, so no file.
     if [[ $2 == weekly ]]; then
         rm -f "$dropin"
@@ -33,7 +50,7 @@ if [[ ${1:-} == --every ]]; then
     echo "Checking $2."
     exit 0
 fi
-(($# == 0)) || { echo "Use: arch-check-updates [--every daily|weekly|monthly]" >&2; exit 2; }
+(($# == 0)) || { echo "Use: arch-check-updates [--every daily|weekly|monthly|never]" >&2; exit 2; }
 
 failed=no lines=()
 # count COMMAND...: sets n to the number of lines it prints. checkupdates exits 2, and paru 1,

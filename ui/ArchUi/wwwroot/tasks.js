@@ -30,6 +30,10 @@ function closeTask() {
         document.querySelector('nav button[data-screen="updates"]').click();
         return;
     }
+    if (taskFrom === "channel") {
+        document.querySelector('nav button[data-screen="settings"]').click();
+        return;
+    }
     send("bundles");
     document.querySelector('nav button[data-screen="packages"]').click();
 }

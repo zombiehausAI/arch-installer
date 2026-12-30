@@ -28,7 +28,8 @@
 | `lib/arch-doctor.sh`, `arch-update.sh`, `arch-rollback.sh`, `arch-apps.sh`, `arch-desktop.sh`, `arch-tools.sh`, `arch-check-updates.sh` | Installed as the helper commands |
 | `lib/arch-channel.sh` | Installed as `arch-channel`: chooses stable releases or development pre-releases |
 | `lib/nvidia.sh` | NVIDIA detection and driver (experimental). `PCI_DEVICES` points detection at a fake tree |
-| `lib/arch-pkg.sh` | Root helper of the package screen |
+| `lib/arch-pkg.sh` | Root helper of Arch Control; `lib/arch-pkg-ask.sh` for what asks every time |
+| `lib/arch-settings.sh`, `arch-firewall.sh`, `arch-udev.sh` | The Settings, Firewall and Devices pages, and the same from a terminal |
 | `lib/live.sh` | Differences between live systems (tools, live disk, Arch bootstrap image) |
 | `lib/remove-apps.sh` | Removal for `arch-apps --remove`, and the list of apps removed or left out |
 | `lib/install-ui.sh` | Installs Arch Control from the matching release |
