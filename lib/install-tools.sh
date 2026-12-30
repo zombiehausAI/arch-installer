@@ -35,6 +35,7 @@ put 755 arch-check-updates.sh /usr/local/bin/arch-check-updates
 put 755 arch-settings.sh /usr/local/bin/arch-settings
 put 755 arch-firewall.sh /usr/local/sbin/arch-firewall
 put 755 arch-udev.sh /usr/local/bin/arch-udev
+put 755 arch-portable.sh /usr/local/bin/arch-portable
 # The timer is enabled for every user the first time only, so that
 # "systemctl --global disable arch-check-updates.timer" survives a tools update.
 timer=/usr/local/lib/systemd/user/arch-check-updates.timer
@@ -55,6 +56,7 @@ put 644 nvidia.sh /usr/local/lib/arch-installer/nvidia.sh
 put 644 remove-apps.sh /usr/local/lib/arch-installer/remove-apps.sh
 put 644 arch-pkg.sh /usr/local/lib/arch-installer/arch-pkg.sh
 put 644 arch-pkg-ask.sh /usr/local/lib/arch-installer/arch-pkg-ask.sh
+put 644 arch-portable-helper.sh /usr/local/lib/arch-installer/arch-portable-helper.sh
 put 644 install-ui.sh /usr/local/lib/arch-installer/install-ui.sh
 # A fork's defaults travel with its releases. /etc/arch-installer/defaults.conf is the user's.
 if [[ -f $SRC/../defaults.conf ]]; then put 644 ../defaults.conf /usr/local/lib/arch-installer/defaults.conf; fi

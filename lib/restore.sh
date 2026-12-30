@@ -9,7 +9,8 @@ R_DEFAULT="" R_ESP_UUID="" R_HOME_UUID="" R_HOME_SNAP="" R_HOME_ORIG=""
 # $OLD. Records the default subvolume, boot entries and the EFI partition's files.
 save_restore_data() {
     local esp=$WORK/esp
-    efibootmgr -v > "$OLD/efibootmgr.txt" 2>/dev/null || true
+    # A portable drive is started by many PCs, so this one's entries mean nothing to it.
+    portable || efibootmgr -v > "$OLD/efibootmgr.txt" 2>/dev/null || true
     {
         echo "created=$(date -Is)"
         echo "default_path=$OLD_DEFAULT"

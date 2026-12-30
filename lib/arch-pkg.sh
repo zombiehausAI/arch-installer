@@ -15,6 +15,7 @@
 #   arch-pkg settings ...               system settings (arch-settings)
 #   arch-pkg firewall ...               ports (arch-firewall)
 #   arch-pkg udev add|remove ...        device rules (arch-udev)
+#   arch-pkg portable-list              the drives, for the Portable drive screen (changes nothing)
 # What must ask for the password every time (firewall off, adding a rules file) is arch-pkg-ask.
 # pacman runs with --noconfirm: where it would ask to replace a conflicting package the answer is
 # no, so it stops and changes nothing.
@@ -104,6 +105,7 @@ case $request in
     tools)
         [[ $# -eq 1 && $1 =~ ^(update|stable|development)$ ]] || die "Usage: arch-pkg tools update|stable|development"
         if [[ $1 == update ]]; then run /usr/local/bin/arch-tools update; else run /usr/local/bin/arch-channel "$1"; fi ;;
+    portable-list) [[ $# -eq 0 ]] || die "portable-list takes nothing."; exec /usr/local/bin/arch-portable list ;;
     doctor) [[ $# -eq 0 ]] || die "doctor takes nothing."; exec /usr/local/sbin/arch-doctor ;;
     settings)
         [[ ${1:-} =~ ^(mirrors|cache|snapshots|multilib)$ ]] || die "Not a setting."

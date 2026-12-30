@@ -1,4 +1,5 @@
 using System.Text;
+using ArchUi.Packages;
 
 namespace ArchUi;
 
@@ -13,6 +14,7 @@ public sealed partial class Bridge
     // As last listed: only these rules, files and devices can be asked about.
     private FirewallState firewall = new("", "", [], []);
     private DeviceState devices = new([], []);
+    private List<Drive> drives = [];
 
     private async Task<bool> HandleSystemAsync(Request request)
     {
@@ -55,6 +57,12 @@ public sealed partial class Bridge
                 break;
             case "rulefile" when devices.Rules.Any(r => r.File == request.Name):
                 Reply("rulefile", new { request.Name, Text = await File.ReadAllTextAsync(Path.Combine("/etc/udev/rules.d", request.Name!)) });
+                break;
+            case "portable":
+                await SendDrivesAsync();
+                break;
+            case "portablerun" when request.Term is { Length: > 0 } password:
+                await MakeDriveAsync(args, password);
                 break;
             case "font":
                 await SendFontAsync();
@@ -142,6 +150,33 @@ public sealed partial class Bridge
     {
         devices = SystemData.Devices(output);
         Reply("devices", new { devices.Devices, devices.Rules, Error = problem });
+    }
+
+    private async Task SendDrivesAsync()
+    {
+        var (output, problem) = await RootAsync(Helper, ["portable-list"]);
+        drives = Portable.Parse(output);
+        var (_, zone, _) = await Command.RunAsync("timedatectl", "show", "-p", "Timezone", "--value");
+        Reply("portable", new { Drives = drives, Timezone = zone.Trim(), Error = problem });
+    }
+
+    // The password goes to openssl and its hash to the helper on standard input, never as an
+    // argument that others could see.
+    private async Task MakeDriveAsync(string[] answers, string password)
+    {
+        var hashed = new List<string>();
+        await Applier.PipeAsync(hashed.Add, password, "openssl", "passwd", "-6", "-stdin");
+        var (lines, problem) = Portable.Request(answers, hashed.LastOrDefault() ?? "", drives);
+        const string helper = "/usr/local/sbin/arch-portable-helper";
+        if (lines is null || !File.Exists(helper))
+        {
+            Reply("portabledone", new { Error = problem ?? Helpers.Outdated });
+            return;
+        }
+        var failure = await ChangeAsync(async () =>
+            await Applier.PipeAsync(line => Reply("portablelog", new { Line = line }), lines, "pkexec", helper)
+                ? null : "It did not finish. The log says why; it is also in /var/log/arch-portable.log.");
+        Reply("portabledone", new { Error = failure });
     }
 
     private async Task SendFontAsync()

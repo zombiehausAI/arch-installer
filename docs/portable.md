@@ -11,6 +11,33 @@ bash arch-install.sh --portable
 
 Without `--portable`, the installer asks at the start whether to make one.
 
+On a system that already has the helper commands, no live USB is needed:
+
+```bash
+arch-portable            # the drives, and why one cannot be used
+arch-portable build      # make one (erases it)
+arch-portable repair     # new system on one, keeping /home
+```
+
+Arch Control has the same under **Portable drive**. It asks for your password every time you
+make or repair a drive. Both use the installer of the release your tools are from, downloaded
+once and checked against its published checksum (a portable drive carries its own). Making a
+drive from an installed Arch system rather than a live USB has not been tested yet.
+
+## Repair, keep my files
+
+For a drive whose system broke. Run it from another system, never from that drive
+(`arch-portable repair`, or `bash arch-install.sh --repair`). Only a drive this installer made
+is offered.
+
+- **Kept:** `/home`, your user, the computer name, the timezone and saved networks.
+- **Replaced:** the system. Other changes in `/etc` do not carry over, and users other than
+  yours are not created again.
+- Nothing is formatted. The old system stays on the drive in an `@old-*` folder; you are asked
+  whether to delete older copies, to free space.
+- A repair that fails partway can be run again.
+- A drive whose `/home` is on another filesystem is refused.
+
 ## Before you make one
 
 - **Secure Boot must be off** on every PC that starts the drive. On a Windows PC with
@@ -53,5 +80,4 @@ or upgrade. If a tool is missing, it asks before installing it.
 
 ## Not there yet
 
-Repairing or rebuilding a drive, the `arch-portable` command, the Arch Control screen and the
-graphical installer are [planned](portable-drive-plan.md).
+The graphical installer is [planned](portable-drive-plan.md).

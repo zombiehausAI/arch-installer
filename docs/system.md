@@ -99,7 +99,7 @@ or `arch-tools update` when you are ready.
 ### Arch Control
 
 An optional graphical front end, asked about during an install with a desktop (answers key
-`install_ui`, default no). It has six screens and a tray icon. Packages are installed, removed and
+`install_ui`, default no). It has seven screens and a tray icon. Packages are installed, removed and
 updated in the window, and so are apps, desktops and the helper commands themselves. No terminal is
 needed.
 
@@ -133,6 +133,9 @@ needed.
   your own (a copy stays in `/var/lib/arch-installer/udev-removed`). In a terminal: `arch-udev`.
 - **Font:** the window follows your desktop's font and size. Under **Settings**, untick that to
   pick your own; the choice is in `~/.config/arch-control/font` and needs no password.
+- **Portable drive:** makes or repairs a [portable drive](portable.md). It lists the disks with
+  why one cannot be used, and asks for the last characters of the serial number before it
+  erases anything.
 - **Settings:** mirror country, number and order, **Refresh now** (the old list is kept if the
   new one is empty, and saved as `mirrorlist.bak`), weekly refresh, update checks, release
   channel, package cache, snapshots and 32-bit packages. **Clean now** keeps 3, 1 or no versions of each package, shows what that frees,

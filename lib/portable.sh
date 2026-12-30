@@ -60,6 +60,10 @@ partition_portable() {
 # The whole flow, in place of the questions and steps of an install on this computer.
 portable_install() {
     BTRFS_MOUNT=noatime,compress=zstd HOME_COMPRESS=zstd NET_DEFAULT=no HOST_NAME=archportable
+    if [[ $REPAIR == yes ]]; then
+        portable_repair
+        return
+    fi
     plan_portable_drive
     ask_username
     ask_password

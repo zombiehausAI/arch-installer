@@ -61,7 +61,11 @@ public static class Applier
         return (ok ? 0 : 1, string.Join('\n', lines), "");
     }
 
-    private static async Task<bool> StreamAsync(Action<string> log, string? folder, string file, string[] arguments)
+    /// Runs a command that reads its answers from standard input, showing what it prints.
+    public static Task<bool> PipeAsync(Action<string> log, string input, string file, params string[] arguments) =>
+        StreamAsync(log, null, file, arguments, input);
+
+    private static async Task<bool> StreamAsync(Action<string> log, string? folder, string file, string[] arguments, string? input = null)
     {
         var start = new ProcessStartInfo(file, arguments)
         {
@@ -75,9 +79,10 @@ public static class Applier
         process.OutputDataReceived += (_, e) => { if (e.Data is not null) log(e.Data); };
         process.ErrorDataReceived += (_, e) => { if (e.Data is not null) log(e.Data); };
         process.Start();
-        process.StandardInput.Close();
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
+        if (input is not null) await process.StandardInput.WriteAsync(input);
+        process.StandardInput.Close();
         await process.WaitForExitAsync();
         if (process.ExitCode is 126 or 127 && file == "pkexec") log("The password was not given.");
         return process.ExitCode == 0;

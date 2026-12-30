@@ -34,10 +34,12 @@ so a mistake here destroys data.
 | `lib/arch-check-updates.sh`, `.service`, `.timer` | Installed as `arch-check-updates` and the user timer that runs it (weekly, or `--every daily|monthly`); notifies only |
 | `lib/install-tools.sh` | Installs all the helper commands; used by the installer and to update an installed system from an unpacked release |
 | `lib/install-ui.sh` | Downloads and installs Arch Control from the matching release; used by the installer and `arch-tools --install-ui` |
-| `ui/` | Arch Control, the optional .NET Photino app (health, updates, packages (with apps and desktops), firewall, devices and settings screens, tray icon); front end over the helper commands, never runs as root (changes go through `arch-pkg`) |
+| `ui/` | Arch Control, the optional .NET Photino app (health, updates, packages (with apps and desktops), firewall, devices, portable drive and settings screens, tray icon); front end over the helper commands, never runs as root (changes go through `arch-pkg`) |
 | `lib/portable.sh` | `--portable`: the flow and settings of a portable USB drive; see `docs/portable.md` |
 | `lib/portable-disk.sh` | Which drive may be erased for it; any doubt refuses |
 | `lib/portable-grub.sh` | Installed on the drive in `/etc/grub.d`: boot entries that choose the graphics driver |
+| `lib/portable-repair.sh` | `--repair`: a new system on a portable drive that keeps `/home`; accepts only a drive with the marker |
+| `lib/arch-portable.sh`, `arch-portable-helper.sh` | Installed as `arch-portable` (list, build, repair from an installed system) and, with Arch Control, as the root helper of its Portable drive screen (answers on stdin, every one checked) |
 | `lib/boot.sh` | GRUB, Plymouth, Secure Boot (reuses an existing shim, else Fedora's; own MOK key) |
 | `lib/sign-boot.sh` | Installed as `arch-sign-boot`; builds and signs the GRUB image and kernel |
 | `lib/system.sh` | pacstrap, configuration, reboot |
@@ -66,7 +68,7 @@ so a mistake here destroys data.
 ```bash
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
 shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
-    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-channel.sh lib/arch-check-updates.sh lib/install-tools.sh lib/install-ui.sh lib/arch-pkg.sh lib/arch-settings.sh lib/arch-firewall.sh lib/arch-udev.sh lib/arch-pkg-ask.sh lib/remove-apps.sh lib/nvidia.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
+    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-channel.sh lib/arch-check-updates.sh lib/install-tools.sh lib/install-ui.sh lib/arch-pkg.sh lib/arch-settings.sh lib/arch-firewall.sh lib/arch-udev.sh lib/arch-pkg-ask.sh lib/arch-portable.sh lib/arch-portable-helper.sh lib/remove-apps.sh lib/nvidia.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
     lib/hyprland.sh lib/live.sh lib/portable-grub.sh tests/run.sh tests/clean.sh
 dotnet test ui/ArchUi.Tests   # when ui/ changes
 ```

@@ -56,12 +56,17 @@ plan_portable_drive() {
     while read -r disk; do
         if why=$(portable_refusal "$disk"); then
             echo "  not offered: $(describe_drive "$disk"): $why"
+        elif [[ $REPAIR == yes ]] && ! is_portable_drive "$disk"; then
+            echo "  not offered: $(describe_drive "$disk"): it is not a portable drive made by this installer"
         else
             offers+=("$(describe_drive "$disk")")
         fi
     done < <(list_disks)
+    if [[ $REPAIR == yes ]]; then
+        ((${#offers[@]})) || die "No portable drive to repair. Plug it in, and unmount it if it was opened."
+    fi
     ((${#offers[@]})) || die "No drive can be used. Plug in a USB drive of at least 64 GB that nothing is using."
-    choose disk "Drive to make portable (will be ERASED)" "${offers[@]}"
+    choose disk "Portable drive ($([[ $REPAIR == yes ]] && echo "to repair" || echo "will be ERASED"))" "${offers[@]}"
     DISK=${CHOICE%% *}
     echo
     echo "Now on $DISK:"

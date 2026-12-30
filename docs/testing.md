@@ -203,7 +203,7 @@ inside a chroot.
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
 shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
     lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-channel.sh lib/install-tools.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
-    lib/hyprland.sh lib/live.sh lib/portable-grub.sh tests/run.sh tests/clean.sh
+    lib/hyprland.sh lib/live.sh lib/portable-grub.sh lib/arch-portable.sh lib/arch-portable-helper.sh tests/run.sh tests/clean.sh
 ```
 
 These also run in GitHub Actions on every push.

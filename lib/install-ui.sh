@@ -130,6 +130,27 @@ cat > "$TARGET/usr/share/polkit-1/actions/local.arch-control.ask.policy" <<'POLI
   </action>
 </policyconfig>
 POLICY
+# The Portable drive screen: it erases drives, so its helper is a program of its own and asks
+# for the password every time.
+install -m 755 "$SRC/arch-portable-helper.sh" "$TARGET/usr/local/sbin/arch-portable-helper"
+cat > "$TARGET/usr/share/polkit-1/actions/local.arch-control.portable.policy" <<'POLICY'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <action id="local.arch-control.portable">
+    <description>Make or repair a portable Arch drive</description>
+    <message>Arch Control wants to erase or repair a USB drive</message>
+    <icon_name>arch-control</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/sbin/arch-portable-helper</annotate>
+  </action>
+</policyconfig>
+POLICY
 # Brings the tray icon back at login while updates are waiting; otherwise it exits at once.
 printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Arch Control updates' \
     'Exec=/usr/local/bin/arch-ui --tray' 'Icon=arch-control' 'NoDisplay=true' 'Terminal=false' \

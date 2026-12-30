@@ -21,6 +21,8 @@ drives. It is for the author and friends with similar hardware.
 
 ## Phase 1: portable mode in the installer
 
+Done in the development builds; real hardware not tried.
+
 Entry points: `arch-install.sh --portable`, and a "Make a portable drive" choice.
 
 ### Choosing the drive
@@ -85,6 +87,8 @@ system. On the drive, do a full `pacman -Syu`, and if the kernel changed, stop a
 reboot before touching disks.
 
 ## Phase 2: command and Arch Control screen
+
+Done in the development builds.
 
 - `arch-portable`: a helper command installed on every install, desktop or not.
 - "Portable drive" screen in Arch Control, with its own root helper and a fixed set of

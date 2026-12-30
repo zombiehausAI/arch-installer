@@ -21,6 +21,8 @@ USER_NAME="" USER_ID="" GROUP_ID="" PASS_HASH="" HOST_NAME="" MAKE_HOME=no
 
 # A portable drive (--portable). Mount options differ there.
 PORTABLE=no BTRFS_MOUNT=defaults HOME_COMPRESS=zstd:1
+# --repair: a new system on a portable drive that keeps /home.
+REPAIR=no REMOVE_OLD=no
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 

@@ -107,6 +107,7 @@ section[inert] { opacity: 0.55; }
 .form label { flex: 0 0 auto; gap: 6px; align-items: center; }
 input[type="number"] { width: 5em; }
 #rule-text { width: 100%; box-sizing: border-box; font-family: monospace; }
-#device-list li, #rule-list li, #ports li { display: flex; align-items: center; gap: 8px; }
+#drive-list li.selected .name { color: Highlight; }
+#drive-list li, #device-list li, #rule-list li, #ports li { display: flex; align-items: center; gap: 8px; }
 [hidden] { display: none !important; }
 #task pre { white-space: pre-wrap; overflow-wrap: anywhere; }

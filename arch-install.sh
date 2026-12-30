@@ -22,11 +22,13 @@ source "$HERE/lib/hyprland.sh"
 source "$HERE/lib/boot.sh"
 source "$HERE/lib/portable-disk.sh"
 source "$HERE/lib/portable.sh"
+source "$HERE/lib/portable-repair.sh"
 source "$HERE/lib/system.sh"
 
 usage() {
-    echo "Usage: bash arch-install.sh [--portable] [--config FILE] [--unattended]"
+    echo "Usage: bash arch-install.sh [--portable | --repair] [--config FILE] [--unattended]"
     echo "  --portable      make a portable Arch drive on a USB drive"
+    echo "  --repair        reinstall the system on a portable drive, keeping /home"
     echo "  --config FILE   answers for the questions (see arch-install.conf.example)"
     echo "  --unattended    never ask: every question needs an answer or a default"
 }
@@ -44,6 +46,7 @@ parse_args() {
                 shift 2 ;;
             --unattended) UNATTENDED=yes; shift ;;
             --portable) PORTABLE=yes; shift ;;
+            --repair) PORTABLE=yes REPAIR=yes; shift ;;
             -h | --help) usage; exit 0 ;;
             *) usage; die "Unknown option: $1" ;;
         esac

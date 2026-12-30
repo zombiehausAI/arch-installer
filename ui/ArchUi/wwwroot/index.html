@@ -13,6 +13,7 @@
         <button type="button" data-screen="packages">Packages</button>
         <button type="button" data-screen="firewall">Firewall</button>
         <button type="button" data-screen="devices">Devices</button>
+        <button type="button" data-screen="portable">Portable drive</button>
         <button type="button" data-screen="settings">Settings</button>
         <span id="unlocked" hidden>Unlocked: your password is remembered for a few minutes. <button id="lock" type="button">Lock now</button></span>
     </nav>
@@ -140,6 +141,49 @@
         <p><button id="rule-add" type="button">Add rule</button></p>
     </section>
 
+    <section id="portable" hidden>
+        <header><h1>Portable drive</h1><button id="drives-refresh" type="button">Look again</button></header>
+        <p id="portable-status" role="status"></p>
+        <p>A full Arch system on a USB drive that starts on other PCs. Use a drive of 64 GB or more; an SSD in a USB enclosure is best.</p>
+        <ul id="drive-list"></ul>
+        <div id="drive-form" hidden>
+            <p class="form">
+                <label><input id="mode-build" type="radio" name="mode" value="build" checked> Make a new drive (erases it)</label>
+                <label id="mode-repair-row"><input id="mode-repair" type="radio" name="mode" value="repair"> Repair, keep my files</label>
+            </p>
+            <p id="mode-text"></p>
+            <p class="form"><label>Username <input id="p-user" type="text" maxlength="32"></label> <span id="p-user-note" class="dim"></span></p>
+            <p class="form">
+                <label>Password <input id="p-pass" type="password"></label>
+                <label>Again <input id="p-pass2" type="password"></label>
+            </p>
+            <p class="form" id="p-names">
+                <label>Computer name <input id="p-host" type="text" maxlength="63" value="archportable"></label>
+                <label>Timezone <input id="p-zone" type="text"></label>
+            </p>
+            <p class="form"><label>Desktop <select id="p-desktop">
+                <option>KDE Plasma</option><option>GNOME</option><option>COSMIC</option><option>Xfce</option><option>Cinnamon</option>
+                <option>MATE</option><option>LXQt</option><option>Budgie</option><option>Hyprland</option>
+            </select></label></p>
+            <p><label><input id="p-ui" type="checkbox" checked> Put Arch Control on the drive</label></p>
+            <p><label><input id="p-homesnap" type="checkbox"> Take snapshots of /home on the drive</label></p>
+            <p id="p-network-row"><label><input id="p-network" type="checkbox"> Copy this PC's saved networks, Wi-Fi passwords included</label></p>
+            <p id="p-old-row" hidden><label><input id="p-old" type="checkbox"> Delete older system copies on the drive afterwards</label></p>
+            <div id="p-backup-row" hidden>
+                <p class="form"><label>There is a Linux on this drive. Back it up first? <select id="p-backup">
+                    <option value="">Choose</option><option value="yes">Yes, to a folder</option><option value="no">No, erase it</option>
+                </select></label>
+                <label>Folder <input id="p-folder" type="text" placeholder="/path/on/another/drive"></label></p>
+            </div>
+            <p>Secure Boot stays off on a portable drive: turn it off on every PC that starts it. On a Windows PC with BitLocker that can ask for the recovery key, so have it first. The drive is not encrypted.</p>
+            <p class="form">
+                <label>Type the last 4 characters of the serial number <input id="p-serial" type="text" maxlength="40"></label>
+                <button id="p-go" type="button">Erase and make the drive</button>
+            </p>
+        </div>
+        <pre id="portable-log" hidden></pre>
+    </section>
+
     <section id="settings" hidden>
         <header><h1>Settings</h1></header>
         <p id="settings-status" role="status"></p>
@@ -226,6 +270,7 @@
     <script src="bundles.js"></script>
     <script src="firewall.js"></script>
     <script src="settings.js"></script>
+    <script src="portable.js"></script>
     <script src="apply.js"></script>
 </body>
 </html>
