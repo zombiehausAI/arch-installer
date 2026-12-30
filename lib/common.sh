@@ -122,7 +122,8 @@ ask_yes_no() {
     done
 }
 
-# ask_text key "prompt" [default] : sets TEXT. With --unattended a default must be given.
+# ask_text key "prompt" [default [label]] : sets TEXT. With --unattended a default must be given.
+# The label is shown in the brackets instead of a default too long to read there.
 ask_text() {
     local key=$1 prompt=$2
     if answered "$key"; then TEXT=${ANSWERS[$key]}; echo "$prompt: $TEXT"; return; fi
@@ -136,7 +137,7 @@ ask_text() {
         ask_window text "$key" "$prompt" "${3:-}"
         TEXT=$REPLY
     else
-        read -rp "$prompt${3:+ [$3]}: " TEXT || die "No answer."
+        read -rp "$prompt${3:+ [${4:-$3}]}: " TEXT || die "No answer."
     fi
     TEXT=${TEXT:-${3:-}}
 }

@@ -22,6 +22,7 @@ so a mistake here destroys data.
 | `lib/remove-old.sh` | Installed as `arch-remove-old` on the new system; deletes the kept old data |
 | `lib/desktop.sh` | Desktop list (minimal package sets), display manager, AUR helper (paru-bin) |
 | `lib/apps.sh` | Optional apps and extras (games, kernels, tools), gaming sysctl/groups, `extra_*` and `post_install` |
+| `lib/apps-ask.sh` | The installer's questions about apps and Arch Control |
 | `lib/nvidia.sh` | NVIDIA card detection and the optional, experimental driver |
 | `lib/arch-pkg.sh` | Installed as `arch-pkg` with Arch Control: the only root part of Arch Control besides the health check (pkexec): packages, app setup and removal, desktops, tool updates and the release channel; fixed requests only |
 | `lib/arch-pkg-ask.sh` | Installed as `arch-pkg-ask`: firewall off, adding a udev rules file, creating a system timer and changing disks, which ask for the password every time |

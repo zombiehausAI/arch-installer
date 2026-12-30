@@ -18,6 +18,7 @@
 | `lib/desktop.sh` | Desktop list, display manager, AUR helper (`paru-bin`) |
 | `lib/hyprland.sh` | Hyprland packages, greetd login, the starting Lua config and Waybar config |
 | `lib/apps.sh` | Optional apps and extras, gaming setup, `extra_*` and `post_install` |
+| `lib/apps-ask.sh` | The installer's questions about apps and Arch Control |
 | `lib/tuning.sh` | pacman/makepkg/reflector settings, timers, SSH and firewall, home snapper, installs colors and helper scripts |
 | `lib/portable.sh` | `--portable`: the flow and settings of a portable USB drive; see [portable](portable.md) |
 | `lib/portable-disk.sh` | Which drive may be erased for it; any doubt refuses |
