@@ -139,6 +139,10 @@ needed.
   pick how often, **Preview** the files and the next run, then **Create**. Run it as yourself
   (only while you are logged in) or as root. Each timer can be run now, turned off and read with
   its log; only those made here can be removed. In a terminal: `arch-timer`.
+- **AUR:** **Settings** can turn it off, after a warning (or `arch-settings aur off`). Arch Control,
+  `arch-update`, `arch-apps` and the update notice then leave the AUR alone. AUR packages that
+  are installed stay but get no updates, among them default apps such as Brave. `paru` in a
+  terminal still works. The installer and portable drive builds are not affected.
 - **Font:** the window follows your desktop's font and size. Under **Settings**, untick that to
   pick your own; the choice is in `~/.config/arch-control/font` and needs no password.
 - **Portable drive:** makes or repairs a [portable drive](portable.md). It lists the disks with

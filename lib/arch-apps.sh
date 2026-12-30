@@ -152,13 +152,16 @@ fi
 for app in ${defaults//,/ }; do
     [[ -n ${APP_REPO[$app]:-}${APP_AUR[$app]:-} ]] || { echo "Unknown application: $app"; exit 1; }
 done
-missing=() skipped=()
+missing=() skipped=() no_aur=()
 for app in ${defaults//,/ }; do
     # An app you removed stays away, unless you name it with --only.
     if ! app_available "$app"; then echo "Skipping $app: no NVIDIA card its driver supports."; continue; fi
     if [[ -z $only ]] && is_removed "$app"; then skipped+=("$app"); continue; fi
-    is_installed "$app" || missing+=("$app")
+    is_installed "$app" && continue
+    if [[ -e /etc/arch-installer/no-aur && -n ${APP_AUR[$app]:-} ]]; then no_aur+=("$app"); continue; fi
+    missing+=("$app")
 done
+if ((${#no_aur[@]})); then echo "Skipping the apps that need the AUR, which is turned off: ${no_aur[*]}"; fi
 if ((${#skipped[@]})); then echo "Skipping the apps you removed: ${skipped[*]}"; fi
 # Your own packages from the defaults files (not with --only). A name may also be a group.
 installed() { pacman -Qq "$1" >/dev/null 2>&1 || [[ -n $(pacman -Qgq "$1" 2>/dev/null) ]]; }
@@ -167,6 +170,7 @@ if [[ -z $only ]]; then
     read -ra words <<< "$(tr ',' ' ' <<< "${ANSWERS[extra_packages]:-}")"
     for pkg in "${words[@]}"; do installed "$pkg" || xrepo+=("$pkg"); done
     read -ra words <<< "$(tr ',' ' ' <<< "${ANSWERS[extra_aur]:-}")"
+    if [[ -e /etc/arch-installer/no-aur ]]; then words=(); fi
     for pkg in "${words[@]}"; do installed "$pkg" || xaur+=("$pkg"); done
 fi
 # A gaming system gets the controller rules even when no application is missing.

@@ -31,6 +31,9 @@ public static class Aur
         DefaultRequestHeaders = { { "User-Agent", "arch-control" } },
     };
 
+    /// "arch-settings aur off": nothing is listed, looked up, checked or built.
+    public static bool Off => File.Exists("/etc/arch-installer/no-aur");
+
     private sealed record Answer(List<AurPackage>? Results);
 
     public static List<AurPackage> Read(string json) =>
@@ -39,6 +42,7 @@ public static class Aur
     /// Every package of the AUR, from the list it publishes. About 16 MB, fetched once a day.
     public static async Task<List<AurPackage>> AllAsync(bool refresh)
     {
+        if (Off) return [];
         var file = Path.Combine(Repo.Cache, "aur-list-ext.json.gz");
         if (refresh || !File.Exists(file) || DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromDays(1))
         {
@@ -55,6 +59,6 @@ public static class Aur
     public static async Task<List<AurPackage>> InfoAsync(IEnumerable<string> names)
     {
         var query = string.Join('&', names.Select(n => $"arg[]={Uri.EscapeDataString(n)}"));
-        return query.Length == 0 ? [] : Read(await Http.GetStringAsync($"{Rpc}/info?{query}"));
+        return Off || query.Length == 0 ? [] : Read(await Http.GetStringAsync($"{Rpc}/info?{query}"));
     }
 }

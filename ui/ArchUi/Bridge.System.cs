@@ -24,11 +24,14 @@ public sealed partial class Bridge
             case "settings":
                 await SendSettingsAsync(null);
                 break;
-            case "set" when args is ["mirrors" or "cache" or "snapshots" or "multilib", ..]:
+            case "set" when args is ["mirrors" or "cache" or "snapshots" or "multilib" or "aur", ..]:
                 var (done, problem) = await RootAsync(Helper, ["settings", .. args]);
                 // What the command said last, so that "nothing to do" is not silent.
                 var said = Command.Lines(done).LastOrDefault()?.TrimStart('=', '>', ' ');
                 await SendSettingsAsync(problem, problem is null ? $"Done. {said}".TrimEnd() : null);
+                // The waiting AUR updates come or go with the setting.
+                if (args[0] == "aur" && problem is null && File.Exists("/usr/local/bin/arch-check-updates"))
+                    _ = Command.RunAsync("arch-check-updates");
                 break;
             case "firewall":
                 await SendFirewallAsync(Helper, ["firewall", "show"]);

@@ -112,7 +112,7 @@ case $request in
     portable-list) [[ $# -eq 0 ]] || die "portable-list takes nothing."; exec /usr/local/bin/arch-portable list ;;
     doctor) [[ $# -eq 0 ]] || die "doctor takes nothing."; exec /usr/local/sbin/arch-doctor ;;
     settings)
-        [[ ${1:-} =~ ^(mirrors|cache|snapshots|multilib)$ ]] || die "Not a setting."
+        [[ ${1:-} =~ ^(mirrors|cache|snapshots|multilib|aur)$ ]] || die "Not a setting."
         run /usr/local/bin/arch-settings "$@" ;;
     firewall)
         # Not "off": that one asks for the password every time, so it has a program of its own.

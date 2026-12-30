@@ -367,6 +367,20 @@
             <p>Save keeps the choice; Refresh now fetches a list with it.</p>
             <ul id="servers"></ul>
         </div>
+        <div id="aur" hidden>
+            <h2>AUR</h2>
+            <p><label><input id="aur-on" type="checkbox"> Use the AUR: packages built from recipes that other users upload</label></p>
+            <p id="aur-note"></p>
+            <div id="aur-warning" role="alert" hidden>
+                <p class="note"><strong>Nothing installed from the AUR will be updated unless you turn it back on,
+                    security fixes included.</strong></p>
+                <p id="aur-packages"></p>
+                <p class="form">
+                    <button id="aur-confirm" type="button">Turn the AUR off</button>
+                    <button id="aur-keep" type="button">Keep it on</button>
+                </p>
+            </div>
+        </div>
         <div id="cache" hidden>
             <h2>Package cache</h2>
             <p id="cache-size"></p>

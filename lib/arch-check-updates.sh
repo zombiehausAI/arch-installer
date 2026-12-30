@@ -91,7 +91,7 @@ if command -v checkupdates >/dev/null; then
 else
     lines+=("Arch updates are not checked: sudo pacman -S pacman-contrib")
 fi
-if command -v paru >/dev/null; then
+if command -v paru >/dev/null && [[ ! -e /etc/arch-installer/no-aur ]]; then
     if ! count 1 paru -Qua; then failed=yes; elif ((n)); then lines+=("$n AUR update(s): run arch-update"); fi
 fi
 if command -v arch-tools >/dev/null; then

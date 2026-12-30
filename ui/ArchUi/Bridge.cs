@@ -86,7 +86,7 @@ public sealed partial class Bridge(Action<string> send)
                     var (entries, problem) = await Catalog.LoadAsync(request.Refresh);
                     // The repositories enabled in pacman.conf, in its order; the AUR is one more.
                     var (_, repos, _) = await Command.RunAsync("pacman-conf", "--repo-list");
-                    Reply("catalog", new { Entries = entries, Error = problem, Repos = Command.Lines(repos).Append("AUR") });
+                    Reply("catalog", new { Entries = entries, Error = problem, Repos = Command.Lines(repos).Concat(Aur.Off ? [] : ["AUR"]) });
                     break;
                 case "aurlist":
                     await SendAurAsync(request.Refresh);

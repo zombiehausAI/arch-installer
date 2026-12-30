@@ -44,7 +44,13 @@ function drawFree() {
 }
 
 function drawSettings(result) {
+    const before = values.aur;
     values = result.values ?? {};
+    // The lists that include AUR packages are read again.
+    if (before && values.aur && before !== values.aur) {
+        loaded.delete("updates");
+        if (byName.size) loadCatalog(false);
+    }
     const has = key => key in values;
     $("settings-status").textContent = result.message ?? (result.values ? "Changes apply at once and ask for your password." : "");
     $("every-row").hidden = !result.every;
@@ -66,6 +72,13 @@ function drawSettings(result) {
         $("mirrors-weekly").checked = values["mirrors.weekly"] === "on";
         $("servers").replaceChildren(...result.servers.map(s => row("", element("span", s, "dim"))));
     }
+    $("aur").hidden = !has("aur");
+    $("aur-on").checked = values.aur === "on";
+    const names = values["aur.installed"] ?? "";
+    $("aur-warning").hidden = true;
+    $("aur-note").textContent = values.aur === "on" ? ""
+        : "Off: nothing installed from the AUR is updated unless you turn it back on." + (names ? ` Not updated: ${names}` : "");
+    $("aur-packages").textContent = names ? `Installed from outside the repositories: ${names}` : "Nothing from the AUR is installed now.";
     $("cache").hidden = !has("cache.weekly");
     $("cache-size").textContent = `Downloaded packages take ${values["cache.size"] ?? "?"}.`;
     if (!$("cache-keep").value) $("cache-keep").value = "3";
@@ -95,6 +108,20 @@ $("cache-clean").addEventListener("click", () => set("cache", "clean", $("cache-
 $("cache-weekly").addEventListener("change", () => set("cache", "weekly", onOff($("cache-weekly"))));
 $("snap-save").addEventListener("click", () =>
     set("snapshots", onOff($("snap-hourly")), $("snap-number").value, $("snap-hours").value, $("snap-days").value));
+// Turning it off waits until the warning is accepted.
+$("aur-on").addEventListener("change", () => {
+    if ($("aur-on").checked) {
+        $("aur-warning").hidden = true;
+        if (values.aur === "off") set("aur", "on");
+    } else {
+        $("aur-warning").hidden = false;
+    }
+});
+$("aur-confirm").addEventListener("click", () => set("aur", "off"));
+$("aur-keep").addEventListener("click", () => {
+    $("aur-on").checked = true;
+    $("aur-warning").hidden = true;
+});
 $("multilib-on").addEventListener("change", () => set("multilib", onOff($("multilib-on"))));
 $("lock").addEventListener("click", () => send("lock"));
 // Unticking keeps what is shown, as the user's own.

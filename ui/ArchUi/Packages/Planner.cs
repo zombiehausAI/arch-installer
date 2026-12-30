@@ -45,6 +45,7 @@ public static class Planner
     {
         Plan Failed(string why) => new([], [], [], [], [], [], [], why);
         if (!install.Concat(aur).Concat(remove).All(PacmanText.IsName)) return Failed("That is not a package name.");
+        if (aur.Count > 0 && Aur.Off) return Failed($"The AUR is turned off in Settings, so these cannot be installed: {string.Join(", ", aur)}");
         try
         {
             if (!await Repo.RefreshAsync()) return Failed("Could not fetch the package databases.");

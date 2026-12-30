@@ -23,7 +23,9 @@ public static class Updates
     {
         // checkupdates exits 2, and paru 1, when there is nothing to update.
         var repo = PackagesAsync("Arch", 2, "checkupdates");
-        var aur = PackagesAsync("AUR", 1, "paru", "-Qua");
+        var aur = Packages.Aur.Off
+            ? Task.FromResult<List<Package>?>([])
+            : PackagesAsync("AUR", 1, "paru", "-Qua");
         var tools = Command.RunAsync("arch-tools", "check");
         var news = NewsAsync();
         var channel = Helpers.Has("arch-channel", "development") ? Command.RunAsync("arch-channel") : null;

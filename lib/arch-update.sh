@@ -20,7 +20,8 @@ fi
 echo "Refreshing mirrors..."
 sudo systemctl start reflector.service || echo "(mirror refresh failed; continuing with the current list)"
 echo "Updates waiting: $(checkupdates 2>/dev/null | wc -l)"
-if command -v paru >/dev/null; then paru -Syu; else sudo pacman -Syu; fi
+# arch-settings aur off: AUR packages are left as they are.
+if command -v paru >/dev/null && [[ ! -e /etc/arch-installer/no-aur ]]; then paru -Syu; else sudo pacman -Syu; fi
 sudo paccache -rk2 || echo "(paccache is not installed: pacman-contrib)"
 if [[ -n $(systemctl --failed --no-legend) ]]; then
     echo "Failed units after the update:"

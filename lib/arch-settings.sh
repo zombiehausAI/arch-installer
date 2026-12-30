@@ -9,16 +9,18 @@
 #   arch-settings cache weekly on|off
 #   arch-settings snapshots on|off NUMBER HOURLY DAILY   (on|off: hourly snapshots)
 #   arch-settings multilib on|off                        (32-bit packages)
+#   arch-settings aur on|off                             (off: these tools leave the AUR alone)
 # A setting whose tool is not on this system is left out of "show".
 set -euo pipefail
 
 die() { echo "ERROR: $*" >&2; exit 1; }
-usage="Usage: arch-settings [show] | mirrors set|refresh|weekly | cache clean|weekly | snapshots | multilib on|off"
+usage="Usage: arch-settings [show] | mirrors set|refresh|weekly | cache clean|weekly | snapshots | multilib|aur on|off"
 REFLECTOR=/etc/xdg/reflector/reflector.conf
 MIRRORS=/etc/pacman.d/mirrorlist
 SNAPPER=/etc/snapper/configs/root
 PACMAN=/etc/pacman.conf
 CACHE=/var/cache/pacman/pkg
+NO_AUR=/etc/arch-installer/no-aur
 
 enabled() { if systemctl is-enabled --quiet "$1" 2>/dev/null; then echo on; else echo off; fi; }
 option() { sed -n "s/^$1[ =]\{1,\}//p" "$REFLECTOR" | head -n 1; }
@@ -28,6 +30,8 @@ would_free() {
     out=$(paccache -d -k "$1" 2>/dev/null) || out=""
     if [[ $out =~ saved:\ ([^\)]+)\) ]]; then echo "${BASH_REMATCH[1]}"; else echo nothing; fi
 }
+# Installed packages that are in no repository: the AUR ones.
+foreign() { (pacman -Qqm 2>/dev/null || true) | paste -sd ' '; }
 snapper_value() { sed -n "s/^$1=\"\(.*\)\"$/\1/p" "$SNAPPER"; }
 
 show() {
@@ -53,6 +57,25 @@ show() {
         printf 'snapshots.keepdaily\t%s\n' "$(snapper_value TIMELINE_LIMIT_DAILY)"
     fi
     if grep -q '^\[multilib\]' "$PACMAN"; then printf 'multilib\ton\n'; else printf 'multilib\toff\n'; fi
+    if command -v paru >/dev/null; then
+        printf 'aur\t%s\n' "$([[ -e $NO_AUR ]] && echo off || echo on)"
+        # What would get no more updates with it off.
+        printf 'aur.installed\t%s\n' "$(foreign)"
+    fi
+}
+
+set_aur() {
+    case $1 in
+        on) rm -f "$NO_AUR" ;;
+        off)
+            install -d "${NO_AUR%/*}"
+            echo "The AUR was turned off with: arch-settings aur off" > "$NO_AUR"
+            local names
+            names=$(foreign)
+            echo "WARNING: nothing installed from the AUR will be updated unless you turn it back on."
+            if [[ -n $names ]]; then echo "Not updated: $names"; fi ;;
+        *) die "$usage" ;;
+    esac
 }
 
 timer() { # timer UNIT on|off
@@ -137,5 +160,6 @@ case "$1 ${2:-}" in
     "cache weekly") timer paccache.timer "${3:-}" ;;
     "snapshots on" | "snapshots off") (($# == 5)) || die "$usage"; set_snapshots "$2" "$3" "$4" "$5" ;;
     "multilib on" | "multilib off") set_multilib "$2" ;;
+    "aur on" | "aur off") set_aur "$2" ;;
     *) die "$usage" ;;
 esac
