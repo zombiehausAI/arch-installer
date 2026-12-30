@@ -22,7 +22,13 @@ if [[ -f $SC/setup.sh ]]; then
 fi
 sed "s|@D0@|$D0|g; s|@D1@|$D1|g; s|@D2@|$D2|g; s|@U1@|$U1|g" "$SC/answers.conf" > /root/answers.conf
 echo ">>> running the installer"
-bash "$P/arch-install.sh" --config /root/answers.conf --unattended || fail "installer exited with $?"
+# A scenario with a run.sh starts the installer itself.
+if [[ -f $SC/run.sh ]]; then
+    # shellcheck source=/dev/null
+    source "$SC/run.sh" || fail "run.sh"
+else
+    bash "$P/arch-install.sh" --config /root/answers.conf --unattended || fail "installer exited with $?"
+fi
 if [[ -f $SC/verify.sh ]]; then
     echo ">>> verifying"
     # shellcheck source=/dev/null

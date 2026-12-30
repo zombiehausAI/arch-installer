@@ -33,6 +33,7 @@
 | `lib/arch-pkg.sh` | Root helper of Arch Control; `lib/arch-pkg-ask.sh` for what asks every time |
 | `lib/arch-settings.sh`, `arch-firewall.sh`, `arch-udev.sh` | The Settings, Firewall and Devices pages, and the same from a terminal |
 | `lib/arch-service.sh`, `arch-timer.sh` | The Services and Timers pages, and the same from a terminal |
+| `lib/gui.sh`, `ui/ArchUi/Installer/` | The installer in a window: `--gui`, and the questions `--ask-window` sends |
 | `lib/live.sh` | Differences between live systems (tools, live disk, Arch bootstrap image) |
 | `lib/remove-apps.sh` | Removal for `arch-apps --remove`, and the list of apps removed or left out |
 | `lib/install-ui.sh` | Installs Arch Control from the matching release |

@@ -1,0 +1,2 @@
+# The checks every install gets; nothing of its own.
+extra_checks() { check "tester can log in" id tester; }

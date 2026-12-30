@@ -129,5 +129,18 @@ input[type="number"] { width: 5em; }
 #import-text { flex: 1; min-width: 20em; }
 #share-text { width: 100%; }
 #import-files li, #import-packages li { padding: 3px 0; }
+/* The installer's window: the question stays in view, with what was said above it. */
+body.installer { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+body.installer > :not(pre) { padding: 0 24px; }
+body.installer > header { padding-top: 16px; }
+body.installer #log { flex: 1; min-height: 6em; max-height: none; margin: 8px 24px; }
+body.installer #question { flex: 0 0 auto; max-height: 60vh; overflow-y: auto; padding-bottom: 16px; }
+#answers { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+#question.choose #answers { flex-direction: column; align-items: stretch; }
+#answers button.choice { text-align: left; white-space: pre-wrap; padding: 6px 12px; }
+#answers button.danger { color: var(--fail); font-weight: 600; }
+#answers input[type="text"] { min-width: 22em; padding: 3px 8px; }
+#answers fieldset { border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; margin: 0; }
+#answers fieldset label { flex: 0 0 auto; gap: 6px; }
 [hidden] { display: none !important; }
 #task pre { white-space: pre-wrap; overflow-wrap: anywhere; }

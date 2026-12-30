@@ -23,6 +23,21 @@ plan lists exactly what will be erased, kept or set aside.
 The installer needs the live session to have network access. Nothing is changed on your disks
 until the plan is confirmed. A failed install is safe to run again.
 
+## In a window
+
+On a live system with a desktop, the same installer can ask its questions in a window:
+
+```bash
+bash arch-installer/arch-install.sh --gui
+```
+
+Run it without `sudo`. It installs `webkit2gtk` into the live session if that is missing,
+downloads the window from the same release (checked against its SHA-256), and asks for root
+itself. The window shows one question at a time under everything the installer has said, so the
+plan is there to read before **Yes**. There is no Back button: close the window and start again,
+which is safe until you confirm. While it installs, the window cannot be closed. `--portable`,
+`--repair` and `--config` work with it. x86_64 only.
+
 ## Which live system
 
 **Any x86_64 Linux live USB booted in UEFI mode. Fedora is the one the installer is tested with:**

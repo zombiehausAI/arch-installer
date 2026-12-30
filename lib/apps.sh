@@ -142,7 +142,11 @@ ask_apps() {
     APPS=""
     show_app_choices
     while true; do
-        ask_text apps "Applications" "$default"
+        if window && ! answered apps; then
+            ask_apps_window "$default"
+        else
+            ask_text apps "Applications" "$default"
+        fi
         APPS=${TEXT// /}
         if [[ ${APPS,,} == none || -z $APPS ]]; then APPS=""; break; fi
         bad=""
@@ -153,6 +157,15 @@ ask_apps() {
         if answered apps || [[ $UNATTENDED == yes ]]; then die "Unknown application: $bad"; fi
         echo "Unknown application: $bad"
     done
+}
+
+# The window shows the applications as boxes to tick: name|category for each.
+ask_apps_window() {
+    local app items=()
+    while read -r app; do items+=("$app|${APP_CATEGORY[$app]:-Other}"); done \
+        < <(printf '%s\n' "${!APP_REPO[@]}" "${!APP_AUR[@]}" | sort -u)
+    ask_window multi apps "Applications" "$1" "${items[@]}"
+    TEXT=$REPLY
 }
 
 # A default app left out here counts as removed, so a later arch-apps does not install it.

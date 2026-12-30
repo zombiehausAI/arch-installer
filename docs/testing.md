@@ -157,6 +157,7 @@ A scenario is a folder under `tests/scenarios/`:
 | `answers.conf` | The installer answers (`@D0@`, `@D1@` stand for the disks) |
 | `live` | Optional; the live system to boot, `arch` or `debian` (attached as a USB disk) |
 | `setup.sh` | Optional; runs in the live VM first (builds the old system, markers) |
+| `run.sh` | Optional; starts the installer itself (`wizard` answers it as the `--gui` window would) |
 | `verify.sh` | Checks run in the live VM after the install |
 | `boot` | Optional; its presence boots the installed system and adds scenario-specific checks |
 

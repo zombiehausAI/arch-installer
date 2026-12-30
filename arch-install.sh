@@ -24,9 +24,11 @@ source "$HERE/lib/portable-disk.sh"
 source "$HERE/lib/portable.sh"
 source "$HERE/lib/portable-repair.sh"
 source "$HERE/lib/system.sh"
+source "$HERE/lib/gui.sh"
 
 usage() {
-    echo "Usage: bash arch-install.sh [--portable | --repair] [--config FILE] [--unattended]"
+    echo "Usage: bash arch-install.sh [--gui] [--portable | --repair] [--config FILE] [--unattended]"
+    echo "  --gui           the same questions in a window (a live system with a desktop)"
     echo "  --portable      make a portable Arch drive on a USB drive"
     echo "  --repair        reinstall the system on a portable drive, keeping /home"
     echo "  --config FILE   answers for the questions (see arch-install.conf.example)"
@@ -45,6 +47,8 @@ parse_args() {
                 CONFIG_DIRS+=("$(dirname "$(readlink -f "$2")")")
                 shift 2 ;;
             --unattended) UNATTENDED=yes; shift ;;
+            # What the window started by --gui runs; not for people.
+            --ask-window) ASK_WINDOW=yes; shift ;;
             --portable) PORTABLE=yes; shift ;;
             --repair) PORTABLE=yes REPAIR=yes; shift ;;
             -h | --help) usage; exit 0 ;;
@@ -54,6 +58,11 @@ parse_args() {
 }
 
 main() {
+    # The window runs as your user and starts the installer as root itself.
+    if [[ " $* " == *" --gui "* ]]; then
+        run_gui "$@"
+        return
+    fi
     [[ $EUID -eq 0 ]] || exec sudo bash "$0" "$@"
     # Keep the live session from sleeping halfway through.
     if [[ -z ${INHIBITED:-} ]] && command -v systemd-inhibit >/dev/null; then

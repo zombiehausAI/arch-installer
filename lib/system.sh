@@ -217,11 +217,15 @@ finish() {
     cp "$LOG" "$TARGET/var/log/arch-install.log" 2>/dev/null || true
     sync
     cleanup
-    if answered reboot && [[ ${ANSWERS[reboot]} == no ]]; then
+    if window; then
+        ask_yes_no reboot "Arch is installed. Restart now?" yes \
+            || { echo "Done. Reboot when you are ready."; return 0; }
+    elif answered reboot && [[ ${ANSWERS[reboot]} == no ]]; then
         echo "Done. Reboot when you are ready."
         return 0
+    else
+        countdown "Rebooting" 30
     fi
-    countdown "Rebooting" 30
     # From inside the bootstrap image, the script around it does the reboot.
     if [[ -n ${ARCH_INSTALLER_ROOT:-} ]]; then
         : > /tmp/arch-installer.reboot

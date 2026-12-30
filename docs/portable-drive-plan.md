@@ -107,11 +107,16 @@ portable-drive marker this installer writes is accepted.
 
 ## Phase 3: installer UI
 
-- .NET Photino, self-contained, like Arch Control. Front end only.
-- A scan and plan mode in the installer with JSON output, so detection lives in one place.
-- Collect answers into a config file and run `--unattended`. Pass `password_hash`, never a
-  plain password. Delete the file afterwards.
-- `confirm=yes` only after the review screen is approved. Rescan if disks changed.
+Done in the development builds; not yet tried on a real live system.
+
+A step-by-step wizard, chosen over form pages with a scan mode: the window shows the
+installer's own questions, so no disk logic or safety check exists twice.
+
+- .NET Photino, self-contained: Arch Control's own program, started with `--installer`. Front end
+  only; it runs as the live user and starts the installer with `sudo` or `pkexec`.
+- `arch-install.sh --ask-window` sends each question as one line and reads the answer from
+  standard input. Nothing is written to a file, and the password is only ever hashed.
+- The plan the installer prints is the review screen; `confirm` is its own question.
 - The console installer keeps working.
 
 ## Also in 2.0

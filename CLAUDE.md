@@ -36,6 +36,7 @@ so a mistake here destroys data.
 | `lib/install-tools.sh` | Installs all the helper commands; used by the installer and to update an installed system from an unpacked release |
 | `lib/install-ui.sh` | Downloads and installs Arch Control from the matching release; used by the installer and `arch-tools --install-ui` |
 | `ui/` | Arch Control, the optional .NET Photino app (health, updates, packages (with apps and desktops), firewall, devices, services, timers, portable drive and settings screens, tray icon); front end over the helper commands, never runs as root (changes go through `arch-pkg`) |
+| `lib/gui.sh` | `--gui`: the installer's questions in a window (`ui/ArchUi/Installer`, Arch Control started with `--installer`); it only passes questions and answers |
 | `lib/portable.sh` | `--portable`: the flow and settings of a portable USB drive; see `docs/portable.md` |
 | `lib/portable-disk.sh` | Which drive may be erased for it; any doubt refuses |
 | `lib/portable-grub.sh` | Installed on the drive in `/etc/grub.d`: boot entries that choose the graphics driver |
@@ -57,7 +58,7 @@ so a mistake here destroys data.
 - `set -euo pipefail`; 4-space indent; quote expansions; `local` in functions.
 - No placeholders for the user to fill in. Detect values or ask for them.
 - Every prompt goes through `choose`, `ask_yes_no` or `ask_text` with a key, so it can be
-  answered from a config file. Never call `read` directly in an install step, and keep
+  answered from a config file or in the `--gui` window. Never call `read` directly in an install step, and keep
   `arch-install.conf.example` in step with the keys. Destructive questions get no default.
 
 ## Working rules

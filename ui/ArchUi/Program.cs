@@ -2,6 +2,9 @@ using System.Diagnostics;
 using ArchUi;
 using Photino.NET;
 
+// The installer's window, started by "arch-install.sh --gui" from a folder of its own.
+if (args is ["--installer", var script, .. var passed]) return ArchUi.Installer.Window.Run(script, passed);
+
 if (args.Contains("--tray")) return Tray.Run();
 
 // "--screen updates" opens on that screen.

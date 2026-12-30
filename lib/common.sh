@@ -39,6 +39,19 @@ cleanup() {
 trap cleanup EXIT
 
 UNATTENDED=no
+# --ask-window: the graphical installer asks. Each question goes out as one line, tab separated,
+# and its answer comes back as one line on standard input.
+ASK_WINDOW=no
+
+window() { [[ $ASK_WINDOW == yes ]]; }
+
+# ask_window TYPE KEY PROMPT [EXTRA...] : sets REPLY to the answer.
+ask_window() {
+    local line=@@ask part
+    for part in "$@"; do line+=$'\t'${part//[$'\t\r\n']/ }; done
+    printf '\n%s\n' "$line"
+    IFS= read -r REPLY || die "No answer."
+}
 
 answered() { [[ -n ${ANSWERS[$1]+x} ]]; }
 
@@ -67,9 +80,14 @@ choose() {
         return
     fi
     [[ $UNATTENDED == no ]] || die "No answer for '$key' ($prompt)."
-    echo
-    for ((i = 1; i <= $#; i++)); do echo "[$i] ${!i}"; done
-    read -rp "$prompt: " n
+    if window; then
+        ask_window choose "$key" "$prompt" "$@"
+        n=$REPLY
+    else
+        echo
+        for ((i = 1; i <= $#; i++)); do echo "[$i] ${!i}"; done
+        read -rp "$prompt: " n
+    fi
     if ! [[ $n =~ ^[1-9][0-9]*$ ]] || ((n > $#)); then die "Invalid choice."; fi
     CHOICE=${!n}
 }
@@ -91,7 +109,12 @@ ask_yes_no() {
         return
     fi
     while true; do
-        read -rp "$prompt [y/n]: " answer || die "No answer."
+        if window; then
+            ask_window yesno "$key" "$prompt" "$default"
+            answer=$REPLY
+        else
+            read -rp "$prompt [y/n]: " answer || die "No answer."
+        fi
         case $answer in
             [yY] | [yY][eE][sS]) return 0 ;;
             [nN] | [nN][oO]) return 1 ;;
@@ -109,14 +132,23 @@ ask_text() {
         echo "$prompt: $TEXT (default)"
         return
     fi
-    read -rp "$prompt${3:+ [$3]}: " TEXT || die "No answer."
+    if window; then
+        ask_window text "$key" "$prompt" "${3:-}"
+        TEXT=$REPLY
+    else
+        read -rp "$prompt${3:+ [$3]}: " TEXT || die "No answer."
+    fi
     TEXT=${TEXT:-${3:-}}
 }
 
 ask_username() {
-    ask_text username "Username (lowercase)"
-    USER_NAME=$TEXT
-    [[ $USER_NAME =~ ^[a-z_][a-z0-9_-]*$ && $USER_NAME != root ]] || die "Invalid username."
+    while true; do
+        ask_text username "Username (lowercase)"
+        USER_NAME=$TEXT
+        if [[ $USER_NAME =~ ^[a-z_][a-z0-9_-]*$ && $USER_NAME != root ]]; then break; fi
+        if answered username || [[ $UNATTENDED == yes ]]; then die "Invalid username."; fi
+        echo "A username starts with a lowercase letter and has no spaces. root cannot be used."
+    done
     MAKE_HOME=yes
 }
 
@@ -128,6 +160,13 @@ ask_password() {
         return
     fi
     [[ $UNATTENDED == no ]] || die "No answer for 'password' or 'password_hash'."
+    # The window asks for it twice itself.
+    if window; then
+        ask_window password password "Password for $USER_NAME"
+        [[ -n $REPLY ]] || die "The password is empty."
+        PASS_HASH=$(printf '%s' "$REPLY" | openssl passwd -6 -stdin)
+        return
+    fi
     while true; do
         read -rsp "Password for $USER_NAME: " first || die "No password."; echo
         read -rsp "Repeat it: " second || die "No password."; echo

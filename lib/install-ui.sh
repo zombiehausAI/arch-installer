@@ -4,11 +4,12 @@
 # against the SHA-256 published with the release.
 #   install-ui.sh [--target DIR] [--repo owner/name] [--file TARBALL]
 #   install-ui.sh --offer   (asks once whether to install it; a no is remembered)
+#   install-ui.sh --unpack DIR [--file TARBALL]   only downloads, checks and unpacks into DIR
 set -euo pipefail
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 SRC=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
-TARGET="" REPO="" file="" offer=no
+TARGET="" REPO="" file="" offer=no unpack=""
 while (($#)); do
     if [[ $1 == --offer ]]; then offer=yes; shift; continue; fi
     (($# >= 2)) || die "$1 needs a value."
@@ -16,6 +17,7 @@ while (($#)); do
         --target) TARGET=$2 ;;
         --repo) REPO=$2 ;;
         --file) file=$2 ;;
+        --unpack) unpack=$2 ;;
         *) die "Unknown option: $1" ;;
     esac
     shift 2
@@ -62,6 +64,13 @@ else
 fi
 tar -xzf "$tmp/$asset" -C "$tmp" --no-same-owner
 [[ -f $tmp/arch-ui/arch-ui ]] || die "That is not an Arch Control archive."
+# For the graphical installer, which runs it from a folder and installs nothing.
+if [[ -n $unpack ]]; then
+    [[ ! -e $unpack ]] || die "$unpack is there already."
+    mv "$tmp/arch-ui" "$unpack"
+    chmod 755 "$unpack/arch-ui"
+    exit 0
+fi
 
 # The web view it draws with, the notification and tray libraries, pkexec for the password box, and
 # what searching and building AUR packages need.
