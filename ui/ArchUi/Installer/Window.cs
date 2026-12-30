@@ -28,6 +28,7 @@ public static class Window
                 var message = JsonSerializer.Deserialize<Message>(text, JsonSerializerOptions.Web);
                 if (message?.Command == "start") session.Start();
                 else if (message?.Command == "answer") session.Answer(message.Key, message.Value);
+                else if (message?.Command == "back") session.Back(int.TryParse(message.Value, out var at) ? at : null);
                 else if (message?.Command == "close" && !session.Busy) shown.Close();
             })
             // Returning true keeps the window open while the system is being installed.

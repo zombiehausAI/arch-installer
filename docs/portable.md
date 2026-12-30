@@ -91,8 +91,9 @@ or upgrade. If a tool is missing, it asks before installing it.
 On a live system with a desktop, the installer can ask its questions in a window:
 `bash arch-install.sh --gui --portable` ([how it works](installing.md#in-a-window)). A portable
 drive has **Arch Installer** in its app menu (or `arch-installer --gui`), to install Arch on the
-PC it is started on, or to make another drive. A terminal opens with it, for what is said before
-the window appears. A drive made before 2.0.0-dev-18 gets the entry when it is repaired.
+PC it is started on, or to make another drive. Only the window opens when the drive has Arch
+Control; without it, a terminal opens too, while the window is fetched. A drive made before
+2.0.0-dev-18 gets the entry when it is repaired.
 
 ## Not tried yet
 

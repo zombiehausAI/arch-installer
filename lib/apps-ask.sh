@@ -36,7 +36,8 @@ ask_apps() {
     local app default=$DEFAULT_APPS bad
     if [[ $DESKTOP == None* ]]; then default=$DEFAULT_APPS_CONSOLE; fi
     APPS=""
-    show_app_choices
+    # The window shows them as boxes.
+    if ! window; then show_app_choices; fi
     if ! window && ! answered apps && [[ $UNATTENDED == no ]]; then explain_app_answer "$default"; fi
     while true; do
         if window && ! answered apps; then
@@ -56,6 +57,8 @@ ask_apps() {
     done
     echo "Applications to install: ${APPS:-none}" | sed 's/,/, /g' | fold -s -w 72
 }
+
+apps_plan_line() { echo "Applications: ${APPS:-none}" | sed 's/,/, /g' | fold -s -w 72; }
 
 # The window shows the applications as boxes to tick: name|category for each.
 ask_apps_window() {

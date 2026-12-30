@@ -6,6 +6,7 @@ public sealed record Choice(string Value, string Group);
 
 /// One question of the installer, as "arch-install.sh --ask-window" sends it: tab separated,
 /// "@@ask", the type, the key, the prompt, then a default or the choices.
+/// "approve" is the last one before anything changes; its choices are the lines of the plan.
 public sealed partial record Question(string Type, string Key, string Prompt, string Default, List<Choice> Choices)
 {
     private const string Mark = "@@ask\t";
@@ -28,6 +29,7 @@ public sealed partial record Question(string Type, string Key, string Prompt, st
             "choose" when rest.Length > 0 => new(type, key, prompt, "", [.. rest.Select(r => new Choice(r, ""))]),
             "yesno" or "text" => new(type, key, prompt, rest is [var given, ..] ? given : "", []),
             "password" => new(type, key, prompt, "", []),
+            "approve" when rest.Length > 0 => new(type, key, prompt, "", [.. rest.Select(r => new Choice(r, ""))]),
             "multi" when rest.Length > 1 => new(type, key, prompt, rest[0],
                 [.. rest[1..].Select(r => r.Split('|') is [var name, var group] ? new Choice(name, group) : new Choice(r, ""))]),
             _ => null,
@@ -42,7 +44,7 @@ public sealed partial record Question(string Type, string Key, string Prompt, st
         return Type switch
         {
             "choose" => int.TryParse(value, out var number) && number >= 1 && number <= Choices.Count ? $"{number}" : null,
-            "yesno" => value is "y" or "n" ? value : null,
+            "yesno" or "approve" => value is "y" or "n" ? value : null,
             "password" => value.Length > 0 ? value : null,
             "multi" => value == "none" || value.Split(',').All(name => Choices.Any(c => c.Value == name)) ? value : null,
             _ => value,

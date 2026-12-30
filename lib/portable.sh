@@ -27,16 +27,19 @@ ask_portable_desktop() {
 }
 
 confirm_portable() {
-    echo
+    approve "Make the drive now?" print_portable_plan || die "Cancelled. Nothing was changed."
+}
+
+print_portable_plan() {
     echo "================ PLAN ================"
     echo "PORTABLE DRIVE. ERASED completely: $(describe_drive "$DISK")"
     echo "Nothing else on this computer is changed."
     if [[ $BACKUP_ON == yes ]]; then echo "BACKUP: a tar of ${ERASED_DEVS[*]} is saved in $BACKUP_PATH first."; fi
     echo "User: $USER_NAME    Hostname: $HOST_NAME    Timezone: $TIMEZONE"
     echo "Desktop: $DESKTOP    Snapshots of /home: $HOME_SNAPSHOTS    Arch Control app: $INSTALL_UI"
-    portable_warnings
+    apps_plan_line
     bundle_plan_line
-    ask_yes_no confirm "Make the drive now?" || die "Cancelled. Nothing was changed."
+    portable_warnings
 }
 
 partition_portable() {
@@ -114,18 +117,22 @@ setup_portable_files() {
     add_installer_menu_entry
 }
 
-# "Arch Installer" in the drive's app menu: the installer in its window. A terminal stays
-# behind it for what is said before the window opens, and stays open if it fails.
+# "Arch Installer" in the drive's app menu: the installer in its window. Arch Control has the
+# window already. Without it, a terminal is needed for what is said while it is fetched.
 add_installer_menu_entry() {
+    local terminal=true
     [[ $DESKTOP != None* ]] || return 0
+    if [[ $INSTALL_UI == yes ]]; then terminal=false; fi
     printf '%s\n' '#!/bin/sh' 'arch-installer --gui && exit 0' \
-        'printf "\nPress Enter to close."' 'read -r _' > "$TARGET/usr/local/bin/arch-installer-window"
+        'if [ -t 0 ]; then printf "\nPress Enter to close."; read -r _' \
+        'else notify-send "Arch Installer" "It did not start. To see why, run in a terminal: arch-installer --gui"; fi' \
+        > "$TARGET/usr/local/bin/arch-installer-window"
     chmod 755 "$TARGET/usr/local/bin/arch-installer-window"
     install -d "$TARGET/usr/local/share/applications"
     printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Arch Installer' \
         'Comment=Install Arch Linux on this PC, or make another portable drive' \
         'Exec=/usr/local/bin/arch-installer-window' 'Icon=system-software-install' 'Categories=System;' \
-        'Terminal=true' > "$TARGET/usr/local/share/applications/arch-installer.desktop"
+        "Terminal=$terminal" > "$TARGET/usr/local/share/applications/arch-installer.desktop"
 }
 
 # GRUB at the removable path, with no firmware entry, and a menu that picks the graphics driver.

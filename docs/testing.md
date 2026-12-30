@@ -203,7 +203,7 @@ Current scenarios:
 - `portable-repair`: builds a drive, repairs it twice (the second time deleting old copies), and
   checks that `/home` and the computer name survive; then boots it.
 - `wizard`: a scratch install through `--ask-window`, with a script answering each question as
-  the `--gui` window would; then boots. The window itself is not started.
+  the `--gui` window would, with one press of Back; then boots. The window itself is not started.
 - `disks`: installs on one disk, then runs `arch-disks` on the booted system against three spare
   ones (refusals, add, mirror, replace, remove, a storage disk, scrub), restarts it with the
   system mirrored on two disks, and checks it again.

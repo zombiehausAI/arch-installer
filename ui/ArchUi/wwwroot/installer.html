@@ -7,14 +7,30 @@
     <link rel="stylesheet" href="app.css">
 </head>
 <body class="installer">
-    <header><h1>Install Arch Linux</h1><button id="close" type="button" hidden>Close</button></header>
-    <p id="status" role="status">Starting. Looking at this computer can take a few minutes...</p>
-    <p id="error" role="alert"></p>
-    <pre id="log" aria-label="What the installer says"></pre>
-    <form id="question" hidden>
-        <h2 id="prompt"></h2>
-        <div id="answers"></div>
-    </form>
+    <header><h1>Install Arch Linux</h1></header>
+    <div id="body">
+    <nav id="steps" aria-label="Steps"><ol></ol></nav>
+    <main>
+        <p id="status" role="status">Starting. Looking at this computer can take a few minutes...</p>
+        <form id="question" hidden>
+            <pre id="context" aria-label="What the installer says about this question"></pre>
+            <h2 id="prompt"></h2>
+            <div id="answers"></div>
+            <p id="error" role="alert"></p>
+        </form>
+    </main>
+    </div>
+    <details id="output">
+        <summary>Details</summary>
+        <pre id="log" aria-label="Everything the installer says"></pre>
+    </details>
+    <footer>
+        <button id="back" type="button" disabled>Back</button>
+        <span class="grow"></span>
+        <button id="close" type="button" hidden>Close</button>
+        <button id="next" type="button" disabled>Next</button>
+        <button id="install" type="button" class="danger" hidden>Install</button>
+    </footer>
     <datalist id="zones"></datalist>
     <script src="installer.js"></script>
 </body>

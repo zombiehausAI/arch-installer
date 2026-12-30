@@ -95,12 +95,14 @@ plan_restore() {
             ROLLBACK_HOME=yes
         fi
     fi
-    echo
+    approve "Restore now?" print_restore_plan || die "Cancelled. Nothing was changed."
+}
+
+print_restore_plan() {
     echo "================ RESTORE ================"
     echo "Arch is moved into an @arch- folder on $RESTORE_DEV. Nothing is deleted."
     echo "Brought back: $RESTORE_NAME on $RESTORE_DEV, and its EFI files on $ESP."
     echo "Home rolled back: $ROLLBACK_HOME"
-    ask_yes_no confirm "Restore now?" || die "Cancelled. Nothing was changed."
 }
 
 rollback_home() {

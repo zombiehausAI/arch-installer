@@ -55,7 +55,10 @@ load_portable_drive() {
 }
 
 confirm_repair() {
-    echo
+    approve "Repair the drive now?" print_repair_plan || die "Cancelled. Nothing was changed."
+}
+
+print_repair_plan() {
     echo "================ PLAN ================"
     echo "REPAIR: $(describe_drive "$DISK")"
     echo "KEPT: /home, the user $USER_NAME, hostname $HOST_NAME, timezone $TIMEZONE and saved networks."
@@ -64,9 +67,9 @@ confirm_repair() {
     if [[ $REMOVE_OLD == yes ]]; then echo "DELETED afterwards: every older system kept on this drive (@old-*)."
     else echo "The old system stays on the drive in an @old- folder, and takes space."; fi
     echo "Desktop: $DESKTOP    Arch Control app: $INSTALL_UI"
+    apps_plan_line
     bundle_plan_line
     portable_warnings
-    ask_yes_no confirm "Repair the drive now?" || die "Cancelled. Nothing was changed."
 }
 
 # Deletes folder $1 of the top level at $TOP, the subvolumes inside it first.

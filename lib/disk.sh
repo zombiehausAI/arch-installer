@@ -69,7 +69,7 @@ confirm_old_system() {
     echo
     echo "Found $name on $SYSTEM."
     echo "It will stay on disk in an @old- folder, but it will no longer boot."
-    ask_yes_no confirm "Install Arch next to your home and set that system aside?" \
+    ask_yes_no confirm "Install Arch next to your home and set the system on $SYSTEM aside?" \
         || die "Cancelled. Nothing was changed."
 }
 
@@ -87,7 +87,10 @@ pick_user() {
 }
 
 confirm_plan() {
-    echo
+    approve "Install now?" print_plan || die "Cancelled. Nothing was changed."
+}
+
+print_plan() {
     echo "================ PLAN ================"
     if [[ $MODE == new ]]; then
         echo "ERASED completely: $DISK $EXTRA_DISK"
@@ -117,8 +120,8 @@ confirm_plan() {
     echo "User: $USER_NAME    Hostname: $HOST_NAME    Timezone: $TIMEZONE"
     echo "Desktop: $DESKTOP    Secure Boot: $SB_PLAN (shim = key enrolled at first boot, skip = off)"
     echo "Snapshots of /home: $HOME_SNAPSHOTS    Arch Control app: $INSTALL_UI"
+    apps_plan_line
     bundle_plan_line
-    ask_yes_no confirm "Install now?" || die "Cancelled. Nothing was changed."
 }
 
 # Large disks get the openSUSE-style layout; small ones keep home beside the system.

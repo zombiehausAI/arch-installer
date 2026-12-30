@@ -78,6 +78,10 @@ main() {
         run_in_bootstrap "${CONFIG_DIRS[@]}" -- "$@"
         return
     fi
+    if window && [[ -z ${INSTALLER_ROUND:-} ]]; then
+        ask_rounds "$@"
+        return
+    fi
     exec > >(tee -a "$LOG") 2>&1
     load_defaults "$HERE/defaults.conf"
     apply_default_apps

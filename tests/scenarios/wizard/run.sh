@@ -18,7 +18,7 @@ reply() {
                 if [[ ${item,,} == "${want,,}"* ]]; then echo "$i"; return 0; fi
             done
             return 1 ;;
-        yesno) echo "${want:0:1}" ;;
+        yesno | approve) echo "${want:0:1}" ;;
         *) echo "$want" ;;
     esac
 }
@@ -27,7 +27,7 @@ reply() {
 printf '%s\n' '# test' htop 'tree 2.0-1' no-such-package-xyz 'aur:paru-bin' 'rm -rf /' > /root/test.bundle
 
 coproc INSTALLER { bash "$INSTALLER" --ask-window 2>&1; }
-asked=()
+asked=() back=no
 exec {from}<&"${INSTALLER[0]}" {to}>&"${INSTALLER[1]}"
 pid=$INSTALLER_PID
 while IFS= read -r line <&"$from"; do
@@ -36,9 +36,12 @@ while IFS= read -r line <&"$from"; do
     answer=$(reply "${field[1]}" "${field[2]}" "${field[@]:4}") || fail "the window had no answer for: $line"
     echo ">>> asked ${field[2]} (${field[1]})"
     asked+=("${field[2]}")
+    # Back once, as the window does: the questions start over and are all answered again.
+    if [[ ${field[2]} == hostname && $back == no ]]; then back=yes answer=$'\x18'; fi
     echo "$answer" >&"$to"
 done
 wait "$pid" || fail "installer exited with $?"
+check "Back started the questions over" test "$(printf '%s\n' "${asked[@]}" | grep -cx username)" = 2
 for key in username password hostname apps bundle bundle_aur confirm reboot; do
     check "the window was asked for $key" grep -qw "$key" <<< "${asked[*]}"
 done

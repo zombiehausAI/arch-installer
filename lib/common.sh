@@ -68,6 +68,38 @@ ask_window() {
     for part in "$@"; do line+=$'\t'${part//[$'\t\r\n']/ }; done
     printf '\n%s\n' "$line"
     IFS= read -r REPLY || die "No answer."
+    # Back, in the window. The control character cannot come from anything typed there.
+    [[ $REPLY != $'\x18' ]] || exit "$BACK_STATUS"
+}
+
+# Back starts the questions over in a new run, and the window answers again those before the one
+# gone back to. Nothing has been changed by then.
+BACK_STATUS=75
+ask_rounds() {
+    local status=$BACK_STATUS
+    while ((status == BACK_STATUS)); do
+        status=0
+        INSTALLER_ROUND=1 bash "$0" "$@" || status=$?
+    done
+    return "$status"
+}
+
+# approve "prompt" command... : the last question before anything changes. The command prints
+# the plan, which the window shows on a screen of its own.
+approve() {
+    local prompt=$1 plan lines
+    shift
+    plan=$("$@")
+    printf '\n%s\n' "$plan"
+    if window && ! answered confirm && [[ $UNATTENDED == no ]]; then
+        mapfile -t lines <<< "$plan"
+        ask_window approve confirm "$prompt" "${lines[@]}"
+        [[ $REPLY == y ]]
+        return
+    fi
+    ask_yes_no confirm "$prompt" || return 1
+    # Tells the window that changes start now.
+    if window; then printf '\n@@approved\n'; fi
 }
 
 answered() { [[ -n ${ANSWERS[$1]+x} ]]; }

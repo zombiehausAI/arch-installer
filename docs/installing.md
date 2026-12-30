@@ -48,10 +48,15 @@ bash arch-installer/arch-install.sh --gui
 
 Run it without `sudo`. It installs `webkit2gtk` into the live session if that is missing,
 downloads the window from the same release (checked against its SHA-256), and asks for root
-itself. The window shows one question at a time under everything the installer has said, so the
-plan is there to read before **Yes**. There is no Back button: close the window and start again,
-which is safe until you confirm. While it installs, the window cannot be closed. `--portable`,
-`--repair` and `--config` work with it. x86_64 only.
+itself. x86_64 only. `--portable`, `--repair` and `--config` work with it.
+
+The window shows one question at a time, with what the installer says about it above, and
+**Back** and **Next** below. The sidebar lists the steps answered so far; click one to go back to
+it. The questions after it are asked again, starting with what you had picked. **Details** opens everything it has said. The last screen is the
+approval: the plan, with **Install**. Nothing is changed before that, and while it installs the
+window cannot be closed. After **Back** the installer goes through the earlier questions again
+with your answers, which takes a moment; you type a password again only if you go back past it.
+If it stops on an answer it cannot use, **Back** is still there.
 
 ## Which live system
 
