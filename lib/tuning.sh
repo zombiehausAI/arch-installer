@@ -31,8 +31,11 @@ setup_tuning() {
     local cc
     sed -i 's/^#Color/Color/; s/^#ParallelDownloads/ParallelDownloads/; s/^#VerbosePkgLists/VerbosePkgLists/' \
         "$TARGET/etc/pacman.conf"
+    # One job per thread, but no more than one per 2 GB of memory: a large C++ build (Sunshine)
+    # is otherwise killed. Worked out at each build, as a portable drive moves between PCs.
     # shellcheck disable=SC2016
-    sed -i 's/^#\?MAKEFLAGS=.*/MAKEFLAGS="-j$(nproc)"/' "$TARGET/etc/makepkg.conf"
+    sed -i 's|^#\?MAKEFLAGS=.*|MAKEFLAGS="-j$(awk -v n="$(nproc)" '\''/^MemTotal/ {j = int($2 / 2097152 + 0.5); if (j < 1) j = 1; print (j < n ? j : n)}'\'' /proc/meminfo)"|' \
+        "$TARGET/etc/makepkg.conf"
     cc=$(timezone_country)
     install -d "$TARGET/etc/xdg/reflector"
     printf '%s\n' '--save /etc/pacman.d/mirrorlist' '--protocol https' "--country ${cc:-US}" \

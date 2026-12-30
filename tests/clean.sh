@@ -7,17 +7,22 @@
 set -euo pipefail
 
 VMDIR=${VMDIR:-$HOME/vm-tests}
-WORK=$VMDIR/work
+# work-portable is that of run.sh --from-portable.
+WORKS=("$VMDIR/work" "$VMDIR/work-portable")
 
-if pgrep -x qemu-system-x86_64 >/dev/null; then
+# -f: the name is longer than the 15 characters -x can see.
+if pgrep -f '^qemu-system-x86_64 ' >/dev/null; then
     echo "A VM is still running; wait for it to finish first." >&2
     exit 1
 fi
 shopt -s nullglob
-files=("$WORK"/*.qcow2 "$WORK"/*-vars.fd "$WORK"/*.sock "$WORK"/payload-*.iso)
-case ${1:-} in
-    --logs | --images) files+=("$WORK"/*.log "$WORK"/boot) ;;
-esac
+files=()
+for work in "${WORKS[@]}"; do
+    files+=("$work"/*.qcow2 "$work"/*-vars.fd "$work"/*.sock "$work"/payload-*.iso)
+    case ${1:-} in
+        --logs | --images) files+=("$work"/*.log "$work"/boot*/) ;;
+    esac
+done
 if [[ ${1:-} == --images ]]; then files+=("$VMDIR"/images/*); fi
 ((${#files[@]})) || { echo "Nothing to remove."; exit 0; }
 du -shc "${files[@]}" | tail -1

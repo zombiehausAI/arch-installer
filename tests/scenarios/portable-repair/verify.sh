@@ -13,7 +13,7 @@ grep -vE '^(username|hostname|portable)=' /root/answers.conf > /root/repair.conf
 
 repair() {
     echo ">>> repairing"
-    bash "$P/arch-install.sh" --repair --config /root/repair.conf --unattended "$@" || fail "repair exited with $?"
+    bash "$INSTALLER" --repair --config /root/repair.conf --unattended "$@" || fail "repair exited with $?"
 }
 
 repair

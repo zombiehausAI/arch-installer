@@ -141,6 +141,29 @@ on it is mounted once it has copied itself to RAM), and `chroot` was not found o
 Not tried: Ubuntu, Mint, openSUSE, Nobara and other live systems, any of them on real hardware,
 and `restore.sh` installing a missing tool on a live system without `dnf`.
 
+## Installing from a portable drive
+
+Run on 2026-12-29 and 2026-12-30 (Arch Linux host, 6 GB VMs), with
+`tests/run.sh --from-portable`: each scenario boots a portable drive made from the working copy
+and runs the installer carried on it. All 25 scenarios that apply passed (`live-arch`,
+`live-debian` and `bootstrap` need their own live systems). The first full run passed 21; the
+other four passed after the fixes below, on a rebuilt drive. The 21 were not rerun on that drive.
+
+The same code then passed all 28 scenarios from their own live systems (`tests/run.sh`).
+
+Found and fixed:
+
+1. On a PC whose clock is UTC, a portable drive starts hours off until it syncs. An install
+   begun before that made the new system's package key with the wrong time, and the new system
+   then rejected package signatures. The installer on a drive now waits for the clock.
+2. Sunshine's build was killed for lack of memory: `makepkg` ran one job per thread. It now
+   runs at most one per 2 GB of memory.
+3. In the tests themselves: the portable scenarios emptied the live system's mirror list, and a
+   passing `portable` run deleted the disks of `portable-repair`.
+
+The `aic94xx-firmware` AUR package was not installed in these runs: its source server refused
+the download (HTTP 429). The installer warns and continues; no test checks for that package.
+
 ## Reports from real hardware
 
 | Date | What was run | Result |

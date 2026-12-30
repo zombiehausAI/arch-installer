@@ -106,6 +106,27 @@ grep -m5 FAIL ~/vm-tests/work/blank-small-boot.log    # the installed system, af
 
 A failed scenario keeps its disk images (see [Cleaning up](#cleaning-up)).
 
+## Installing from a portable drive
+
+The same scenarios can run from a [portable drive](portable.md) in place of the Fedora live ISO,
+to test the installer it carries:
+
+```bash
+tests/run.sh --from-portable              # every scenario that applies
+tests/run.sh --from-portable blank-small
+PORTABLE_BASE=keep tests/run.sh --from-portable blank-small   # reuse the drive made last time
+```
+
+It first makes a drive from your working copy (the `portable-base` scenario, which still needs
+the Fedora ISO). Each scenario then boots a throw-away copy of that drive from USB, runs the
+drive's `arch-installer`, and boots the result as usual. On top of the scenario's own checks, the
+drive must never be offered as a target, keep its partitions and stay marked portable.
+
+`live-arch`, `live-debian` and `bootstrap` are skipped: they test other live systems. Work files
+and logs are in `~/vm-tests/work-portable`. A reused drive carries the installer as it was when
+it was made, and once Arch ships a newer kernel the installer asks for a restart and stops, so
+reuse it only for a while.
+
 ## Testing your fork
 
 The tests run your working copy, including `defaults.conf`, so you do not need to commit or
@@ -157,7 +178,8 @@ A scenario is a folder under `tests/scenarios/`:
 | `answers.conf` | The installer answers (`@D0@`, `@D1@` stand for the disks) |
 | `live` | Optional; the live system to boot, `arch` or `debian` (attached as a USB disk) |
 | `setup.sh` | Optional; runs in the live VM first (builds the old system, markers) |
-| `run.sh` | Optional; starts the installer itself (`wizard` answers it as the `--gui` window would) |
+| `run.sh` | Optional; starts the installer itself (`wizard` answers it as the `--gui` window would). Use `$INSTALLER`, not a path, so `--from-portable` works |
+| `not-from-portable` | Optional; its presence skips the scenario with `--from-portable` |
 | `verify.sh` | Checks run in the live VM after the install |
 | `boot` | Optional; its presence boots the installed system and adds scenario-specific checks |
 | `boot2` | Optional; restarts that system and runs these checks (`disks`: it still starts after its disks changed) |

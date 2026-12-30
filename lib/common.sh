@@ -236,9 +236,37 @@ check_internet() {
     die "No internet connection: ${why##*$'\n'}"
 }
 
+# Whether the time is within five minutes of what a web server says.
+clock_matches_web() {
+    local date
+    date=$(curl -sSI -m 20 https://geo.mirror.pkgbuild.com 2>/dev/null | sed -n 's/^[Dd]ate: *//p' | tr -d '\r') || return 1
+    [[ -n $date ]] || return 1
+    date=$(date -d "$date" +%s) || return 1
+    ((date - $(date +%s) < 300 && $(date +%s) - date < 300))
+}
+
+# A portable drive reads the hardware clock as local time, so on a PC whose clock is UTC it
+# starts hours off until it syncs. A package key made then stops verifying once the clock is
+# corrected. Only for a system running from such a drive: no other computer's time is touched.
+wait_for_clock() {
+    local _
+    [[ -f ${PORTABLE_MARKER:-/etc/arch-installer/portable} ]] || return 0
+    [[ $(timedatectl show -p NTPSynchronized --value) != yes ]] || return 0
+    echo "Waiting for the clock to synchronize ..."
+    # Tries now instead of at its next retry.
+    systemctl restart systemd-timesyncd || true
+    for _ in {1..30}; do
+        sleep 2
+        [[ $(timedatectl show -p NTPSynchronized --value) != yes ]] || return 0
+    done
+    # Networks that block time servers: a clock set by hand is as good.
+    clock_matches_web || die "The clock is wrong and could not be synchronized. Set it, then run this again: sudo timedatectl set-ntp false && sudo timedatectl set-time 'YYYY-MM-DD HH:MM:SS'. No disk was touched."
+}
+
 preflight() {
     [[ -d /sys/firmware/efi ]] || die "Boot the USB stick in UEFI mode."
     check_internet
+    wait_for_clock
     install_live_tools
     btrfs device scan
     mkdir -p "$TARGET" "$TOP" "$HOMETOP"

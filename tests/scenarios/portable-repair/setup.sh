@@ -12,5 +12,5 @@ sha256sum "$(readlink -f "$D0")" | cut -d' ' -f1 > /root/internal.sum
 efibootmgr > /root/entries.before
 # A list of this computer's own: a live system may have none until the pacman package brings one.
 mkdir -p /etc/pacman.d
-echo '# the building computer' > /etc/pacman.d/mirrorlist
+echo '# the building computer' >> /etc/pacman.d/mirrorlist
 sha256sum /etc/pacman.d/mirrorlist > /root/mirrors.before

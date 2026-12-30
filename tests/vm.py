@@ -53,6 +53,10 @@ LIVES = {
                "append": "boot=live components console=ttyS0",
                "login": {"prompt": "debian login: ", "user": "user", "password": "live", "become": "sudo -i"},
                "ram": 4096},
+    # Not an ISO: a portable drive made by the installer itself (the portable-base scenario),
+    # booted from USB. tester is let through sudo on it, for these tests only.
+    "portable": {"login": {"prompt": "portahost login: ", "user": "tester", "password": "testpass",
+                           "shell": r"\S+@\S+ \S+ [#$]", "become": "sudo -i", "timeout": 420}},
 }
 
 
@@ -74,7 +78,7 @@ def live_files(work, name):
 
 class Vm:
     def __init__(self, work, name, disks, secure_boot=False, ram=6144, live=True, vars_name=None, system="fedora",
-                 sb_capable=False):
+                 sb_capable=False, host=None):
         ram = LIVES[system].get("ram", ram) if live else ram
         self.work, self.name = work, name
         self.sock_path = f"{work}/{name}.sock"
@@ -93,6 +97,10 @@ class Vm:
             "-nic", "user,model=virtio-net-pci", "-device", "virtio-rng-pci",
         ]
         if live:
+            payload = f"media=cdrom,readonly=on,file={os.environ.get('PAYLOAD', work + '/payload.iso')}"
+        if live and host:  # the portable drive; its boot loader starts it, as on a real PC
+            args += ["-drive", payload, "-drive", f"if=none,id=host,file={host},format=qcow2"]
+        elif live:
             iso, kernel, initrd, label = live_files(work, system)
             if LIVES[system]["usb"]:
                 args += ["-drive", f"if=none,id=stick,format=raw,readonly=on,file={iso}",
@@ -100,11 +108,13 @@ class Vm:
             else:
                 args += ["-drive", f"media=cdrom,readonly=on,file={iso}"]
             args += [
-                "-drive", f"media=cdrom,readonly=on,file={os.environ.get('PAYLOAD', work + '/payload.iso')}",
+                "-drive", payload,
                 "-kernel", kernel, "-initrd", initrd, "-append", LIVES[system]["append"].format(label=label),
             ]
-        if any(bus == "usb" for _, _, bus in disks):
+        if host or any(bus == "usb" for _, _, bus in disks):
             args += ["-device", "qemu-xhci,id=testxhci"]
+        if host:  # bootindex: the scenario's disks may hold systems of their own
+            args += ["-device", "usb-storage,bus=testxhci.0,drive=host,serial=portablehost,removable=on,bootindex=0"]
         for i, (path, fmt, bus) in enumerate(disks):
             device = (f"usb-storage,bus=testxhci.0,drive=d{i},serial=testusb{i},removable=on" if bus == "usb"
                       else f"virtio-blk-pci,drive=d{i},serial=testdisk{i}")
@@ -131,11 +141,12 @@ class Vm:
                 continue
             if not data:
                 break
-            text = ANSI.sub("", data.decode("utf-8", "replace")).replace("\r", "")
+            raw = data.decode("utf-8", "replace").replace("\r", "")
+            text = ANSI.sub("", raw)
             self.log.write(text)
             self.log.flush()
             got += text
-            self.buf += text
+            self.buf += raw  # stripped in expect: a colour code can arrive in two pieces
         return got
 
     def expect(self, pattern, timeout):
@@ -143,9 +154,10 @@ class Vm:
         rx = re.compile(pattern)
         end = time.time() + timeout
         while time.time() < end:
-            m = rx.search(self.buf)
+            clean = ANSI.sub("", self.buf)
+            m = rx.search(clean)
             if m:
-                before, self.buf = self.buf[:m.start()], self.buf[m.end():]
+                before, self.buf = clean[:m.start()], clean[m.end():]
                 return before
             if self.proc.poll() is not None:
                 raise RuntimeError("qemu exited: " + self.proc.stderr.read().decode()[-500:])

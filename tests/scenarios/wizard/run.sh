@@ -26,7 +26,7 @@ reply() {
 # A name that is nowhere must only be warned about; paru-bin is there already and tries the AUR path.
 printf '%s\n' '# test' htop 'tree 2.0-1' no-such-package-xyz 'aur:paru-bin' 'rm -rf /' > /root/test.bundle
 
-coproc INSTALLER { bash "$P/arch-install.sh" --ask-window 2>&1; }
+coproc INSTALLER { bash "$INSTALLER" --ask-window 2>&1; }
 asked=()
 exec {from}<&"${INSTALLER[0]}" {to}>&"${INSTALLER[1]}"
 pid=$INSTALLER_PID

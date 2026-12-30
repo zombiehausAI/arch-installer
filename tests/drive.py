@@ -2,10 +2,12 @@
 """Runs one scenario: makes its disk images, boots the live ISO, runs inside.sh, reports.
 
 usage: drive.py VMDIR SCENARIO
+With FROM_PORTABLE set, the installer runs from a portable drive instead of the Fedora live ISO.
 A scenario directory holds: disks (one per line: a size like 40G, or 'tumbleweed' for a copy of
 the old openSUSE image; 'usb:' before it makes a USB disk), answers.conf, and optionally setup.sh and verify.sh (run in the VM).
 """
 import os
+import re
 import subprocess
 import sys
 
@@ -90,9 +92,26 @@ VMS = []
 RESULT = {}
 
 
+def host_overlay(work, scenario):
+    """A throw-away copy of the built portable drive, so every scenario starts from the same one."""
+    base, path = f"{work}/drive-base.qcow2", f"{work}/{scenario}-host.qcow2"
+    subprocess.run(["rm", "-f", path], check=True)
+    subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b", base, path], check=True)
+    return path
+
+
+def clean_up(work, scenario):
+    """Removes this scenario's disks, variables and sockets, and no other scenario's."""
+    own = re.compile(re.escape(scenario) + r"(-(disk\d+|look|host)\.qcow2|(-sb|-other)?-vars\.fd|(-boot)?\.sock)")
+    for name in os.listdir(work):
+        if own.fullmatch(name):
+            os.remove(f"{work}/{name}")
+
+
 def main():
     vmdir, scenario = sys.argv[1], sys.argv[2]
-    work = f"{vmdir}/work"
+    from_portable = bool(os.environ.get("FROM_PORTABLE"))
+    work = f"{vmdir}/work-portable" if from_portable else f"{vmdir}/work"
     sdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenarios", scenario)
     with open(f"{sdir}/disks") as f:
         spec = [l.strip() for l in f if l.strip() and not l.startswith("#")]
@@ -108,9 +127,12 @@ def main():
     if os.path.exists(f"{sdir}/live"):
         with open(f"{sdir}/live") as f:
             system = f.read().strip()
+    host = None
+    if from_portable and scenario != "portable-base":
+        system, host = "portable", host_overlay(work, scenario)
     # A Secure Boot scenario needs the installer to see that the firmware has it.
     vm = Vm(work, scenario, disks, secure_boot=secure, system=system,
-            sb_capable=os.path.exists(f"{sdir}/sb-boot"))
+            sb_capable=os.path.exists(f"{sdir}/sb-boot"), host=host)
     VMS.append(vm)
     try:
         print("booting the live ISO ...", flush=True)
@@ -120,7 +142,7 @@ def main():
         if status:
             raise RuntimeError("could not mount the payload")
         explore = os.environ.get("VM_CMD")  # run one command instead of the installer, then stop
-        status, out = vm.run(explore or f"bash /root/p/inside.sh {scenario}", 5400)
+        status, out = vm.run(explore or f"bash /root/p/inside.sh {scenario} {system}", 5400)
         if explore:
             RESULT["ok"] = True
             sys.exit(0)
@@ -137,10 +159,10 @@ def main():
             v.stop()
         # A passing scenario leaves nothing big behind. A failing one keeps its disks for a look
         # (VM_DISK=...), unless KEEP_DISKS is unset and you run tests/clean.sh.
+        if RESULT.get("ok") and scenario == "portable-base":
+            os.replace(disks[1][0], f"{work}/drive-base.qcow2")
         if RESULT.get("ok") and not os.environ.get("KEEP_DISKS"):
-            for name in os.listdir(work):
-                if name.startswith(scenario) and name.endswith((".qcow2", "-vars.fd", ".sock")):
-                    os.remove(f"{work}/{name}")
+            clean_up(work, scenario)
 
 
 main()

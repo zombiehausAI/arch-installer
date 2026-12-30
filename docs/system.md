@@ -413,7 +413,7 @@ When any game application is chosen, matched to a working gaming install:
   The tools the VM test suite needs on the host are installed as well (`cdrtools`, `7zip`,
   `virt-firmware`, `python`, `shellcheck`); see [testing.md](testing.md).
 - **Package manager:** pacman `Color`, `ParallelDownloads` and `VerbosePkgLists`;
-  `makepkg` uses all cores.
+  `makepkg` uses all cores, up to one build job per 2 GB of memory.
 - **All firmware:** every `linux-firmware` part (including the server NIC ones),
   `sof-firmware`, `alsa-firmware`, `alsa-ucm-conf`, `wireless-regdb`, `fwupd`, both AMD and
   Intel microcode, and the three AUR firmware packages that silence mkinitcpio warnings.

@@ -4,7 +4,8 @@ ls -la "$bk"
 check "backup tar exists" test -s "$bk/system.tar.zst"
 check "backup manifest exists" test -s "$bk/manifest"
 check "restore.sh was copied" test -s "$bk/restore.sh"
-check "the tar holds the old data" bash -c "dnf install -y -q zstd >/dev/null 2>&1; tar -I zstd -tf '$bk/system.tar.zst' | grep -q var/blob"
+need_pkg zstd
+check "the tar holds the old data" bash -c "tar -I zstd -tf '$bk/system.tar.zst' | grep -q var/blob"
 mount_new "$(part "$D0" 3)" "$(part "$D0" 1)"
 verify_base_system tester
 check "old ext4 system is gone from the disk" bash -c "! test -e $CHECK/var/old-data"

@@ -90,7 +90,15 @@ enable_test_console() {
 
 # ---- building old systems for the scenarios (run in setup.sh, before the installer) ----
 
-need_tools() { dnf install -y -q gdisk btrfs-progs dosfstools e2fsprogs xfsprogs >/dev/null 2>&1 || true; }
+# On the live system: dnf on Fedora, pacman on a portable drive (where gdisk is gptfdisk).
+need_pkg() {
+    if command -v dnf >/dev/null; then dnf install -y -q "$@"; else pacman -S --needed --noconfirm "$@"; fi >/dev/null 2>&1
+}
+need_tools() {
+    local gdisk=gdisk
+    command -v dnf >/dev/null || gdisk=gptfdisk
+    need_pkg "$gdisk" btrfs-progs dosfstools e2fsprogs xfsprogs || true
+}
 
 # GPT with an ESP (p1, vfat), swap (p2, 2G) and p3 for the rest. Nothing is mounted.
 make_base_disk() {

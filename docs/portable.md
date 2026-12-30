@@ -80,7 +80,8 @@ or upgrade. If a tool is missing, it asks before installing it.
   | NVIDIA | GTX 16, RTX 20 and newer |
   | Safe graphics | a black screen |
 
-- The clock is kept in local time, as Windows expects.
+- The clock is kept in local time, as Windows expects. On a PC whose clock is UTC the drive
+  is hours off until it syncs; the installer on it waits for that before it starts.
 - SSH is installed but off: `sudo systemctl enable --now sshd`.
 - The installer itself: run `arch-installer`. It first upgrades the drive's system, and stops
   for a restart if the kernel changed. `arch-tools update` also updates this copy.

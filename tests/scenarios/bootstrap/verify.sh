@@ -6,7 +6,7 @@ check "shim is on the EFI partition" test -s "$esp/shimx64.efi"
 check "MokManager is on the EFI partition" test -s "$esp/mmx64.efi"
 check "signed GRUB image is there" test -s "$esp/grubx64.efi"
 check "the signing key exists" test -s "$CHECK/etc/secure-boot/mok.crt.pem"
-dnf install -y -q sbsigntools >/dev/null 2>&1
+need_pkg sbsigntools
 crt=$CHECK/etc/secure-boot/mok.crt.pem
 check "GRUB is signed with our key" sbverify --cert "$crt" "$esp/grubx64.efi"
 check "grub.efi is signed with our key" sbverify --cert "$crt" "$esp/grub.efi"
