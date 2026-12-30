@@ -10,6 +10,9 @@ public static class Tray
     private static IntPtr indicator;
     private static string? shown;
     private static Process? checking;
+    private static string started = "";
+    private static string seen = "";
+    private static bool replaced;
 
     public static int Run()
     {
@@ -18,6 +21,7 @@ public static class Tray
         if (only is null) return 0;
         if (!Gtk.gtk_init_check(IntPtr.Zero, IntPtr.Zero)) return 1;
 
+        started = seen = Installed();
         indicator = Gtk.app_indicator_new("arch-updates", "arch-control", 0);
         Refresh();
         Gtk.app_indicator_set_status(indicator, 1);
@@ -26,13 +30,46 @@ public static class Tray
         Handlers.Add(tick);
         Gtk.g_timeout_add_seconds(5, tick, IntPtr.Zero);
         Gtk.gtk_main();
+        if (replaced)
+        {
+            // The new one needs the lock.
+            only.Dispose();
+            Try(() => Process.Start(Instance.Self, ["--tray"]));
+        }
         return 0;
+    }
+
+    private static string Installed()
+    {
+        try
+        {
+            return File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "VERSION")).Trim();
+        }
+        catch (IOException)
+        {
+            return "";
+        }
+    }
+
+    // True once another version has been in place for two looks, so that it is all there.
+    private static bool Updated()
+    {
+        var now = Installed();
+        var settled = now.Length > 0 && now != started && now == seen;
+        seen = now;
+        return settled;
     }
 
     /// Follows the state file and the window: quits when there is neither, and rebuilds the
     /// menu when the updates changed.
     private static bool Refresh()
     {
+        if (Updated())
+        {
+            replaced = true;
+            Gtk.gtk_main_quit();
+            return false;
+        }
         var lines = Pending.Read(Pending.Path);
         // A check that is still writing may leave the file missing for a moment.
         if (lines.Count == 0 && !Instance.IsOpen() && checking is not { HasExited: false })
@@ -62,7 +99,7 @@ public static class Tray
     }
 
     // A second start hands this to the window that is open already.
-    private static void Open(params string[] arguments) => Process.Start(Environment.ProcessPath!, arguments);
+    private static void Open(params string[] arguments) => Process.Start(Instance.Self, arguments);
 
     private static IntPtr Add(IntPtr menu, string label, Action? action = null)
     {

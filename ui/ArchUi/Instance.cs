@@ -4,6 +4,10 @@ namespace ArchUi;
 /// it was asked for to the window that is there.
 public static class Instance
 {
+    /// This program, where it is installed. Not Environment.ProcessPath: that is null once an
+    /// update has replaced the file under a running tray.
+    public static string Self => Path.Combine(AppContext.BaseDirectory, "arch-ui");
+
     private static string Folder => Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR") is { Length: > 0 } run
         ? run
         : Path.GetTempPath();

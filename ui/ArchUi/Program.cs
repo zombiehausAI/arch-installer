@@ -16,7 +16,7 @@ if (only is null) return 0;
 // The tray icon stays while the window is open; a second one ends at once.
 try
 {
-    Process.Start(Environment.ProcessPath!, ["--tray"]);
+    Process.Start(Instance.Self, ["--tray"]);
 }
 catch (System.ComponentModel.Win32Exception e)
 {
