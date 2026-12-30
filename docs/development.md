@@ -93,7 +93,8 @@ stays at the last release, so merging to `main` publishes nothing until it is ch
 - **Update:** `arch-tools update` follows the channel.
 - A switch changes the helper commands and Arch Control only, not packages or system settings.
 - To install a new system from development, use the pre-release tar. A git checkout says it is
-  the released version.
+  the released version, so `--gui` from a checkout fetches that release's window: set
+  `ARCH_INSTALLER_UI_FILE` to a downloaded `arch-ui-linux-x64.tar.gz` instead.
 
 ## Known gaps
 
@@ -103,6 +104,8 @@ stays at the last release, so merging to `main` publishes nothing until it is ch
 - Real hardware: one fresh install has been reported working (Secure Boot enrollment failed, see
   [test results](test-results.md)); keep-home, backup and restore have only run in VMs.
 - A home already mounted in the live session may not be detected.
+- 2.0: the `--gui` window and portable drives have not been tried on real hardware
+  ([results](test-results.md#20-development-builds)).
 - Only one user from a kept home is created.
 - No NVIDIA driver; no TPM or disk encryption; no encrypted drives, LVM or RAID; no
   `/home` as a folder on a non-btrfs system partition; no Windows resize.

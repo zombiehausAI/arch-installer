@@ -110,4 +110,10 @@ bash arch-installer/arch-install.sh --config my.conf --unattended
 | `secure_boot` | Set up Secure Boot while it is off in the firmware (default no) |
 | `restore`, `restore_which`, `rollback_home` | Restore a set-aside system instead of installing |
 | `confirm` | The final go-ahead. Nothing is changed before this is `yes` |
+| `nvidia` | NVIDIA's driver, experimental (default no; asked only with a supported card) |
+| `install_ui` | Arch Control (default no; needs a desktop) |
+| `portable` | Make a [portable drive](portable.md) instead of installing here (or `--portable`) |
+| `portable_serial` | Last 4 characters of the drive's serial number, to confirm it (no default) |
+| `install_tools` | Portable only: install what the building computer lacks (no default) |
+| `remove_old` | `--repair` only: delete older system copies on the drive (default no) |
 | `reboot` | Reboot when finished (default yes, after 30 seconds) |

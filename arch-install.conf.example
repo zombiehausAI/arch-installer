@@ -11,6 +11,7 @@
 #disk=/dev/disk/by-id/usb-EXAMPLE   # the USB drive to ERASE
 #portable_serial=1234         # last 4 characters of its serial number (no default)
 #install_tools=yes            # if this computer lacks a tool (no default)
+#remove_old=no                # --repair only: delete older system copies on the drive (default no)
 # desktop defaults to KDE Plasma there, and copy_network to no.
 
 # --- What to do with an existing system -------------------------------------------------

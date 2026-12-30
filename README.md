@@ -14,9 +14,13 @@ restore them.
 > **This erases disks and partitions.** Back up your data first.
 
 > [!NOTE]
-> **Console only.** The installer is a plain Bash script with no graphical interface. This is
-> deliberate: it keeps it free of dependencies, so it can be installed from any live
-> environment that has a shell.
+> **A Bash script first.** It runs in a terminal from any live environment that has a shell. On a
+> live system with a desktop, `--gui` asks the same questions [in a window](docs/installing.md#in-a-window)
+> (new in 2.0).
+
+> [!NOTE]
+> **2.0 is in development.** What is marked "2.0" here is in the pre-releases of the
+> `development` branch, not yet in the latest release ([how to try it](#trying-20)).
 
 > [!NOTE]
 > **Any live system will do; Fedora is the one it is tested with.** The full test suite runs from
@@ -65,6 +69,14 @@ For a fully automated install, put the answers in a file
 (see `arch-install.conf.example`) and run
 `bash arch-installer/arch-install.sh --config my.conf --unattended`.
 
+### Trying 2.0
+
+On a system that already has the helper commands, `arch-channel development` switches them and
+Arch Control to the newest development build, and `arch-channel stable` switches back. For a new
+install from development, download `arch-installer.tar.gz` from the newest `v2.0.0-dev-NN`
+pre-release on the [releases page](https://github.com/zombiehausAI/arch-installer/releases)
+instead of the latest release. The builds are for testing; see [what has been tested](docs/test-results.md).
+
 ### Only the helper commands, on an Arch system you already have
 
 The commands do not need the installer. On a working Arch system, download and unpack the same
@@ -74,8 +86,8 @@ tar, then:
 sudo bash arch-installer/lib/install-tools.sh
 ```
 
-That installs `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps`, `arch-desktop`,
-`arch-tools` and `arch-check-updates` (with its timer) and nothing else; with a desktop it then asks once whether you also want Arch Control. After that, `arch-tools update` keeps them current.
+That installs the [helper commands](docs/system.md#helper-commands) (and the update check's
+timer) and nothing else; with a desktop it then asks once whether you also want Arch Control. After that, `arch-tools update` keeps them current.
 
 ## What it does
 
@@ -89,12 +101,19 @@ That installs `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps`, `arch-
 - **Sets up the basics:** NetworkManager, SSH, a firewall, KVM with libvirt, snapshots (Snapper with
   `grub-btrfs`), the AUR (`paru`), all firmware, a Plymouth boot splash, Secure Boot
   through shim, and Gentoo-style console colors, and a hardware clock kept in local time.
+- **Makes portable drives** (2.0): a full Arch system on a USB drive that starts on other PCs,
+  built from a live USB or from an installed system, and repairable without losing `/home`
+  ([portable drive](docs/portable.md)).
 - **Adds helper commands** you can run from the terminal on the new system:
   - `arch-doctor`: checks the install (boot, Secure Boot, snapshots, services, network, gaming) and prints ok or FAIL for each check.
   - `arch-apps`: installs any default apps you are missing; `--remove` uninstalls apps, and they stay removed, as do the ones you leave out at install.
   - `arch-desktop`: `arch-desktop add xfce` installs another desktop; `arch-desktop remove xfce` removes it and the packages only it needed.
   - `arch-tools`: `arch-tools update` brings these commands (and the default app list) up to the latest release.
-  - Arch Control (optional, the installer asks): a small window for the health check, updates, a package manager (repositories and AUR), apps and desktops, and a tray icon while it is open or updates are waiting ([details](docs/system.md#arch-control)).
+  - `arch-channel` (2.0): chooses between releases and test builds.
+  - `arch-firewall`, `arch-udev`, `arch-settings` (2.0): open and close ports; rules for USB devices; mirrors, package cache, snapshots and 32-bit packages.
+  - `arch-service`, `arch-timer` (2.0): manage systemd services, and run a command on a schedule.
+  - `arch-portable` (2.0): makes and repairs portable drives.
+  - Arch Control (optional, the installer asks): a window for the health check, updates, a package manager (repositories and AUR), apps, desktops and your own bundles of packages, and, in 2.0, the firewall, devices, services, timers, portable drives and settings ([details](docs/system.md#arch-control)).
   - `arch-check-updates`: runs weekly (or daily or monthly, your choice) and notifies you when updates or new Arch news are waiting; it installs nothing ([details and how to turn it off](docs/system.md#update-check)).
   - `arch-update`: shows the latest Arch news, then updates the system and AUR packages in one go, with snapshots around it.
   - `arch-rollback`: rolls the system back to a snapper snapshot.
@@ -108,11 +127,11 @@ That installs `arch-doctor`, `arch-update`, `arch-rollback`, `arch-apps`, `arch-
 
 | Page | Covers |
 |---|---|
-| [docs/installing.md](docs/installing.md) | Interactive and unattended installs, every answer key |
+| [docs/installing.md](docs/installing.md) | Interactive, windowed and unattended installs, every answer key |
 | [docs/customizing.md](docs/customizing.md) | Making it yours: the config file, unattended installs, what you can change and what is not optional |
 | [docs/layouts.md](docs/layouts.md) | The three choices, what can be kept, the new layout |
 | [docs/backup-and-restore.md](docs/backup-and-restore.md) | Restoring a set-aside system, tar backups, `arch-remove-old` |
-| [docs/portable.md](docs/portable.md) | A portable Arch system on a USB drive (in development) |
+| [docs/portable.md](docs/portable.md) | A portable Arch system on a USB drive (2.0) |
 | [docs/system.md](docs/system.md) | Desktops, apps, gaming setup, defaults and helper commands |
 | [docs/packages.md](docs/packages.md) | Every package a default install gets |
 | [docs/boot-and-secure-boot.md](docs/boot-and-secure-boot.md) | GRUB, Plymouth, shim and MOK |

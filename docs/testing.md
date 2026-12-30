@@ -175,7 +175,14 @@ Current scenarios:
   config in the user's home and `/etc/skel`, and `Hyprland --verify-config` after booting.
   The VM has no display, so a graphical session is not exercised.
 
-Also in `tests/scenarios/`: `blank-large`, `ext4-home`, `home-two-drives`, `home-two-drives-swapped`,
+- `portable`: builds a drive on a USB disk with an internal disk beside it, which must stay byte
+  for byte unchanged, as must the firmware entries; then boots the drive alone on fresh firmware.
+- `portable-repair`: builds a drive, repairs it twice (the second time deleting old copies), and
+  checks that `/home` and the computer name survive; then boots it.
+- `wizard`: a scratch install through `--ask-window`, with a script answering each question as
+  the `--gui` window would; then boots. The window itself is not started.
+
+Also in `tests/scenarios/`: the `desktop-*`, `live-*` and `bootstrap` scenarios, `blank-large`, `ext4-home`, `home-two-drives`, `home-two-drives-swapped`,
 `keep-separate`, `tar-backup`, `failed-rerun` and `full-defaults` (see [results](test-results.md)).
 
 ### Cleaning up

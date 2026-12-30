@@ -11,6 +11,9 @@ gui_install_webview() {
     echo "Installing the web view the window draws with..."
     if command -v dnf >/dev/null; then
         sudo dnf install -y webkit2gtk4.1
+    elif [[ -f ${PORTABLE_MARKER:-/etc/arch-installer/portable} ]]; then
+        # A portable drive persists, so it is never left half upgraded.
+        sudo pacman -Syu --needed --noconfirm webkit2gtk-4.1
     elif command -v pacman >/dev/null; then
         sudo pacman -Sy --needed --noconfirm webkit2gtk-4.1
     elif command -v apt-get >/dev/null; then

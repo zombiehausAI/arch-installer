@@ -78,6 +78,13 @@ or upgrade. If a tool is missing, it asks before installing it.
 - The installer itself: run `arch-installer`. It first upgrades the drive's system, and stops
   for a restart if the kernel changed. `arch-tools update` also updates this copy.
 
-## Not there yet
+## In a window
 
-The graphical installer is [planned](portable-drive-plan.md).
+On a live system with a desktop, and on a portable drive itself, the installer can ask its
+questions in a window: `bash arch-install.sh --gui --portable`, or on a drive
+`arch-installer --gui` ([how it works](installing.md#in-a-window)).
+
+## Not tried yet
+
+Real hardware, building a drive from an installed system, and a second drive built from a
+drive. See [what was tested](test-results.md).

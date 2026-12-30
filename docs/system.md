@@ -99,7 +99,8 @@ or `arch-tools update` when you are ready.
 ### Arch Control
 
 An optional graphical front end, asked about during an install with a desktop (answers key
-`install_ui`, default no). It has nine screens and a tray icon. Packages are installed, removed and
+`install_ui`, default no). It has nine screens and a tray icon (Firewall, Devices, Services, Timers,
+Portable drive and Settings are new in 2.0). Packages are installed, removed and
 updated in the window, and so are apps, desktops and the helper commands themselves. No terminal is
 needed.
 
@@ -118,12 +119,6 @@ needed.
 - **Packages:** a package manager for the repositories and the AUR ([below](#package-screen)).
   Apps and desktops are under **Curated** there ([below](#curated-bundles-and-your-own)).
 
-- **Start it:** "Arch Control" in the app menu, or `arch-ui`.
-- **Tray icon:** there while the window is open, or while the [update check](#update-check)
-  has found updates. Its menu opens Arch Control; **Update now** opens the Updates screen, whose
-  **Update now** opens the upgradable list. It also checks again, or hides the
-  notice until the next check. In Hyprland it needs a bar with a tray, and starts at login
-  only after you add `arch-ui --tray` to `hyprland.lua`.
 - **Firewall:** turns `ufw` on or off, opens and closes TCP and UDP ports (also to the local
   network only), and has switches for SSH, KDE Connect, Sunshine, Steam Remote Play, Windows file
   sharing and network discovery. If `firewalld` or `nftables` is running, it changes nothing.
@@ -148,6 +143,12 @@ needed.
   new one is empty, and saved as `mirrorlist.bak`), weekly refresh, update checks, release
   channel, package cache, snapshots and 32-bit packages. **Clean now** keeps 3, 1 or no versions of each package, shows what that frees,
   and removes leftovers of interrupted downloads. The weekly cleanup keeps 3. In a terminal: `arch-settings`.
+- **Start it:** "Arch Control" in the app menu, or `arch-ui`.
+- **Tray icon:** there while the window is open, or while the [update check](#update-check)
+  has found updates. Its menu opens Arch Control; **Update now** opens the Updates screen, whose
+  **Update now** opens the upgradable list. It also checks again, or hides the
+  notice until the next check. In Hyprland it needs a bar with a tray, and starts at login
+  only after you add `arch-ui --tray` to `hyprland.lua`.
 - **Password:** the app runs as your user; what needs root goes through `pkexec` and
   `arch-pkg`, which takes fixed requests only. Your desktop's polkit agent asks, and remembers
   for a few minutes (**Lock now** ends that). Turning the firewall off, adding a rules file and
@@ -157,7 +158,7 @@ needed.
   remembered in `/etc/arch-installer/no-ui` and it is not asked again.
 - **Add it later:** `arch-tools --install-ui`, or `arch-tools update --install-ui` to update the
   tools too. This also works after a no. `arch-tools update` then keeps it current.
-- **Remove it:** `sudo rm -r /usr/local/lib/arch-ui /usr/local/sbin/arch-pkg /usr/local/sbin/arch-pkg-ask /usr/share/polkit-1/actions/local.arch-control.pkg.policy /usr/share/polkit-1/actions/local.arch-control.ask.policy /usr/local/bin/arch-ui /usr/local/share/applications/arch-ui.desktop /etc/xdg/autostart/arch-ui-tray.desktop`
+- **Remove it:** `sudo rm -r /usr/local/lib/arch-ui /usr/local/sbin/arch-pkg /usr/local/sbin/arch-pkg-ask /usr/local/sbin/arch-portable-helper /usr/share/polkit-1/actions/local.arch-control.pkg.policy /usr/share/polkit-1/actions/local.arch-control.ask.policy /usr/share/polkit-1/actions/local.arch-control.portable.policy /usr/local/share/icons/hicolor/scalable/apps/arch-control.svg /usr/local/bin/arch-ui /usr/local/share/applications/arch-ui.desktop /etc/xdg/autostart/arch-ui-tray.desktop`
 - **Icon:** its own, a blue stone arch with a white keystone
   ([`arch-control.svg`](../ui/ArchUi/arch-control.svg)), installed in
   `/usr/local/share/icons`. It is not the Arch Linux logo: this is not an official Arch project.
@@ -266,6 +267,12 @@ changes anything else: not the system, the boot setup or your files. The one add
 commands is the weekly update check timer above. `arch-tools` trusts the
 release it downloads as much as you trusted the installer, and verifies it against the
 published SHA-256.
+
+**Release channel** (2.0): `arch-channel development` follows the test builds of the next
+release, `arch-channel stable` goes back to releases, and `arch-channel` alone says which one you
+are on. Switching installs that channel's newest commands and Arch Control at once, takes away
+commands the other release does not have, and changes no packages or settings. `arch-tools update`
+follows the channel. Arch Control has the same under **Settings**.
 
 Every install with a desktop has `flatpak`, with **only** the Flathub remote and only for your
 user (`flatpak remote-add --user`). There is no system-wide Flatpak remote and no software store;
@@ -435,6 +442,28 @@ Gentoo-style: a green `user@host` and blue path prompt (red host for root), colo
 | `arch-rollback` | A snapper rollback of `/` plus a rebuilt boot menu |
 | `arch-sign-boot` | Rebuilds and signs GRUB and the kernel (run by a pacman hook) |
 | `arch-remove-old` | Deletes the kept old system and leftovers (see [backup](backup-and-restore.md)) |
+| `arch-channel` | 2.0. `stable` or `development` ([release channel](#updating-the-helper-commands)) |
+| `arch-firewall` | 2.0. `show`, `on`, `off`, `open PORT tcp\|udp\|both [lan]`, `close RULE`, `service NAME on\|off` (`ssh kdeconnect sunshine steam samba mdns`) |
+| `arch-udev` | 2.0. `show`, `add access\|nowake\|nosleep VENDOR:PRODUCT`, `remove NAME.rules` |
+| `arch-settings` | 2.0. `show`, `mirrors set COUNTRY\|all COUNT rate\|age`, `mirrors refresh`, `cache clean [3\|1\|0]`, `snapshots on\|off NUMBER HOURLY DAILY`, `multilib on\|off`, and `weekly on\|off` for `mirrors` and `cache` |
+| `arch-service` | 2.0. `list --system` or `--user`; `show`, `start`, `stop`, `restart`, `enable`, `disable`, each with `--system\|--user NAME.service` |
+| `arch-timer` | 2.0. Runs a command on a schedule (below) |
+| `arch-portable` | 2.0. `list`, `build`, `repair` ([portable drive](portable.md)) |
+| `arch-installer` | On a portable drive only: the installer it carries |
+
+Commands that change the system ask for `sudo` themselves. `arch-timer` takes the command to run
+as base64, so that quotes and new lines arrive as written:
+
+```bash
+arch-timer create --user notes calendar:daily yes "$(echo 'date >> ~/notes.txt' | base64 -w0)"
+arch-timer run --user arch-timer-notes.timer
+arch-timer remove --user arch-timer-notes.timer
+```
+
+`WHEN` is `calendar:` with any [`OnCalendar`](https://man.archlinux.org/man/systemd.time.7)
+expression, or `boot:MINUTES`; `yes` runs a missed one when the PC is next on. `preview` with the
+same arguments shows the files and the next run without creating anything. A `--user` timer runs
+only while you are logged in; a `--system` one runs as root.
 
 ## Locale and timezone
 

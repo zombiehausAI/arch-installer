@@ -101,6 +101,22 @@ one commit:
   `full-defaults` exercises (including a nonexistent package next to a real one in both
   `extra_packages` and `extra_aur`).
 
+## 2.0 development builds
+
+Run in late December 2026 with the Fedora live ISO, on an Arch host.
+
+| Scenario | What it covers | Result |
+|---|---|---|
+| `portable` | A portable drive: the internal disk and firmware entries unchanged; booted alone on fresh firmware | passed, booted (run before repair was added) |
+| `portable-repair` | Two repairs of a portable drive; `/home` and computer name kept. It first failed: repair read its settings from an older snapshot, fixed | passed, booted |
+| `wizard` | A scratch install answered through `--ask-window` | passed, booted |
+| `blank-small` | The unattended install, again after the question functions changed | passed, booted |
+
+The other scenarios above have not been rerun on the 2.0 code. Arch Control is covered by unit
+tests (`dotnet test ui/ArchUi.Tests`); its service and timer actions were also checked against a
+stand-in `systemctl`. **Not tried:** the `--gui` window on a live system, a portable drive on real
+hardware or built from an installed system, and a real timer created from Arch Control.
+
 ## Other live systems
 
 Run on 2026-12-27 (Arch Linux host), on the code that added support for other live systems.
