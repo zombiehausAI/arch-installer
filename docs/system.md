@@ -99,8 +99,8 @@ or `arch-tools update` when you are ready.
 ### Arch Control
 
 An optional graphical front end, asked about during an install with a desktop (answers key
-`install_ui`, default no). It has ten screens and a tray icon (Firewall, Devices, Disks, Services, Timers,
-Portable drive and Settings are new in 2.0). Packages are installed, removed and
+`install_ui`, default no). It has eleven screens and a tray icon (Firewall, Devices, Disks, Services, Timers,
+Portable drive, Logs and Settings are new in 2.0). Packages are installed, removed and
 updated in the window, and so are apps, desktops and the helper commands themselves. No terminal is
 needed.
 
@@ -127,6 +127,10 @@ needed.
   waking the PC, or stops it sleeping. You can also add a rules file you were given and remove
   your own (a copy stays in `/var/lib/arch-installer/udev-removed`). In a terminal: `arch-udev`.
 - **Disks:** adds, removes and replaces btrfs disks, and makes separate ones ([below](#disks-20)).
+- **Logs:** shows the newest 1000 lines of the system's errors since startup, Arch Control's own
+  messages, package and settings changes, portable drive builds or disk changes, to copy or save
+  for a bug report. It only reads. A log can hold usernames, drive serial numbers and network
+  details, so look through it before sharing.
 - **Services:** lists the system's and your own services, with the unit file, state and last log
   lines of the one selected. Start, stop, restart, and whether it starts automatically. Stopping or
   restarting what can end your session or network (login screen, D-Bus, NetworkManager and the

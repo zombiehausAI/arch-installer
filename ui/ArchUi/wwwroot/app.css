@@ -156,3 +156,4 @@ body.installer #question { flex: 0 0 auto; max-height: 60vh; overflow-y: auto; p
 .drive li .mounts { flex: 1; white-space: pre-wrap; }
 .subvolumes li .what { flex: 0 0 45%; }
 .subvolumes li .on { flex-basis: 100%; }
+#log-text { width: 100%; box-sizing: border-box; height: calc(100vh - 290px); min-height: 200px; font-family: monospace; }

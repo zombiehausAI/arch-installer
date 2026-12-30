@@ -17,6 +17,7 @@
         <button type="button" data-screen="services">Services</button>
         <button type="button" data-screen="timers">Timers</button>
         <button type="button" data-screen="portable">Portable drive</button>
+        <button type="button" data-screen="logs">Logs</button>
         <button type="button" data-screen="settings">Settings</button>
         <span id="unlocked" title="Your password is remembered for a few minutes" hidden>Unlocked <button id="lock" type="button">Lock now</button></span>
     </nav>
@@ -310,6 +311,24 @@
         <pre id="portable-log" hidden></pre>
     </section>
 
+    <section id="logs" hidden>
+        <header><h1>Logs</h1><button id="logs-refresh" type="button">Refresh</button></header>
+        <p id="logs-status" role="status"></p>
+        <p class="form">
+            <label>Show <select id="log-name">
+                <option value="system">system errors since startup</option>
+                <option value="app">Arch Control and its tray icon, since startup</option>
+                <option value="packages">package and settings changes</option>
+                <option value="portable">portable drives</option>
+                <option value="disks">disk changes</option>
+            </select></label>
+            <button id="log-copy" type="button">Copy</button>
+            <button id="log-save" type="button">Save to a file…</button>
+        </p>
+        <p class="dim">A log can hold usernames, drive serial numbers and network details. Look through it before you share it.</p>
+        <textarea id="log-text" rows="24" readonly spellcheck="false" wrap="off" aria-label="The log"></textarea>
+    </section>
+
     <section id="settings" hidden>
         <header><h1>Settings</h1></header>
         <p id="settings-status" role="status"></p>
@@ -398,6 +417,7 @@
     <script src="firewall.js"></script>
     <script src="settings.js"></script>
     <script src="disks.js"></script>
+    <script src="logs.js"></script>
     <script src="services.js"></script>
     <script src="timers.js"></script>
     <script src="portable.js"></script>

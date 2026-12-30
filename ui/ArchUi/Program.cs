@@ -47,7 +47,7 @@ var window = new PhotinoWindow()
             {
                 Restart = () => shown.Invoke(shown.Close),
                 PickFile = () => shown.ShowOpenFile("Choose a program").FirstOrDefault(),
-                PickSave = name => shown.ShowSaveFile("Save the bundle", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), name)),
+                PickSave = name => shown.ShowSaveFile("Save", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), name)),
             };
         }
         // The first message says the page is there to be told things.

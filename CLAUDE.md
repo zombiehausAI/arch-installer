@@ -36,7 +36,7 @@ so a mistake here destroys data.
 | `lib/arch-check-updates.sh`, `.service`, `.timer` | Installed as `arch-check-updates` and the user timer that runs it (weekly, or `--every daily|monthly`); notifies only |
 | `lib/install-tools.sh` | Installs all the helper commands; used by the installer and to update an installed system from an unpacked release |
 | `lib/install-ui.sh` | Downloads and installs Arch Control from the matching release; used by the installer and `arch-tools --install-ui` |
-| `ui/` | Arch Control, the optional .NET Photino app (health, updates, packages (with apps and desktops), firewall, devices, disks, services, timers, portable drive and settings screens, tray icon); front end over the helper commands, never runs as root (changes go through `arch-pkg`) |
+| `ui/` | Arch Control, the optional .NET Photino app (health, updates, packages (with apps and desktops), firewall, devices, disks, services, timers, portable drive, logs and settings screens, tray icon); front end over the helper commands, never runs as root (changes go through `arch-pkg`) |
 | `lib/gui.sh` | `--gui`: the installer's questions in a window (`ui/ArchUi/Installer`, Arch Control started with `--installer`); it only passes questions and answers |
 | `lib/bundle.sh` | `bundle=`: a package list (file or https link) installed last with a new system or portable drive; only names are read, failures only warn, AUR ones are asked about |
 | `lib/portable.sh` | `--portable`: the flow and settings of a portable USB drive; see `docs/portable.md` |

@@ -116,7 +116,7 @@ timer) and nothing else; with a desktop it then asks once whether you also want 
   - `arch-firewall`, `arch-udev`, `arch-settings` (2.0): open and close ports; rules for USB devices; mirrors, package cache, snapshots and 32-bit packages.
   - `arch-service`, `arch-timer` (2.0): manage systemd services, and run a command on a schedule.
   - `arch-portable` (2.0): makes and repairs portable drives.
-  - Arch Control (optional, the installer asks): a window for the health check, updates, a package manager (repositories and AUR), apps, desktops and your own bundles of packages, and, in 2.0, the firewall, devices, disks, services, timers, portable drives and settings ([details](docs/system.md#arch-control)).
+  - Arch Control (optional, the installer asks): a window for the health check, updates, a package manager (repositories and AUR), apps, desktops and your own bundles of packages, and, in 2.0, the firewall, devices, disks, services, timers, portable drives, logs and settings ([details](docs/system.md#arch-control)).
   - `arch-check-updates`: runs weekly (or daily or monthly, your choice) and notifies you when updates or new Arch news are waiting; it installs nothing ([details and how to turn it off](docs/system.md#update-check)).
   - `arch-update`: shows the latest Arch news, then updates the system and AUR packages in one go, with snapshots around it.
   - `arch-rollback`: rolls the system back to a snapper snapshot.
