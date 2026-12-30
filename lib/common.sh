@@ -208,10 +208,19 @@ countdown() {
     echo
 }
 
+# archlinux.org is sometimes slow or down when everything else works, so it is not the only one
+# asked. When none answers, curl's own words say why.
+check_internet() {
+    local url why=""
+    for url in https://archlinux.org https://geo.mirror.pkgbuild.com/core/os/x86_64/core.db https://github.com; do
+        why=$(curl -sSfI -m 20 --retry 3 --retry-delay 3 --retry-all-errors -o /dev/null "$url" 2>&1) && return 0
+    done
+    die "No internet connection: ${why##*$'\n'}"
+}
+
 preflight() {
     [[ -d /sys/firmware/efi ]] || die "Boot the USB stick in UEFI mode."
-    curl -fsI --retry 10 --retry-delay 3 --retry-all-errors https://archlinux.org >/dev/null \
-        || die "No internet connection."
+    check_internet
     install_live_tools
     btrfs device scan
     mkdir -p "$TARGET" "$TOP" "$HOMETOP"

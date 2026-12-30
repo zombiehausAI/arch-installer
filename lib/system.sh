@@ -73,8 +73,12 @@ get_mirrorlist() {
         return
     fi
     cc=$(timezone_country)
-    curl -fsSL "https://archlinux.org/mirrorlist/?country=${cc:-US}&protocol=https&use_mirror_status=on" \
-        | sed 's/^#Server/Server/' > "$out"
+    if ! curl -fsSL --retry 3 -m 30 "https://archlinux.org/mirrorlist/?country=${cc:-US}&protocol=https&use_mirror_status=on" \
+        | sed 's/^#Server/Server/' > "$out" || ! grep -q '^Server' "$out"; then
+        echo "Warning: no mirror list from archlinux.org; using Arch's worldwide mirror."
+        # shellcheck disable=SC2016 # pacman fills these in
+        echo 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' > "$out"
+    fi
 }
 
 install_packages() {
