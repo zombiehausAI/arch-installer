@@ -13,6 +13,7 @@
         <button type="button" data-screen="packages">Packages</button>
         <button type="button" data-screen="firewall">Firewall</button>
         <button type="button" data-screen="devices">Devices</button>
+        <button type="button" data-screen="disks">Disks</button>
         <button type="button" data-screen="services">Services</button>
         <button type="button" data-screen="timers">Timers</button>
         <button type="button" data-screen="portable">Portable drive</button>
@@ -169,6 +170,25 @@
         </p>
         <textarea id="rule-text" rows="6" spellcheck="false" aria-label="The rule"></textarea>
         <p><button id="rule-add" type="button">Add rule</button></p>
+    </section>
+
+    <section id="disks" hidden>
+        <header><h1>Disks</h1><button id="disks-refresh" type="button">Refresh</button></header>
+        <p id="disks-status" role="status"></p>
+        <div id="disk-plan" hidden>
+            <h2 id="disk-what"></h2>
+            <p>This runs, and needs your password:</p>
+            <pre id="disk-steps"></pre>
+            <p id="disk-ask"></p>
+            <p class="form">
+                <input id="disk-code" type="text" maxlength="12" aria-label="Confirmation">
+                <button id="disk-go" type="button">Go ahead</button>
+                <button id="disk-cancel" type="button">Cancel</button>
+            </p>
+        </div>
+        <div id="filesystems"></div>
+        <h2>Other disks</h2>
+        <ul id="spare-disks"></ul>
     </section>
 
     <section id="services" hidden>
@@ -375,6 +395,7 @@
     <script src="import.js"></script>
     <script src="firewall.js"></script>
     <script src="settings.js"></script>
+    <script src="disks.js"></script>
     <script src="services.js"></script>
     <script src="timers.js"></script>
     <script src="portable.js"></script>

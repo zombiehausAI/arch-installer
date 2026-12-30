@@ -160,6 +160,7 @@ A scenario is a folder under `tests/scenarios/`:
 | `run.sh` | Optional; starts the installer itself (`wizard` answers it as the `--gui` window would) |
 | `verify.sh` | Checks run in the live VM after the install |
 | `boot` | Optional; its presence boots the installed system and adds scenario-specific checks |
+| `boot2` | Optional; restarts that system and runs these checks (`disks`: it still starts after its disks changed) |
 
 Current scenarios:
 
@@ -181,6 +182,9 @@ Current scenarios:
   checks that `/home` and the computer name survive; then boots it.
 - `wizard`: a scratch install through `--ask-window`, with a script answering each question as
   the `--gui` window would; then boots. The window itself is not started.
+- `disks`: installs on one disk, then runs `arch-disks` on the booted system against three spare
+  ones (refusals, add, mirror, replace, remove, a storage disk, scrub), restarts it with the
+  system mirrored on two disks, and checks it again.
 
 Also in `tests/scenarios/`: the `desktop-*`, `live-*` and `bootstrap` scenarios, `blank-large`, `ext4-home`, `home-two-drives`, `home-two-drives-swapped`,
 `keep-separate`, `tar-backup`, `failed-rerun` and `full-defaults` (see [results](test-results.md)).
@@ -210,7 +214,7 @@ inside a chroot.
 ```bash
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
 shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
-    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-channel.sh lib/install-tools.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
+    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-channel.sh lib/arch-check-updates.sh lib/install-tools.sh lib/install-ui.sh lib/arch-pkg.sh lib/arch-pkg-ask.sh lib/arch-settings.sh lib/arch-firewall.sh lib/arch-disks.sh lib/arch-udev.sh lib/remove-apps.sh lib/nvidia.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
     lib/hyprland.sh lib/live.sh lib/portable-grub.sh lib/arch-portable.sh lib/arch-portable-helper.sh lib/arch-timer.sh lib/arch-service.sh tests/run.sh tests/clean.sh
 ```
 

@@ -55,7 +55,17 @@ def boot_installed(work, scenario, sdir, disks, secure, out_live=""):
         with open(part) as f:
             script += f.read() + "\n"
     status, out = vm.run("echo " + password + " | sudo -S -v 2>/dev/null; sudo bash -s <<'BOOT_EOF'\n" + script + "\nBOOT_EOF", 900)
-    return status == 0 and "RESULT: PASS" in out
+    ok = status == 0 and "RESULT: PASS" in out
+    if ok and os.path.exists(f"{sdir}/boot2"):
+        # What was changed on the running system must still boot.
+        print("\n>>> restarting it", flush=True)
+        vm.send("sudo reboot\n")
+        vm.login(prompt="login: ", user=user, password=password, timeout=420, shell=r"\S+@\S+ \S+ [#$]")
+        with open(f"{sdir}/boot2") as f:
+            script = f.read()
+        status, out = vm.run("echo " + password + " | sudo -S -v 2>/dev/null; sudo bash -s <<'BOOT_EOF'\n" + script + "\nBOOT_EOF", 600)
+        ok = status == 0 and "RESULT: PASS" in out
+    return ok
 
 
 def enroll_for_secure_boot(work, scenario, out):

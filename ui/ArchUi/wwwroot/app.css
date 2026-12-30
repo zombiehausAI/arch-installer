@@ -144,3 +144,10 @@ body.installer #question { flex: 0 0 auto; max-height: 60vh; overflow-y: auto; p
 #answers fieldset label { flex: 0 0 auto; gap: 6px; }
 [hidden] { display: none !important; }
 #task pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Disks: a disk's line wraps, with what can be done with it under its name. */
+.filesystem li, #spare-disks li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+#spare-disks li .form { flex-basis: 100%; margin: 0; }
+#disks .warning { color: #d9822b; font-weight: 600; }
+.warning:empty { display: none; }
+#disk-plan { border: 1px solid var(--line); padding: 0 14px; }
+#disk-plan pre { white-space: pre-wrap; overflow-wrap: anywhere; }

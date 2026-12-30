@@ -14,6 +14,7 @@
 #   arch-pkg doctor                     the health check (arch-doctor)
 #   arch-pkg settings ...               system settings (arch-settings)
 #   arch-pkg firewall ...               ports (arch-firewall)
+#   arch-pkg disks show|scrub|plan ...  btrfs disks (arch-disks); changes to them are arch-pkg-ask
 #   arch-pkg udev add|remove ...        device rules (arch-udev)
 #   arch-pkg service start|stop|restart|enable|disable NAME.service   (arch-service)
 #   arch-pkg timer run|enable|disable|remove NAME.timer               (arch-timer)
@@ -117,6 +118,16 @@ case $request in
         # Not "off": that one asks for the password every time, so it has a program of its own.
         [[ ${1:-} =~ ^(show|on|open|close|service)$ ]] || die "Not a firewall request."
         run /usr/local/sbin/arch-firewall "$@" ;;
+    disks)
+        # Looking and checking only: what writes to a disk has a program of its own.
+        case ${1:-} in
+            show) (($# == 1)) || die "Not a disk request."; exec /usr/local/sbin/arch-disks show ;;
+            plan)
+                [[ ${2:-} =~ ^(add|remove|replace|mirror|storage|mount)$ ]] || die "Not a disk request."
+                exec /usr/local/sbin/arch-disks --dry-run "${@:2}" ;;
+            scrub) run /usr/local/sbin/arch-disks "$@" ;;
+            *) die "Not a disk request." ;;
+        esac ;;
     udev)
         # Not "import": a rule can run commands as root.
         [[ ${1:-} =~ ^(add|remove)$ ]] || die "Not a device rule request."
@@ -128,5 +139,5 @@ case $request in
         # Not "create": what a system timer runs, it runs as root.
         [[ $# -eq 2 && $1 =~ ^(run|enable|disable|remove)$ ]] || die "Not a timer request."
         run /usr/local/bin/arch-timer "$1" --system "$2" ;;
-    *) die "Usage: arch-pkg doctor|settings|firewall|udev|service|timer|upgrade|deps|asdeps|remove|files|apps-setup|apps-remove|desktop|tools ..." ;;
+    *) die "Usage: arch-pkg doctor|settings|firewall|disks|udev|service|timer|upgrade|deps|asdeps|remove|files|apps-setup|apps-remove|desktop|tools ..." ;;
 esac

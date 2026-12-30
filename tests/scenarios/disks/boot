@@ -1,0 +1,73 @@
+extra_checks() {
+    local id=/dev/disk/by-id/virtio-testdisk
+    # Devices of a mounted filesystem, and the profile of its files.
+    count() { btrfs filesystem show "$1" | grep -c 'devid '; }
+    files() { btrfs filesystem df "$1" | grep -q "^Data, $2:"; }
+    metadata() { btrfs filesystem df "$1" | grep -q "^Metadata, $2:"; }
+    head -c 50M /dev/urandom > /home/tester/MARKER
+    sum=$(sha256sum < /home/tester/MARKER)
+    intact() { [[ $(sha256sum < /home/tester/MARKER) == "$sum" ]]; }
+
+    check "show lists the system and /home" bash -c 'out=$(arch-disks show) && grep -qP "^fs\t\S+\t.*\t/\tsystem\t" <<< "$out" && grep -qP "^fs\t\S+\t.*\t/home\thome\t" <<< "$out"'
+    check "show offers the three empty disks" bash -c '(($(arch-disks show | grep -cP "^disk\t.*\tempty\t") == 3))'
+    check "show refuses the disk the system is on" bash -c 'arch-disks show | grep -qP "^disk\t/dev/vda\t.*\trefused\t"'
+    check "the system disk cannot be added" bash -c '! arch-disks add /dev/vda /home --confirm isk0'
+    check "a wrong confirmation changes nothing" bash -c "! arch-disks add ${id}1 /home --confirm nope && [[ -z \$(blkid -p ${id}1) ]]"
+    check "without a terminal it needs --confirm" bash -c "! arch-disks add ${id}1 /home < /dev/null"
+
+    mkfs.ext4 -qF -L keepme "${id}3"
+    echo "LABEL=keepme /mnt/keepme ext4 noauto 0 0" >> /etc/fstab
+    check "a disk that fstab names is refused" bash -c "! arch-disks storage ${id}3 data --confirm isk3"
+    sed -i '/keepme/d' /etc/fstab
+    check "a used disk is shown with what is on it" bash -c 'arch-disks show | grep -qP "used\text4 \"keepme\""'
+
+    # What Arch Control's buttons run, through the two root helpers.
+    local pkg=/usr/local/lib/arch-installer/arch-pkg.sh ask=/usr/local/lib/arch-installer/arch-pkg-ask.sh
+    check "a preview shows the commands and changes nothing" bash -c "out=\$(bash $pkg disks plan add ${id}1 /home) &&
+        grep -qx \$'plan\tstep\tbtrfs balance start -mconvert=raid1,soft /home' <<< \"\$out\" &&
+        grep -qx \$'plan\tstep\tbtrfs device add -f /dev/vdb /home' <<< \"\$out\" && [[ -z \$(blkid -p ${id}1) ]]"
+    check "the helper with a remembered password changes no disk" bash -c "! bash $pkg disks add ${id}1 /home --confirm isk1"
+    printf 'label: gpt\n,5G\n,5G\n' | sfdisk -q "${id}3"
+    udevadm settle
+    check "unused partitions are offered" bash -c '(($(arch-disks show | grep -cP "^disk\t/dev/vdd[12]\t") == 2))'
+    check "a partition's code names it" bash -c "! arch-disks add ${id}3-part1 /home --confirm isk3"
+    check "add a partition, as the Disks page does" bash "$ask" disks add "${id}3-part1" /home --confirm isk3-1
+    while systemctl is-active --quiet arch-disks-task; do sleep 3; done
+    check "/home took the partition" bash -c 'btrfs filesystem show /home | grep -q /dev/vdd1'
+    check "remove the partition" arch-disks remove "${id}3-part1" /home --confirm isk3-1
+
+    check "add a disk to /home" arch-disks add "${id}1" /home --confirm isk1
+    check "/home is on two disks" test "$(count /home)" = 2
+    check "files once, metadata twice" bash -c 'btrfs filesystem df /home | grep -q "^Data, single:" && btrfs filesystem df /home | grep -q "^Metadata, RAID1:"'
+    check "mirror /home" arch-disks mirror /home on --confirm isk0-4
+    check "/home keeps two copies" files /home RAID1
+    check "one copy again" arch-disks mirror /home off --confirm isk0-4
+    check "/home keeps one copy" files /home single
+
+    check "replace the added disk" arch-disks replace 2 "${id}2" /home --confirm isk2
+    check "the new disk is in, the old one out" bash -c 'btrfs filesystem show /home | grep -q /dev/vdc && ! btrfs filesystem show /home | grep -q /dev/vdb'
+    check "files are intact after the replace" intact
+    check "remove it again" arch-disks remove "${id}2" /home --confirm isk2
+    check "/home is on one disk" test "$(count /home)" = 1
+    check "metadata is kept twice on it" metadata /home DUP
+    check "files are intact after the removal" intact
+    check "the last disk cannot be removed" bash -c '! arch-disks remove /dev/vda4 /home --confirm x'
+
+    check "mirror the system onto a second disk, left running" arch-disks add "${id}1" / mirror --background --confirm isk1
+    while systemctl is-active --quiet arch-disks-task; do sleep 3; done
+    check "the task succeeded" bash -c '! systemctl is-failed --quiet arch-disks-task'
+    check "the system keeps two copies" files / RAID1
+
+    check "a new storage disk" env SUDO_USER=tester arch-disks storage "${id}3" data --confirm isk3
+    check "it is mounted, in fstab and the user's" bash -c 'mountpoint -q /mnt/data && grep -q " /mnt/data btrfs .*nofail" /etc/fstab && [[ $(stat -c %U /mnt/data) == tester ]]'
+    echo kept > /mnt/data/file
+    umount /mnt/data
+    sed -i '\| /mnt/data |d' /etc/fstab
+    check "mount an existing btrfs disk, keeping its files" arch-disks mount "${id}3" data2 --confirm isk3
+    check "the file is there" grep -qx kept /mnt/data2/file
+    check "a mounted disk cannot be written over" bash -c "! arch-disks storage ${id}3 other --confirm isk3"
+
+    check "scrub /home" arch-disks scrub /home start
+    sleep 5
+    check "show reports the scrub" bash -c 'arch-disks show | grep -qP "^scrub\t\S+\tfinished"'
+}

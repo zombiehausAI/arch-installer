@@ -99,7 +99,7 @@ or `arch-tools update` when you are ready.
 ### Arch Control
 
 An optional graphical front end, asked about during an install with a desktop (answers key
-`install_ui`, default no). It has nine screens and a tray icon (Firewall, Devices, Services, Timers,
+`install_ui`, default no). It has ten screens and a tray icon (Firewall, Devices, Disks, Services, Timers,
 Portable drive and Settings are new in 2.0). Packages are installed, removed and
 updated in the window, and so are apps, desktops and the helper commands themselves. No terminal is
 needed.
@@ -126,6 +126,7 @@ needed.
 - **Devices:** for a plugged-in USB device, one press lets you use it without root, stops it
   waking the PC, or stops it sleeping. You can also add a rules file you were given and remove
   your own (a copy stays in `/var/lib/arch-installer/udev-removed`). In a terminal: `arch-udev`.
+- **Disks:** adds, removes and replaces btrfs disks, and makes separate ones ([below](#disks-20)).
 - **Services:** lists the system's and your own services, with the unit file, state and last log
   lines of the one selected. Start, stop, restart, and whether it starts automatically. Stopping or
   restarting what can end your session or network (login screen, D-Bus, NetworkManager and the
@@ -378,6 +379,10 @@ When any game application is chosen, matched to a working gaming install:
 - **Packages:** `reflector`, `pacman-contrib`, `bluez-utils`, `pciutils`, `usbutils`,
   `man-pages`, `smartmontools`, `nvme-cli`, `lm_sensors`, `rsync`, `wget`, `unzip`, `zip`, `7zip`, `cabextract`,
   `bash-completion`, `openssh`, `ufw` and `ffmpeg`, plus the printing and virtualization packages below.
+- **Filesystem tools:** to format, check and repair btrfs, ext2/3/4, XFS, F2FS, JFS, FAT32
+  (`dosfstools`, `mtools`), exFAT (`exfatprogs`), NTFS (`ntfs-3g`, `ntfsprogs`) and UDF discs
+  (`udftools`) (the last three are new in 2.0). On an older install:
+  `sudo pacman -S mtools exfatprogs ntfs-3g ntfsprogs udftools`.
 - **DKMS:** `dkms` and `linux-headers` (plus the headers for `linux-lts` or `linux-zen` when you
   choose them), so out-of-tree kernel modules such as `v4l2loopback-dkms` (OBS virtual camera)
   build on install and on every kernel update. With Secure Boot set up, DKMS signs the modules
@@ -407,6 +412,49 @@ When any game application is chosen, matched to a working gaming install:
 - **Graphics:** Mesa with the AMD and Intel drivers. NVIDIA is not set up; install its
   driver yourself.
 - **AUR ready:** `paru` is built from the AUR for your user during the install.
+
+## Disks (2.0)
+
+The **Disks** screen of Arch Control, or `arch-disks` in a terminal, manages btrfs. It does not
+partition or shrink anything; use KDE Partition Manager or another tool for that.
+
+- **Shows** every mounted btrfs filesystem (room used and free, one copy or two, its disks, read
+  errors, the last damage check) and every other disk, with what is on it or why it is left alone.
+- **Adds a disk** to `/home`, to the system or to a storage disk, for more room. With **two
+  copies** (mirroring), everything survives one disk failing, and the room is that of the smaller
+  side. Without it, **count on losing everything on that filesystem if either disk fails**.
+- **Removes a disk**, moving its files to the others first, or **replaces** one, a failing or
+  missing one included.
+- **Switches** between one copy and two.
+- **Makes a separate disk** at `/mnt/NAME`, mounted at every start, or mounts a disk that already
+  holds btrfs and keeps its files.
+- **Checks for damage** (a btrfs scrub).
+
+```
+arch-disks                              # show
+sudo arch-disks add /dev/sdb /home mirror
+sudo arch-disks remove /dev/sdb /home
+sudo arch-disks replace 2 /dev/sdc /home    # 2 is the disk's number in "show"
+sudo arch-disks mirror /home on|off
+sudo arch-disks storage /dev/sdb games      # ERASES it; mounted at /mnt/games
+sudo arch-disks mount /dev/sdb backups      # keeps its files
+sudo arch-disks scrub /home start|cancel
+```
+
+Before a change it shows the commands it will run, and goes ahead only when you type the last 4
+characters of that disk's serial number (and `-3` for partition 3). `--dry-run` only shows.
+In Arch Control the change needs your password every time, and keeps running if you close the
+window; **Refresh** shows how far it is. It is not put to sleep halfway.
+
+It will not write to a disk that is mounted or used as swap, is named in `fstab` or `crypttab`,
+belongs to a btrfs filesystem on several disks, holds encryption, LVM, RAID or ZFS, has an EFI
+partition (a system may boot from it), or reports no serial number. USB and removable disks
+cannot be added to the system or `/home`. Anything else on a chosen disk **is erased**.
+
+**If a disk of a two-copy filesystem dies,** btrfs does not mount it by itself. For a storage
+disk or `/home`, mount it once with `mount -o degraded /dev/OTHER /mountpoint` (from a text
+console if `/home` stops the start), then replace the missing disk. For the system, press `e` on
+the boot menu entry, add `rootflags=degraded` to the `linux` line and start with Ctrl+X.
 
 ## Snapshots
 
@@ -446,6 +494,7 @@ Gentoo-style: a green `user@host` and blue path prompt (red host for root), colo
 | `arch-remove-old` | Deletes the kept old system and leftovers (see [backup](backup-and-restore.md)) |
 | `arch-channel` | 2.0. `stable` or `development` ([release channel](#updating-the-helper-commands)) |
 | `arch-firewall` | 2.0. `show`, `on`, `off`, `open PORT tcp\|udp\|both [lan]`, `close RULE`, `service NAME on\|off` (`ssh kdeconnect sunshine steam samba mdns`) |
+| `arch-disks` | 2.0. btrfs disks ([below](#disks-20)) |
 | `arch-udev` | 2.0. `show`, `add access\|nowake\|nosleep VENDOR:PRODUCT`, `remove NAME.rules` |
 | `arch-settings` | 2.0. `show`, `mirrors set COUNTRY\|all COUNT rate\|age`, `mirrors refresh`, `cache clean [3\|1\|0]`, `snapshots on\|off NUMBER HOURLY DAILY`, `multilib on\|off`, and `weekly on\|off` for `mirrors` and `cache` |
 | `arch-service` | 2.0. `list --system` or `--user`; `show`, `start`, `stop`, `restart`, `enable`, `disable`, each with `--system\|--user NAME.service` |

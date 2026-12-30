@@ -1,0 +1,12 @@
+pass=0 fail=0
+check() {
+    local what=$1
+    shift
+    if "$@" >/dev/null 2>&1; then echo "  ok   $what"; pass=$((pass + 1)); else echo "  FAIL $what"; fail=$((fail + 1)); fi
+}
+check "the system started from two disks" bash -c '(($(btrfs filesystem show / | grep -c "devid ") == 2)) && btrfs filesystem df / | grep -q "^Data, RAID1:"'
+check "/home is mounted with its file" test -s /home/tester/MARKER
+check "the storage disk is mounted at startup" grep -qx kept /mnt/data2/file
+check "no failed units" bash -c '[[ -z $(systemctl --failed --no-legend) ]]'
+systemctl --failed --no-legend
+if ((fail)); then echo "RESULT: FAIL: $fail checks after the restart"; else echo "RESULT: PASS"; fi

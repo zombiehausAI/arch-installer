@@ -34,6 +34,8 @@ put 755 arch-desktop.sh /usr/local/bin/arch-desktop
 put 755 arch-check-updates.sh /usr/local/bin/arch-check-updates
 put 755 arch-settings.sh /usr/local/bin/arch-settings
 put 755 arch-firewall.sh /usr/local/sbin/arch-firewall
+put 755 arch-disks.sh /usr/local/sbin/arch-disks
+put 644 arch-disks-change.sh /usr/local/lib/arch-installer/arch-disks-change.sh
 put 755 arch-udev.sh /usr/local/bin/arch-udev
 put 755 arch-timer.sh /usr/local/bin/arch-timer
 put 755 arch-service.sh /usr/local/bin/arch-service

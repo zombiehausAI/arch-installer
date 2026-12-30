@@ -93,7 +93,7 @@ install_packages() {
     fi
     select_desktop_packages
     pkgs=(base base-devel linux "${FIRMWARE_PKGS[@]}" "${BASE_EXTRAS[@]}" btrfs-progs e2fsprogs xfsprogs f2fs-tools jfsutils
-        dosfstools grub efibootmgr networkmanager bluez sudo nano git man-db plymouth sbsigntools mokutil
+        dosfstools mtools exfatprogs ntfs-3g ntfsprogs udftools grub efibootmgr networkmanager bluez sudo nano git man-db plymouth sbsigntools mokutil
         snapper snap-pac grub-btrfs inotify-tools mesa vulkan-radeon vulkan-intel intel-media-driver
         "${DESKTOP_PKGS[@]}")
     if portable; then pkgs+=(zram-generator); fi

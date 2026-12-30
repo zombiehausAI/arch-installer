@@ -31,6 +31,7 @@
 | `lib/portable-repair.sh` | Repairing a portable drive |
 | `lib/arch-portable.sh`, `arch-portable-helper.sh` | `arch-portable` and the root helper of the Portable drive screen |
 | `lib/arch-pkg.sh` | Root helper of Arch Control; `lib/arch-pkg-ask.sh` for what asks every time |
+| `lib/arch-disks.sh`, `arch-disks-change.sh` | `arch-disks` and the Disks page: btrfs disks, and which one may be written to |
 | `lib/arch-settings.sh`, `arch-firewall.sh`, `arch-udev.sh` | The Settings, Firewall and Devices pages, and the same from a terminal |
 | `lib/arch-service.sh`, `arch-timer.sh` | The Services and Timers pages, and the same from a terminal |
 | `lib/gui.sh`, `ui/ArchUi/Installer/` | The installer in a window: `--gui`, and the questions `--ask-window` sends |
@@ -107,6 +108,8 @@ stays at the last release, so merging to `main` publishes nothing until it is ch
 - A home already mounted in the live session may not be detected.
 - 2.0: the `--gui` window and portable drives have not been tried on real hardware
   ([results](test-results.md#20-development-builds)).
+- 2.0: the disk manager has only run on virtual disks; starting with a disk of a two-copy
+  filesystem missing (the `degraded` steps in [system.md](system.md#disks-20)) is untested.
 - 2.0, still to do: try a portable drive on two real PCs (it boots each entry that applies;
   network, sound and graphics work; a full update and reboot on both; installing a PC from it and
   building a second drive from it).

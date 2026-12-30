@@ -1,0 +1,5 @@
+# A large disk (separate /home) and three spare ones for arch-disks.
+500G
+30G
+30G
+30G

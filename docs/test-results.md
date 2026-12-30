@@ -111,11 +111,14 @@ Run in late December 2026 with the Fedora live ISO, on an Arch host.
 | `portable-repair` | Two repairs of a portable drive; `/home` and computer name kept. It first failed: repair read its settings from an older snapshot, fixed | passed, booted |
 | `wizard` | A scratch install answered through `--ask-window` | passed, booted |
 | `blank-small` | The unattended install, again after the question functions changed | passed, booted |
+| `disks` | `arch-disks` on virtual disks: refusals, preview, add (disk and partition), mirror, replace, remove, storage disk, mount, scrub; restarted with the system on two disks | passed, booted twice |
 
 The other scenarios above have not been rerun on the 2.0 code. Arch Control is covered by unit
 tests (`dotnet test ui/ArchUi.Tests`); its service and timer actions were also checked against a
 stand-in `systemctl`. **Not tried:** the `--gui` window on a live system, a portable drive on real
-hardware or built from an installed system, and a real timer created from Arch Control.
+hardware or built from an installed system, a real timer created from Arch Control, the Disks page
+in the running app, `arch-disks` on real disks, and starting with a disk of a two-copy filesystem
+missing.
 
 ## Other live systems
 

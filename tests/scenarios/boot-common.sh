@@ -22,6 +22,7 @@ check "tools and their version are installed" bash -c 'test -x /usr/local/bin/ar
 check "arch-apps runs" bash -c 'arch-apps --list'
 check "pipewire units enabled for users" bash -c 'systemctl --global is-enabled pipewire.socket pipewire-pulse.socket wireplumber.service'
 check "no pulseaudio daemon installed" bash -c '! pacman -Q pulseaudio'
+check "tools for Windows, USB stick and disc filesystems are installed" bash -c 'command -v mkfs.fat mkfs.exfat mkfs.ntfs ntfsfix mkudffs mlabel'
 check "printer drivers installed" bash -c 'pacman -Q brlaser epson-inkjet-printer-escpr2'
 check "network up (DNS)" getent hosts archlinux.org
 check "/home is mounted" mountpoint -q /home
