@@ -109,5 +109,13 @@ input[type="number"] { width: 5em; }
 #rule-text { width: 100%; box-sizing: border-box; font-family: monospace; }
 #drive-list li.selected .name { color: Highlight; }
 #drive-list li, #device-list li, #rule-list li, #ports li { display: flex; align-items: center; gap: 8px; }
+.units { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+#service-list { max-height: 62vh; overflow-y: auto; }
+#service-list li, #timer-list li { display: flex; align-items: baseline; gap: 8px; padding: 4px 6px; cursor: pointer; }
+#service-list li span, #timer-list li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#service-list li.selected, #timer-list li.selected { background: Highlight; color: HighlightText; }
+#service-list li.selected span, #timer-list li.selected span { color: inherit; }
+#service-list .failed .state { color: var(--fail); }
+#t-command { width: 100%; box-sizing: border-box; font-family: monospace; }
 [hidden] { display: none !important; }
 #task pre { white-space: pre-wrap; overflow-wrap: anywhere; }

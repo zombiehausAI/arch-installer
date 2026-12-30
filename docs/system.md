@@ -99,7 +99,7 @@ or `arch-tools update` when you are ready.
 ### Arch Control
 
 An optional graphical front end, asked about during an install with a desktop (answers key
-`install_ui`, default no). It has seven screens and a tray icon. Packages are installed, removed and
+`install_ui`, default no). It has nine screens and a tray icon. Packages are installed, removed and
 updated in the window, and so are apps, desktops and the helper commands themselves. No terminal is
 needed.
 
@@ -131,6 +131,14 @@ needed.
 - **Devices:** for a plugged-in USB device, one press lets you use it without root, stops it
   waking the PC, or stops it sleeping. You can also add a rules file you were given and remove
   your own (a copy stays in `/var/lib/arch-installer/udev-removed`). In a terminal: `arch-udev`.
+- **Services:** lists the system's and your own services, with the unit file, state and last log
+  lines of the one selected. Start, stop, restart, and whether it starts automatically. Stopping or
+  restarting what can end your session or network (login screen, D-Bus, NetworkManager and the
+  like) takes a second press. In a terminal: `arch-service`.
+- **Timers:** runs a command on a schedule. Give it a name and a command (or choose a program),
+  pick how often, **Preview** the files and the next run, then **Create**. Run it as yourself
+  (only while you are logged in) or as root. Each timer can be run now, turned off and read with
+  its log; only those made here can be removed. In a terminal: `arch-timer`.
 - **Font:** the window follows your desktop's font and size. Under **Settings**, untick that to
   pick your own; the choice is in `~/.config/arch-control/font` and needs no password.
 - **Portable drive:** makes or repairs a [portable drive](portable.md). It lists the disks with
@@ -142,8 +150,8 @@ needed.
   and removes leftovers of interrupted downloads. The weekly cleanup keeps 3. In a terminal: `arch-settings`.
 - **Password:** the app runs as your user; what needs root goes through `pkexec` and
   `arch-pkg`, which takes fixed requests only. Your desktop's polkit agent asks, and remembers
-  for a few minutes (**Lock now** ends that). Turning the firewall off and adding a rules file
-  ask every time. A desktop without a polkit agent running cannot ask.
+  for a few minutes (**Lock now** ends that). Turning the firewall off, adding a rules file and
+  making a timer that runs as root ask every time. Your own services and timers need no password. A desktop without a polkit agent running cannot ask.
 - **Asked once:** the installer asks. On a system that was never asked, `arch-tools update` asks
   (and so does `install-tools.sh`), if it has a desktop and you are at a terminal. A no is
   remembered in `/etc/arch-installer/no-ui` and it is not asked again.

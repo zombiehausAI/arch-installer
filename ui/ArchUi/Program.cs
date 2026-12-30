@@ -40,7 +40,11 @@ var window = new PhotinoWindow()
         if (bridge is null)
         {
             var shown = (PhotinoWindow)sender!;
-            bridge = new Bridge(shown.SendWebMessage) { Restart = () => shown.Invoke(shown.Close) };
+            bridge = new Bridge(shown.SendWebMessage)
+            {
+                Restart = () => shown.Invoke(shown.Close),
+                PickFile = () => shown.ShowOpenFile("Choose a program").FirstOrDefault(),
+            };
         }
         // The first message says the page is there to be told things.
         watch ??= new Timer(_ =>

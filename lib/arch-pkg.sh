@@ -15,8 +15,11 @@
 #   arch-pkg settings ...               system settings (arch-settings)
 #   arch-pkg firewall ...               ports (arch-firewall)
 #   arch-pkg udev add|remove ...        device rules (arch-udev)
+#   arch-pkg service start|stop|restart|enable|disable NAME.service   (arch-service)
+#   arch-pkg timer run|enable|disable|remove NAME.timer               (arch-timer)
 #   arch-pkg portable-list              the drives, for the Portable drive screen (changes nothing)
-# What must ask for the password every time (firewall off, adding a rules file) is arch-pkg-ask.
+# What must ask for the password every time (firewall off, adding a rules file, making a system
+# timer) is arch-pkg-ask.
 # pacman runs with --noconfirm: where it would ask to replace a conflicting package the answer is
 # no, so it stops and changes nothing.
 set -euo pipefail
@@ -118,5 +121,12 @@ case $request in
         # Not "import": a rule can run commands as root.
         [[ ${1:-} =~ ^(add|remove)$ ]] || die "Not a device rule request."
         run /usr/local/bin/arch-udev "$@" ;;
-    *) die "Usage: arch-pkg doctor|settings|firewall|udev|upgrade|deps|asdeps|remove|files|apps-setup|apps-remove|desktop|tools ..." ;;
+    service)
+        [[ $# -eq 2 && $1 =~ ^(start|stop|restart|enable|disable)$ ]] || die "Not a service request."
+        run /usr/local/bin/arch-service "$1" --system "$2" ;;
+    timer)
+        # Not "create": what a system timer runs, it runs as root.
+        [[ $# -eq 2 && $1 =~ ^(run|enable|disable|remove)$ ]] || die "Not a timer request."
+        run /usr/local/bin/arch-timer "$1" --system "$2" ;;
+    *) die "Usage: arch-pkg doctor|settings|firewall|udev|service|timer|upgrade|deps|asdeps|remove|files|apps-setup|apps-remove|desktop|tools ..." ;;
 esac

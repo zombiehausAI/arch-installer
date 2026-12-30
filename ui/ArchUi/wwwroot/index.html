@@ -13,6 +13,8 @@
         <button type="button" data-screen="packages">Packages</button>
         <button type="button" data-screen="firewall">Firewall</button>
         <button type="button" data-screen="devices">Devices</button>
+        <button type="button" data-screen="services">Services</button>
+        <button type="button" data-screen="timers">Timers</button>
         <button type="button" data-screen="portable">Portable drive</button>
         <button type="button" data-screen="settings">Settings</button>
         <span id="unlocked" hidden>Unlocked: your password is remembered for a few minutes. <button id="lock" type="button">Lock now</button></span>
@@ -139,6 +141,78 @@
         </p>
         <textarea id="rule-text" rows="6" spellcheck="false" aria-label="The rule"></textarea>
         <p><button id="rule-add" type="button">Add rule</button></p>
+    </section>
+
+    <section id="services" hidden>
+        <header><h1>Services</h1><button id="services-refresh" type="button">Refresh</button></header>
+        <p id="services-status" role="status"></p>
+        <p class="form">
+            <label>Show <select id="service-scope">
+                <option value="system">the system's services</option>
+                <option value="user">your services</option>
+            </select></label>
+            <select id="service-filter" aria-label="Which">
+                <option value="all">all</option>
+                <option value="active">running</option>
+                <option value="failed">failed</option>
+                <option value="enabled">started automatically</option>
+            </select>
+            <input id="service-term" type="search" placeholder="Search" aria-label="Search services">
+        </p>
+        <div class="units">
+            <ul id="service-list"></ul>
+            <div>
+                <p id="service-picked" class="dim">Select a service.</p>
+                <p class="form" id="service-actions"></p>
+                <pre id="service-text" hidden></pre>
+            </div>
+        </div>
+    </section>
+
+    <section id="timers" hidden>
+        <header><h1>Timers</h1><button id="timers-refresh" type="button">Refresh</button></header>
+        <p id="timers-status" role="status"></p>
+        <h2>New timer</h2>
+        <p class="form">
+            <label>Name <input id="t-name" type="text" maxlength="31" placeholder="backup-photos"></label>
+            <label>Run as <select id="t-scope">
+                <option value="user">me, while I am logged in</option>
+                <option value="system">the system (root)</option>
+            </select></label>
+            <button id="t-file" type="button">Choose a program...</button>
+        </p>
+        <textarea id="t-command" rows="3" spellcheck="false" aria-label="Command" placeholder="The command to run, as you would type it in a terminal"></textarea>
+        <p class="form">
+            <label>When <select id="t-when">
+                <option value="hourly">every hour</option>
+                <option value="daily" selected>every day</option>
+                <option value="weekly">every week</option>
+                <option value="monthly">on the 1st of every month</option>
+                <option value="boot">once, after startup</option>
+                <option value="custom">a schedule of my own</option>
+            </select></label>
+            <label id="t-day-row">on <select id="t-day">
+                <option value="Mon">Monday</option><option value="Tue">Tuesday</option><option value="Wed">Wednesday</option><option value="Thu">Thursday</option>
+                <option value="Fri">Friday</option><option value="Sat">Saturday</option><option value="Sun">Sunday</option>
+            </select></label>
+            <label id="t-time-row">at <input id="t-time" type="time" value="12:00"></label>
+            <label id="t-minutes-row">minutes later <input id="t-minutes" type="number" min="1" max="99999" value="5"></label>
+            <label id="t-custom-row">OnCalendar <input id="t-custom" type="text" maxlength="190" placeholder="Mon..Fri *-*-* 09:00"></label>
+        </p>
+        <p id="t-persist-row"><label><input id="t-persist" type="checkbox" checked> If the PC was off then, run it when it is next on</label></p>
+        <p class="form"><button id="t-show" type="button">Preview</button> <button id="t-create" type="button" disabled>Create</button></p>
+        <pre id="t-preview" hidden></pre>
+        <h2>Timers</h2>
+        <p class="form">
+            <label>Show <select id="timer-scope">
+                <option value="user">your timers</option>
+                <option value="system">the system's timers</option>
+            </select></label>
+        </p>
+        <ul id="timer-list"></ul>
+        <p id="timer-picked" class="dim">Select a timer.</p>
+        <p class="form" id="timer-actions"></p>
+        <pre id="timer-text" hidden></pre>
     </section>
 
     <section id="portable" hidden>
@@ -270,6 +344,8 @@
     <script src="bundles.js"></script>
     <script src="firewall.js"></script>
     <script src="settings.js"></script>
+    <script src="services.js"></script>
+    <script src="timers.js"></script>
     <script src="portable.js"></script>
     <script src="apply.js"></script>
 </body>

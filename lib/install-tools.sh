@@ -35,6 +35,8 @@ put 755 arch-check-updates.sh /usr/local/bin/arch-check-updates
 put 755 arch-settings.sh /usr/local/bin/arch-settings
 put 755 arch-firewall.sh /usr/local/sbin/arch-firewall
 put 755 arch-udev.sh /usr/local/bin/arch-udev
+put 755 arch-timer.sh /usr/local/bin/arch-timer
+put 755 arch-service.sh /usr/local/bin/arch-service
 put 755 arch-portable.sh /usr/local/bin/arch-portable
 # The timer is enabled for every user the first time only, so that
 # "systemctl --global disable arch-check-updates.timer" survives a tools update.

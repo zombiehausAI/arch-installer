@@ -106,8 +106,8 @@ for (const tab of document.querySelectorAll("nav button[data-screen]")) {
         document.body.classList.toggle("wide", name === "packages");
         for (const section of document.querySelectorAll("section")) section.hidden = section.id !== (name === "packages" ? "packages-screen" : name);
         if (!loaded.has(name)) {
-            // Settings and devices are cheap to read, and change from outside: read every time.
-            if (name !== "settings" && name !== "devices") loaded.add(name);
+            // Settings, devices and units are cheap to read, and change from outside: read every time.
+            if (!["settings", "devices", "services", "timers"].includes(name)) loaded.add(name);
             ask(name);
         }
     });

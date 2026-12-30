@@ -24,8 +24,9 @@ so a mistake here destroys data.
 | `lib/apps.sh` | Optional apps and extras (games, kernels, tools), gaming sysctl/groups, `extra_*` and `post_install` |
 | `lib/nvidia.sh` | NVIDIA card detection and the optional, experimental driver |
 | `lib/arch-pkg.sh` | Installed as `arch-pkg` with Arch Control: the only root part of Arch Control besides the health check (pkexec): packages, app setup and removal, desktops, tool updates and the release channel; fixed requests only |
-| `lib/arch-pkg-ask.sh` | Installed as `arch-pkg-ask`: firewall off and adding a udev rules file, which ask for the password every time |
+| `lib/arch-pkg-ask.sh` | Installed as `arch-pkg-ask`: firewall off, adding a udev rules file and creating a system timer, which ask for the password every time |
 | `lib/arch-settings.sh`, `arch-firewall.sh`, `arch-udev.sh` | Installed as `arch-settings`, `arch-firewall` (ufw ports) and `arch-udev` (your own device rules); behind Arch Control's Settings, Firewall and Devices pages |
+| `lib/arch-service.sh`, `arch-timer.sh` | Installed as `arch-service` (systemd services) and `arch-timer` (timers you make), system and user; behind Arch Control's Services and Timers pages |
 | `lib/remove-apps.sh` | `arch-apps --remove`: uninstalls apps with unused dependencies, keeps shared and system packages, records them (and the defaults left out at install) so they are not reinstalled |
 | `lib/tuning.sh` | pacman/makepkg/reflector settings, upkeep timers, home snapper, installs shell colors and helper scripts |
 | `lib/shell-colors.sh` | Installed as `/etc/profile.d/gentoo-colors.sh` |
@@ -34,7 +35,7 @@ so a mistake here destroys data.
 | `lib/arch-check-updates.sh`, `.service`, `.timer` | Installed as `arch-check-updates` and the user timer that runs it (weekly, or `--every daily|monthly`); notifies only |
 | `lib/install-tools.sh` | Installs all the helper commands; used by the installer and to update an installed system from an unpacked release |
 | `lib/install-ui.sh` | Downloads and installs Arch Control from the matching release; used by the installer and `arch-tools --install-ui` |
-| `ui/` | Arch Control, the optional .NET Photino app (health, updates, packages (with apps and desktops), firewall, devices, portable drive and settings screens, tray icon); front end over the helper commands, never runs as root (changes go through `arch-pkg`) |
+| `ui/` | Arch Control, the optional .NET Photino app (health, updates, packages (with apps and desktops), firewall, devices, services, timers, portable drive and settings screens, tray icon); front end over the helper commands, never runs as root (changes go through `arch-pkg`) |
 | `lib/portable.sh` | `--portable`: the flow and settings of a portable USB drive; see `docs/portable.md` |
 | `lib/portable-disk.sh` | Which drive may be erased for it; any doubt refuses |
 | `lib/portable-grub.sh` | Installed on the drive in `/etc/grub.d`: boot entries that choose the graphics driver |
@@ -68,7 +69,7 @@ so a mistake here destroys data.
 ```bash
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
 shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
-    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-channel.sh lib/arch-check-updates.sh lib/install-tools.sh lib/install-ui.sh lib/arch-pkg.sh lib/arch-settings.sh lib/arch-firewall.sh lib/arch-udev.sh lib/arch-pkg-ask.sh lib/arch-portable.sh lib/arch-portable-helper.sh lib/remove-apps.sh lib/nvidia.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
+    lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-channel.sh lib/arch-check-updates.sh lib/install-tools.sh lib/install-ui.sh lib/arch-pkg.sh lib/arch-settings.sh lib/arch-firewall.sh lib/arch-udev.sh lib/arch-timer.sh lib/arch-service.sh lib/arch-pkg-ask.sh lib/arch-portable.sh lib/arch-portable-helper.sh lib/remove-apps.sh lib/nvidia.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
     lib/hyprland.sh lib/live.sh lib/portable-grub.sh tests/run.sh tests/clean.sh
 dotnet test ui/ArchUi.Tests   # when ui/ changes
 ```

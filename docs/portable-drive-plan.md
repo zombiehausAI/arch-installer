@@ -154,6 +154,16 @@ Done in the development builds.
 - **One unlock:** a password covers the app for polkit's few minutes, with "Lock now". Turning
   the firewall off and adding a rules file ask every time.
 
+### Services and timers
+
+Done in the development builds.
+
+- **Services:** system and user services: start, stop, restart, start automatically or not, unit
+  file and log. A second press for those that can end the session, rather than refusing.
+- **Timers:** create, run, turn off and remove systemd timers, system and user, with a preview of
+  the files first. Creating a system one asks for the password every time. Only timers made here
+  are removed.
+
 ## Testing and done criteria
 
 Before finishing each phase: `bash -n`, ShellCheck (new files too, also in the release

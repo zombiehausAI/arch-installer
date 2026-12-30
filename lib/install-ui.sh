@@ -118,7 +118,7 @@ cat > "$TARGET/usr/share/polkit-1/actions/local.arch-control.ask.policy" <<'POLI
  "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
 <policyconfig>
   <action id="local.arch-control.ask">
-    <description>Turn the firewall off or add a device rule</description>
+    <description>Turn the firewall off, add a device rule or make a system timer</description>
     <message>Arch Control wants to make a change that needs your password every time</message>
     <icon_name>arch-control</icon_name>
     <defaults>
