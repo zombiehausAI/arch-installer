@@ -75,6 +75,16 @@ check_network() {
 
 check_nvidia() {
     pacman -Q nvidia-utils >/dev/null 2>&1 || return 0
+    if [[ -f /etc/arch-installer/portable ]]; then
+        # The boot menu chooses the driver there, so either one being loaded is right.
+        section "Graphics (portable drive)"
+        if grep -q '^nvidia_drm ' < <(lsmod); then
+            ok "booted with NVIDIA's driver"
+        else
+            ok "booted without NVIDIA's driver (for a GTX 16, RTX 20 or newer card, choose NVIDIA in the boot menu)"
+        fi
+        return 0
+    fi
     section "NVIDIA (experimental: please report how this works)"
     if grep -q '^nvidia_drm ' < <(lsmod); then ok "the NVIDIA driver is loaded"; else bad "the NVIDIA driver is not loaded (restart; then see dkms status)"; fi
     if [[ $(cat /sys/module/nvidia_drm/parameters/modeset 2>/dev/null) == Y ]]; then ok "kernel mode setting is on"; else bad "kernel mode setting is off"; fi

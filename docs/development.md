@@ -19,6 +19,9 @@
 | `lib/hyprland.sh` | Hyprland packages, greetd login, the starting Lua config and Waybar config |
 | `lib/apps.sh` | Optional apps and extras, gaming setup, `extra_*` and `post_install` |
 | `lib/tuning.sh` | pacman/makepkg/reflector settings, timers, SSH and firewall, home snapper, installs colors and helper scripts |
+| `lib/portable.sh` | `--portable`: the flow and settings of a portable USB drive; see [portable](portable.md) |
+| `lib/portable-disk.sh` | Which drive may be erased for it; any doubt refuses |
+| `lib/portable-grub.sh` | Installed on the drive in `/etc/grub.d`: boot entries that choose the graphics driver |
 | `lib/boot.sh` | GRUB, Plymouth, Secure Boot |
 | `lib/sign-boot.sh` | Installed as `arch-sign-boot` |
 | `lib/shell-colors.sh` | Installed as `/etc/profile.d/gentoo-colors.sh` |

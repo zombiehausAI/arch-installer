@@ -134,9 +134,14 @@ HOOK
 
 # A boot splash that starts in the initramfs, and a quiet, hidden boot menu.
 setup_plymouth() {
+    local hooks='base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck grub-btrfs-overlayfs'
+    # A portable drive needs the drivers and microcode of any PC, not only the building one's:
+    # what comes before autodetect is not trimmed to this computer.
+    if portable; then
+        hooks='base udev plymouth microcode block keyboard keymap kms autodetect modconf consolefont filesystems fsck grub-btrfs-overlayfs'
+    fi
     install -d "$TARGET/etc/mkinitcpio.conf.d"
-    echo 'HOOKS=(base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck grub-btrfs-overlayfs)' \
-        > "$TARGET/etc/mkinitcpio.conf.d/arch-installer.conf"
+    echo "HOOKS=($hooks)" > "$TARGET/etc/mkinitcpio.conf.d/arch-installer.conf"
     arch-chroot "$TARGET" plymouth-set-default-theme bgrt
     cat >> "$TARGET/etc/default/grub" <<'GRUB'
 GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3"

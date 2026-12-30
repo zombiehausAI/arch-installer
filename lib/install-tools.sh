@@ -72,6 +72,15 @@ if [[ -z $TARGET ]]; then
     done
 fi
 echo "Tools are at version $(cat "$TARGET/usr/local/lib/arch-installer/VERSION" 2>/dev/null || echo unknown)."
+# A portable drive carries the whole installer; it is kept at the same release.
+share=/usr/local/share/arch-installer
+if [[ -z $TARGET && -d $share && -f $SRC/../arch-install.sh && $(readlink -f "$SRC/..") != "$share" ]]; then
+    rm -rf "${share:?}/lib" "${share:?}/docs"
+    for item in arch-install.sh arch-install.conf.example defaults.conf lib docs VERSION; do
+        if [[ -e $SRC/../$item ]]; then cp -R "$SRC/../$item" "$share/"; fi
+    done
+    echo "  updated the installer in $share"
+fi
 # An installed Arch Control must match the commands it calls, however they were upgraded.
 if [[ -z $TARGET && -d /usr/local/lib/arch-ui && -f $SRC/../VERSION ]] && ! cmp -s /usr/local/lib/arch-ui/VERSION "$SRC/../VERSION"; then
     echo "Updating Arch Control to match."

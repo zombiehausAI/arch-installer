@@ -28,7 +28,7 @@ ask_network() {
         name=$(sed -n 's/^id=//p' "$file" | head -n 1)
         echo "  ${name:-${file##*/}}"
     done
-    if ask_yes_no copy_network "Copy them to the new system? (Wi-Fi passwords are saved there too)" yes; then
+    if ask_yes_no copy_network "Copy them to the new system? (Wi-Fi passwords are saved there too)" "${NET_DEFAULT:-yes}"; then
         COPY_NET=yes
     fi
 }
@@ -63,28 +63,48 @@ copy_live_network() {
     done
 }
 
-install_packages() {
-    local pkgs cc
-    mkdir -p /etc/pacman.d
+# Writes a mirror list to file $1. A portable drive is made without writing to this computer:
+# the list is the Arch host's own, or a fresh one.
+get_mirrorlist() {
+    local out=$1 cc
+    if portable && [[ -z ${ARCH_INSTALLER_ROOT:-} && $(live_family) == arch ]] \
+        && grep -qs '^Server' /etc/pacman.d/mirrorlist; then
+        cp /etc/pacman.d/mirrorlist "$out"
+        return
+    fi
     cc=$(timezone_country)
     curl -fsSL "https://archlinux.org/mirrorlist/?country=${cc:-US}&protocol=https&use_mirror_status=on" \
-        | sed 's/^#Server/Server/' > /etc/pacman.d/mirrorlist
-    grep -q '^Server' /etc/pacman.d/mirrorlist || die "Could not get a mirror list."
+        | sed 's/^#Server/Server/' > "$out"
+}
+
+install_packages() {
+    local pkgs mirrors=/etc/pacman.d/mirrorlist strap=(-K)
+    # -M: pacstrap must not copy this computer's list over the one chosen for the drive.
+    if portable; then mirrors=$WORK/mirrorlist strap+=(-M); else mkdir -p /etc/pacman.d; fi
+    get_mirrorlist "$mirrors"
+    grep -q '^Server' "$mirrors" || die "Could not get a mirror list."
     printf '%s\n' '[options]' 'Architecture = x86_64' 'SigLevel = Required DatabaseOptional' \
-        'ParallelDownloads = 5' '[core]' 'Include = /etc/pacman.d/mirrorlist' \
-        '[extra]' 'Include = /etc/pacman.d/mirrorlist' > "$WORK/pacman.conf"
-    pacman-key --init
-    pacman-key --populate archlinux
+        'ParallelDownloads = 5' '[core]' "Include = $mirrors" \
+        '[extra]' "Include = $mirrors" > "$WORK/pacman.conf"
+    # A portable drive is made without touching a keyring this computer already has.
+    if ! portable || [[ ! -s /etc/pacman.d/gnupg/pubring.gpg ]]; then
+        pacman-key --init
+        pacman-key --populate archlinux
+    fi
     select_desktop_packages
     pkgs=(base base-devel linux "${FIRMWARE_PKGS[@]}" "${BASE_EXTRAS[@]}" btrfs-progs e2fsprogs xfsprogs f2fs-tools jfsutils
         dosfstools grub efibootmgr networkmanager bluez sudo nano git man-db plymouth sbsigntools mokutil
         snapper snap-pac grub-btrfs inotify-tools mesa vulkan-radeon vulkan-intel intel-media-driver
         "${DESKTOP_PKGS[@]}")
+    if portable; then pkgs+=(zram-generator); fi
     mkdir -p "$TARGET/etc"
     echo "KEYMAP=$KEYMAP" > "$TARGET/etc/vconsole.conf"
     local attempt
     for attempt in 1 2 3; do
-        pacstrap -C "$WORK/pacman.conf" -K "$TARGET" "${pkgs[@]}" && return
+        if pacstrap -C "$WORK/pacman.conf" "${strap[@]}" "$TARGET" "${pkgs[@]}"; then
+            if portable; then install -D -m 644 "$mirrors" "$TARGET/etc/pacman.d/mirrorlist"; fi
+            return
+        fi
         echo "Package install failed (attempt $attempt of 3)."
         sleep 15
     done
@@ -94,9 +114,9 @@ install_packages() {
 write_fstab() {
     local sub
     {
-        echo "UUID=$(probe UUID "$SYSTEM") / btrfs defaults 0 0"
+        echo "UUID=$(probe UUID "$SYSTEM") / btrfs $BTRFS_MOUNT 0 0"
         for sub in "${SUBVOLS[@]}"; do
-            echo "UUID=$(probe UUID "$SYSTEM") /$sub btrfs subvol=/@/$sub 0 0"
+            echo "UUID=$(probe UUID "$SYSTEM") /$sub btrfs $(portable && echo "$BTRFS_MOUNT,")subvol=/@/$sub 0 0"
         done
         if [[ -n $SWAP ]]; then echo "UUID=$(probe UUID "$SWAP") swap swap defaults 0 0"; fi
         echo "UUID=$HOME_UUID /home $HOME_TYPE $(home_options) 0 0"
@@ -139,7 +159,13 @@ configure_system() {
     echo "$HOST_NAME" > "$TARGET/etc/hostname"
     echo '%wheel ALL=(ALL:ALL) ALL' > "$TARGET/etc/sudoers.d/10-wheel"
     chmod 440 "$TARGET/etc/sudoers.d/10-wheel"
-    arch-chroot "$TARGET" hwclock --systohc --localtime
+    # Local time, so that a Windows PC keeps its clock. For a portable drive only the drive is
+    # told: hwclock would set the building computer's clock.
+    if portable; then
+        printf '%s\n' '0.0 0 0.0' '0' 'LOCAL' > "$TARGET/etc/adjtime"
+    else
+        arch-chroot "$TARGET" hwclock --systohc --localtime
+    fi
     arch-chroot "$TARGET" locale-gen
     create_user
     setup_snapper
@@ -151,8 +177,9 @@ configure_system() {
     copy_live_network
     setup_wifi
     setup_plymouth
+    if portable; then setup_portable_files; fi
     arch-chroot "$TARGET" mkinitcpio -P
-    setup_boot
+    if portable; then setup_portable_boot; else setup_boot; fi
     setup_gaming_system
     setup_virtualization
     install_repo_apps
@@ -170,6 +197,10 @@ configure_system() {
 # Keeps the log and boots straight into Arch.
 finish() {
     local entry dir
+    if portable; then
+        finish_portable
+        return
+    fi
     entry=$(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\? Arch\([[:space:]].*\)\?$/\1/p' | head -n 1)
     if [[ -n $entry ]]; then efibootmgr --bootnext "$entry" >/dev/null; fi
     for dir in "${BACKUP_DIRS[@]}"; do

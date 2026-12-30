@@ -103,9 +103,12 @@ class Vm:
                 "-drive", f"media=cdrom,readonly=on,file={os.environ.get('PAYLOAD', work + '/payload.iso')}",
                 "-kernel", kernel, "-initrd", initrd, "-append", LIVES[system]["append"].format(label=label),
             ]
-        for i, (path, fmt) in enumerate(disks):
-            args += ["-drive", f"if=none,id=d{i},file={path},format={fmt}",
-                     "-device", f"virtio-blk-pci,drive=d{i},serial=testdisk{i}"]
+        if any(bus == "usb" for _, _, bus in disks):
+            args += ["-device", "qemu-xhci,id=testxhci"]
+        for i, (path, fmt, bus) in enumerate(disks):
+            device = (f"usb-storage,bus=testxhci.0,drive=d{i},serial=testusb{i},removable=on" if bus == "usb"
+                      else f"virtio-blk-pci,drive=d{i},serial=testdisk{i}")
+            args += ["-drive", f"if=none,id=d{i},file={path},format={fmt}", "-device", device]
         self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         self.sock = None
         for _ in range(100):

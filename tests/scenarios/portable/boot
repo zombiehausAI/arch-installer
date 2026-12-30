@@ -1,0 +1,10 @@
+extra_checks() {
+    check "booted the Normal entry" grep -q 'module_blacklist=nvidia,' /proc/cmdline
+    check "NVIDIA's modules are blocked" bash -c '! modprobe nvidia'
+    check "nouveau is not blacklisted" bash -c '! modprobe --showconfig | grep -q "^blacklist nouveau"'
+    check "swap is zram only" bash -c 'swapon --noheadings --show=NAME | grep -qx /dev/zram0'
+    check "root is noatime and compressed" bash -c 'findmnt -no OPTIONS / | grep noatime | grep -q compress=zstd'
+    check "a snapshot gets a menu entry with the same driver choice" bash -c '
+        snapper -c root create -d portable-test && /etc/grub.d/41_snapshots-btrfs && grep -q "module_blacklist=nvidia," /boot/grub/grub-btrfs.cfg'
+    check "the desktop's login screen is up" systemctl is-active plasmalogin
+}

@@ -20,10 +20,13 @@ source "$HERE/lib/tuning.sh"
 source "$HERE/lib/desktop.sh"
 source "$HERE/lib/hyprland.sh"
 source "$HERE/lib/boot.sh"
+source "$HERE/lib/portable-disk.sh"
+source "$HERE/lib/portable.sh"
 source "$HERE/lib/system.sh"
 
 usage() {
-    echo "Usage: bash arch-install.sh [--config FILE] [--unattended]"
+    echo "Usage: bash arch-install.sh [--portable] [--config FILE] [--unattended]"
+    echo "  --portable      make a portable Arch drive on a USB drive"
     echo "  --config FILE   answers for the questions (see arch-install.conf.example)"
     echo "  --unattended    never ask: every question needs an answer or a default"
 }
@@ -40,6 +43,7 @@ parse_args() {
                 CONFIG_DIRS+=("$(dirname "$(readlink -f "$2")")")
                 shift 2 ;;
             --unattended) UNATTENDED=yes; shift ;;
+            --portable) PORTABLE=yes; shift ;;
             -h | --help) usage; exit 0 ;;
             *) usage; die "Unknown option: $1" ;;
         esac
@@ -64,7 +68,12 @@ main() {
     apply_default_apps
     if answered post_install && [[ ! -f ${ANSWERS[post_install]} ]]; then die "post_install file not found."; fi
     echo "arch-installer $(tr -d '[:space:]' < "$HERE/VERSION")"
+    ask_portable
     preflight
+    if portable; then
+        portable_install
+        return
+    fi
     ask_secure_boot
     collect_shim
     find_homes

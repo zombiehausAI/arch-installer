@@ -53,6 +53,7 @@ setup_tuning() {
 }
 
 # SSH and a firewall on by default: incoming traffic denied except SSH, no root login over SSH.
+# A portable drive joins other people's networks, so there SSH is installed but not started.
 setup_ssh_firewall() {
     install -d "$TARGET/etc/ssh/sshd_config.d"
     printf '%s\n' 'PermitRootLogin no' > "$TARGET/etc/ssh/sshd_config.d/10-arch-installer.conf"
@@ -63,7 +64,8 @@ setup_ssh_firewall() {
         'Requires=ufw.service' '' '[Service]' 'Type=oneshot' 'ExecStart=/usr/bin/ufw allow ssh' 'ExecStart=/usr/bin/ufw allow 5353/udp' \
         'ExecStartPost=/usr/bin/systemctl disable arch-firewall-ssh.service' '' '[Install]' \
         'WantedBy=multi-user.target' > "$TARGET/etc/systemd/system/arch-firewall-ssh.service"
-    enable_units sshd.service ufw.service arch-firewall-ssh.service
+    enable_units ufw.service arch-firewall-ssh.service
+    portable || enable_units sshd.service
 }
 
 # Audio: PipeWire is the only sound server, for ALSA, PulseAudio and JACK clients alike

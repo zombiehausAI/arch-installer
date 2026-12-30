@@ -19,7 +19,12 @@ OLD_TZ="" OLD="" OLD_DEFAULT="" HOME_SNAP="" HOME_ORIG="" HOME_SNAPSHOTS=no
 DISK="" EXTRA_DISK="" ESP="" SWAP="" SYSTEM="" HOMEPART=""
 USER_NAME="" USER_ID="" GROUP_ID="" PASS_HASH="" HOST_NAME="" MAKE_HOME=no
 
+# A portable drive (--portable). Mount options differ there.
+PORTABLE=no BTRFS_MOUNT=defaults HOME_COMPRESS=zstd:1
+
 die() { echo "ERROR: $*" >&2; exit 1; }
+
+portable() { [[ $PORTABLE == yes ]]; }
 
 cleanup() {
     local dir

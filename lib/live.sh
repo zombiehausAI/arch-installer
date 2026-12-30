@@ -23,13 +23,13 @@ live_family() {
 # Prints the whole disks under device $1.
 disks_under() { lsblk -nslpo NAME,TYPE "$1" 2>/dev/null | awk '$2 == "disk" {print $1}'; }
 
-# Sets LIVE_DISKS, the disks this live system runs from, which are never offered, and
-# HOST_MOUNTED, every device that is in use. Both are read before entering the bootstrap image,
+# Sets LIVE_DISKS, the disks this live system runs from, which are never offered, HOST_MOUNTED,
+# every device that is in use, and HOST_CLAIMED, what its swap and fstab name. Both are read before entering the bootstrap image,
 # where mounts outside it cannot be seen.
 find_live_system() {
     local dir src back
     [[ -z ${ARCH_INSTALLER_ROOT:-} ]] || return 0
-    LIVE_DISKS="" HOST_MOUNTED=""
+    LIVE_DISKS="" HOST_MOUNTED="" HOST_CLAIMED=""
     for dir in / /run/initramfs/live /run/live/medium /run/archiso/bootmnt /cdrom /isodevice; do
         src=$(findmnt -no SOURCE --mountpoint "$dir" 2>/dev/null) || continue
         src=${src%%\[*}
@@ -50,6 +50,12 @@ find_live_system() {
     while read -r src; do
         HOST_MOUNTED+=" $(lsblk -nslpo NAME "$src" 2>/dev/null | tr '\n' ' ')"
     done < <(findmnt -rno SOURCE | sed 's/\[.*//' | grep '^/dev/' | sort -u)
+    while read -r src; do
+        # fstab names devices by UUID, LABEL and the like; one that is absent cannot be erased.
+        if [[ $src == *=* ]]; then src=$(findfs "$src" 2>/dev/null) || continue; fi
+        [[ $src == /dev/* ]] || continue
+        HOST_CLAIMED+=" $(readlink -f "$src")"
+    done < <(awk '$1 !~ /^#/ && NF > 2 {print $1}' /etc/fstab 2>/dev/null; awk 'NR > 1 {print $1}' /proc/swaps)
 }
 
 needs_bootstrap() {
@@ -132,7 +138,7 @@ run_in_bootstrap() {
     rm -f /tmp/arch-installer.reboot
     # The image is never removed with rm: your folders are mounted inside it.
     # shellcheck disable=SC2016 # the shell inside the image expands $1 and $@
-    ARCH_INSTALLER_ROOT=$BOOTSTRAP_ROOT INHIBITED=1 LIVE_DISKS=$LIVE_DISKS HOST_MOUNTED=$HOST_MOUNTED \
+    ARCH_INSTALLER_ROOT=$BOOTSTRAP_ROOT INHIBITED=1 LIVE_DISKS=$LIVE_DISKS HOST_MOUNTED=$HOST_MOUNTED HOST_CLAIMED=$HOST_CLAIMED \
         LIVE_NET=$LIVE_NET LIVE_TZ=$LIVE_TZ LANG=C.UTF-8 LC_ALL=C.UTF-8 HOME=/root \
         PATH=/usr/local/sbin:/usr/local/bin:/usr/bin \
         "$enter" "$BOOTSTRAP_ROOT" /usr/bin/bash -c 'cd "$1" 2>/dev/null || cd /; shift; exec /usr/bin/bash "$@"' \
@@ -155,11 +161,42 @@ setup_bootstrap_pacman() {
     pacman-key --populate archlinux
 }
 
+# The installer on a portable drive: that system persists, so it is never left half upgraded.
+# A new kernel cannot load modules for the old one still running, so a restart comes first.
+upgrade_portable_host() {
+    pacman -Syu --needed --noconfirm "$@"
+    [[ -d /usr/lib/modules/$(uname -r) ]] \
+        || die "The kernel was updated. Restart, then run the installer again. No disk was touched."
+}
+
+# Making a portable drive leaves the building computer alone: nothing is synced or upgraded,
+# and it is asked before anything is installed.
+install_missing_tools() {
+    local tool missing=()
+    for tool in pacstrap arch-chroot sgdisk mkfs.btrfs mkfs.fat btrfs openssl partprobe; do
+        command -v "$tool" >/dev/null || missing+=("$tool")
+    done
+    [[ -f /usr/share/pacman/keyrings/archlinux.gpg ]] || missing+=(archlinux-keyring)
+    ((${#missing[@]})) || return 0
+    echo "Missing on this computer: ${missing[*]}"
+    ask_yes_no install_tools "Install what is missing on this computer?" || die "Cancelled. Nothing was changed."
+    if [[ $(live_family) == arch ]]; then
+        pacman -S --needed --noconfirm arch-install-scripts gptfdisk btrfs-progs dosfstools openssl parted archlinux-keyring \
+            || die "Could not install them. Update this computer first (pacman -Syu), then run this again."
+    else
+        dnf install -y pacman arch-install-scripts archlinux-keyring gdisk btrfs-progs dosfstools openssl parted
+    fi
+}
+
 install_live_tools() {
     local tools=(arch-install-scripts gptfdisk btrfs-progs dosfstools e2fsprogs xfsprogs efibootmgr openssl)
     if [[ -n ${ARCH_INSTALLER_ROOT:-} ]]; then
         setup_bootstrap_pacman
         pacman -Syu --needed --noconfirm "${tools[@]}" parted libarchive iw
+    elif [[ -f ${PORTABLE_MARKER:-/etc/arch-installer/portable} ]]; then
+        upgrade_portable_host "${tools[@]}" parted libarchive
+    elif portable; then
+        install_missing_tools
     elif [[ $(live_family) == arch ]]; then
         pacman -Sy --needed --noconfirm archlinux-keyring
         pacman -S --needed --noconfirm "${tools[@]}" parted libarchive

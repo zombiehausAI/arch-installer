@@ -9,7 +9,10 @@ echo "kernel: $(uname -r)"
 check "booted in UEFI mode" test -d /sys/firmware/efi
 check "root is the snapper snapshot" findmnt -n -o SOURCE,FSROOT /
 check "NetworkManager running" systemctl is-active NetworkManager
-check "sshd listening on 22" bash -c 'ss -ltn | grep -q ":22 "'
+# A portable drive installs SSH and leaves it off.
+if [[ ! -f /etc/arch-installer/portable ]]; then
+    check "sshd listening on 22" bash -c 'ss -ltn | grep -q ":22 "'
+fi
 check "firewall active" bash -c 'ufw status | grep -q "Status: active"'
 check "firewall allows ssh" bash -c 'ufw status | grep -q "22"'
 check "snapper works" snapper -c root list

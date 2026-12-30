@@ -6,6 +6,13 @@
 # Choices match a device name, the first word of a choice, or the start of its text.
 # Use /dev/disk/by-id/... for disks: nvme0 and nvme1 can swap between boots.
 
+# --- A portable drive (a full Arch system on a USB drive, 64 GB or more) ------------------
+#portable=yes                 # or: --portable. Secure Boot stays off and SSH is not started
+#disk=/dev/disk/by-id/usb-EXAMPLE   # the USB drive to ERASE
+#portable_serial=1234         # last 4 characters of its serial number (no default)
+#install_tools=yes            # if this computer lacks a tool (no default)
+# desktop defaults to KDE Plasma there, and copy_network to no.
+
 # --- What to do with an existing system -------------------------------------------------
 # keep      keep the layout: nothing formatted, the old system moves to @old-* (btrfs only)
 # reformat  keep /home, format EFI, swap and system

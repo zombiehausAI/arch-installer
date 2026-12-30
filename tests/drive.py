@@ -3,19 +3,21 @@
 
 usage: drive.py VMDIR SCENARIO
 A scenario directory holds: disks (one per line: a size like 40G, or 'tumbleweed' for a copy of
-the old openSUSE image), answers.conf, and optionally setup.sh and verify.sh (run in the VM).
+the old openSUSE image; 'usb:' before it makes a USB disk), answers.conf, and optionally setup.sh and verify.sh (run in the VM).
 """
 import os
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from vm import LIVES, Vm  # noqa: E402
+from vm import LIVES, VARS, Vm  # noqa: E402
 
 
 def make_disks(vmdir, work, scenario, spec):
     disks = []
     for i, line in enumerate(spec):
+        bus = "usb" if line.startswith("usb:") else "virtio"
+        line = line.removeprefix("usb:")
         path = f"{work}/{scenario}-disk{i}.qcow2"
         if os.path.exists(path):
             os.remove(path)
@@ -24,7 +26,7 @@ def make_disks(vmdir, work, scenario, spec):
                             "-b", f"{vmdir}/images/tumbleweed.qcow2", path, "40G"], check=True)
         else:
             subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", path, line], check=True)
-        disks.append((path, "qcow2"))
+        disks.append((path, "qcow2", bus))
     return disks
 
 
@@ -38,8 +40,13 @@ def boot_installed(work, scenario, sdir, disks, secure, out_live=""):
     live.wait_exit(180)
     live.stop()
     user, password = "tester", "testpass"
-    vm = Vm(work, scenario + "-boot", disks, secure_boot=secure, live=False,
-            vars_name=scenario + ("-sb" if secure else ""))
+    vars_name = scenario + ("-sb" if secure else "")
+    if os.path.exists(f"{sdir}/other-pc"):
+        # A portable drive: boot it alone, on firmware that has never seen it.
+        disks = [d for d in disks if d[2] == "usb"]
+        vars_name = scenario + "-other"
+        subprocess.run(["cp", VARS, f"{work}/{vars_name}-vars.fd"], check=True)
+    vm = Vm(work, scenario + "-boot", disks, secure_boot=secure, live=False, vars_name=vars_name)
     VMS.append(vm)
     vm.login(prompt="login: ", user=user, password=password, timeout=420,
              shell=r"\S+@\S+ \S+ [#$]")
@@ -86,7 +93,7 @@ def main():
         subprocess.run(["rm", "-f", overlay], check=True)
         subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b",
                         os.environ["VM_DISK"], overlay], check=True)
-        disks = [(overlay, "qcow2")]
+        disks = [(overlay, "qcow2", "virtio")]
     system = "fedora"
     if os.path.exists(f"{sdir}/live"):
         with open(f"{sdir}/live") as f:

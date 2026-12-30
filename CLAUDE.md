@@ -23,7 +23,7 @@ so a mistake here destroys data.
 | `lib/desktop.sh` | Desktop list (minimal package sets), display manager, AUR helper (paru-bin) |
 | `lib/apps.sh` | Optional apps and extras (games, kernels, tools), gaming sysctl/groups, `extra_*` and `post_install` |
 | `lib/nvidia.sh` | NVIDIA card detection and the optional, experimental driver |
-| `lib/arch-pkg.sh` | Installed as `arch-pkg` with Arch Control: the only root part of Arch Control besides the health check (pkexec): packages, app setup and removal, desktops; fixed requests only |
+| `lib/arch-pkg.sh` | Installed as `arch-pkg` with Arch Control: the only root part of Arch Control besides the health check (pkexec): packages, app setup and removal, desktops, tool updates and the release channel; fixed requests only |
 | `lib/remove-apps.sh` | `arch-apps --remove`: uninstalls apps with unused dependencies, keeps shared and system packages, records them (and the defaults left out at install) so they are not reinstalled |
 | `lib/tuning.sh` | pacman/makepkg/reflector settings, upkeep timers, home snapper, installs shell colors and helper scripts |
 | `lib/shell-colors.sh` | Installed as `/etc/profile.d/gentoo-colors.sh` |
@@ -33,6 +33,9 @@ so a mistake here destroys data.
 | `lib/install-tools.sh` | Installs all the helper commands; used by the installer and to update an installed system from an unpacked release |
 | `lib/install-ui.sh` | Downloads and installs Arch Control from the matching release; used by the installer and `arch-tools --install-ui` |
 | `ui/` | Arch Control, the optional .NET Photino app (health, updates, packages, apps and desktops screens, tray icon); front end over the helper commands, never runs as root (changes go through `arch-pkg`) |
+| `lib/portable.sh` | `--portable`: the flow and settings of a portable USB drive; see `docs/portable.md` |
+| `lib/portable-disk.sh` | Which drive may be erased for it; any doubt refuses |
+| `lib/portable-grub.sh` | Installed on the drive in `/etc/grub.d`: boot entries that choose the graphics driver |
 | `lib/boot.sh` | GRUB, Plymouth, Secure Boot (reuses an existing shim, else Fedora's; own MOK key) |
 | `lib/sign-boot.sh` | Installed as `arch-sign-boot`; builds and signs the GRUB image and kernel |
 | `lib/system.sh` | pacstrap, configuration, reboot |
@@ -62,7 +65,7 @@ so a mistake here destroys data.
 for f in arch-install.sh lib/*.sh; do bash -n "$f"; done
 shellcheck -x arch-install.sh lib/remove-old.sh lib/restore-tar.sh lib/sign-boot.sh \
     lib/arch-doctor.sh lib/arch-update.sh lib/arch-rollback.sh lib/arch-apps.sh lib/arch-desktop.sh lib/arch-tools.sh lib/arch-channel.sh lib/arch-check-updates.sh lib/install-tools.sh lib/install-ui.sh lib/arch-pkg.sh lib/remove-apps.sh lib/nvidia.sh lib/apps.sh lib/defaults.sh lib/tuning.sh \
-    lib/hyprland.sh lib/live.sh tests/run.sh tests/clean.sh
+    lib/hyprland.sh lib/live.sh lib/portable-grub.sh tests/run.sh tests/clean.sh
 dotnet test ui/ArchUi.Tests   # when ui/ changes
 ```
 
@@ -99,6 +102,12 @@ dotnet test ui/ArchUi.Tests   # when ui/ changes
 `MODE=new` is from scratch. `MODE=keep` keeps a home; `KEEP_LAYOUT=yes` also leaves ESP,
 swap and system unformatted (`keeps_system` covers it and the shared-btrfs case). `HOME_NEW=yes` is keep-layout with
 no home to keep: a new `@home` is made on the old system's btrfs.
+
+## Portable drive
+
+`--portable` must not change the building computer (no `efibootmgr`, `hwclock`, `mokutil`,
+host mirror list, package sync or upgrade), and offers only a drive that passes every rule in
+`lib/portable-disk.sh`. Secure Boot stays off there. The `portable` VM scenario checks this.
 
 ## Testing
 

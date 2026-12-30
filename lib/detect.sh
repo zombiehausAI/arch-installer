@@ -11,10 +11,11 @@ LINUX_DEVS=()
 # Filesystems that can hold a kept /home (they keep Unix owners and permissions).
 HOME_FS_TYPES=" btrfs ext2 ext3 ext4 xfs f2fs jfs "
 
-# Every disk except zram and the ones the live system runs from (find_live_system).
+# Every disk except zram and the ones the live system runs from (find_live_system). ONLY_DISK
+# narrows it to one, so that a search cannot find another disk's data.
 list_disks() {
-    lsblk -dpno NAME,TYPE | awk -v live=" ${LIVE_DISKS:-} " \
-        '$2 == "disk" && $1 !~ /zram/ && !index(live, " " $1 " ") {print $1}'
+    lsblk -dpno NAME,TYPE | awk -v live=" ${LIVE_DISKS:-} " -v only="${ONLY_DISK:-}" \
+        '$2 == "disk" && $1 !~ /zram/ && !index(live, " " $1 " ") && (only == "" || $1 == only) {print $1}'
 }
 
 list_parts() {

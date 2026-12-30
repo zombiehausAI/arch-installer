@@ -24,7 +24,8 @@ mount_new() {
     while read -r sub target; do
         mkdir -p "$CHECK$target"
         mount -o "subvol=$sub" "$sys" "$CHECK$target" || fail "mount $sub"
-    done < <(awk '$3 == "btrfs" && $4 ~ /^subvol=\/@\// && $2 != "/home" {sub(/^subvol=/, "", $4); print $4, $2}' "$CHECK/etc/fstab")
+    done < <(awk '$3 == "btrfs" && $2 != "/home" && match($4, /(^|,)subvol=\/@\/[^,]*/) {
+        v = substr($4, RSTART, RLENGTH); sub(/^.*subvol=/, "", v); print v, $2}' "$CHECK/etc/fstab")
     # /home exactly as the new fstab mounts it (a subvolume, or a separate partition).
     local line
     line=$(awk '$2 == "/home" {print $1, $3, $4}' "$CHECK/etc/fstab")

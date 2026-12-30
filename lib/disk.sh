@@ -217,7 +217,7 @@ make_subvolumes() {
 home_options() {
     local opts=noatime
     if [[ $HOME_TYPE == btrfs ]]; then
-        opts+=",compress=zstd:1${HOME_SUB:+,subvol=$HOME_SUB}"
+        opts+=",compress=$HOME_COMPRESS${HOME_SUB:+,subvol=$HOME_SUB}"
         if [[ -z $HOME_SUB ]]; then opts+=",subvolid=5"; fi
     fi
     echo "$opts"
@@ -250,10 +250,10 @@ build_system() {
     udevadm settle
     make_subvolumes
 
-    mount "$SYSTEM" "$TARGET"
+    mount -o "$BTRFS_MOUNT" "$SYSTEM" "$TARGET"
     for sub in "${SUBVOLS[@]}"; do
         mkdir -p "$TARGET/$sub"
-        mount -o "subvol=@/$sub" "$SYSTEM" "$TARGET/$sub"
+        mount -o "$BTRFS_MOUNT,subvol=@/$sub" "$SYSTEM" "$TARGET/$sub"
     done
     mkdir -p "$TARGET/home" "$TARGET/boot/efi"
     mount -o "$(home_options)" "UUID=$HOME_UUID" "$TARGET/home"
