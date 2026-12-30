@@ -8,6 +8,12 @@ public class DisksTests
         "dev\tu1\t2\tmissing\t1000\t500\t\t\t0\n" +
         "scrub\tu1\tfinished\tMon Dec 28\tno errors found\n" +
         "progress\tu1\t3 out of 10 chunks balanced\n" +
+        "sub\tu1\t@home\t/home\n" +
+        "sub\tu1\t@games\t\n" +
+        "snapshots\tu1\t12\n" +
+        "drive\t/dev/sda\t1T\tAAAA1111\tDisk A\n" +
+        "part\t/dev/sda\t/dev/sda1\t1T\tbtrfs\t\n" +
+        "mount\t/dev/sda1\t/home\t@home\n" +
         "disk\t/dev/sdc\t2T\tCCCC3333\tDisk C\tused\text4 \"old\"\n" +
         "disk\t/dev/sdd\t1T\tDDDD4444\tDisk D\trefused\t/dev/sdd1 is in use\n" +
         "task\trunning\tAdd /dev/sdc to /home\n";
@@ -24,6 +30,18 @@ public class DisksTests
         Assert.Equal(["used", "refused"], state.Disks.Select(d => d.State));
         Assert.Equal(new DiskTask("running", "Add /dev/sdc to /home"), state.Task);
         Assert.Equal("Never checked.", Disks.Parse("fs\tu\t\t/\tsystem\t1\t1\t1\tsingle\tno\nscrub\tu\tnever\n").Filesystems[0].Scrub);
+    }
+
+    [Fact]
+    public void ReadsWhatIsOnEachDiskAndTheSubvolumes()
+    {
+        var state = Disks.Parse(Shown);
+        var home = state.Filesystems[0];
+        Assert.Equal([new Subvolume("@home", "/home"), new Subvolume("@games", "")], home.Subvolumes);
+        Assert.Equal(12, home.Snapshots);
+        var part = Assert.Single(Assert.Single(state.Drives).Parts);
+        Assert.Equal(("/dev/sda1", "btrfs"), (part.Device, part.Type));
+        Assert.Equal(new DiskMount("/home", "@home"), Assert.Single(part.Mounts));
     }
 
     [Fact]

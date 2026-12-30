@@ -5,7 +5,7 @@ namespace ArchUi;
 public sealed partial class Bridge
 {
     // As last listed: only these disks and filesystems can be asked about.
-    private DiskState disks = new([], [], null);
+    private DiskState disks = new([], [], null, []);
 
     private async Task<bool> HandleDisksAsync(Request request)
     {
@@ -39,6 +39,6 @@ public sealed partial class Bridge
         var (output, failed) = await RootAsync(Helper, ["disks", "show"]);
         // Nothing to show after a failure: what was there stays.
         if (failed is null) disks = Disks.Parse(output);
-        Reply("disks", new { disks.Filesystems, disks.Disks, disks.Task, Error = problem ?? failed });
+        Reply("disks", new { disks.Filesystems, disks.Disks, disks.Task, disks.Drives, Error = problem ?? failed });
     }
 }

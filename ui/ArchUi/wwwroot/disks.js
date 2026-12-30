@@ -1,7 +1,7 @@
 "use strict";
 // The Disks page: btrfs filesystems, their disks, and the disks that are free.
 
-let diskState = { filesystems: [], disks: [] };
+let diskState = { filesystems: [], disks: [], drives: [] };
 let planned = [];
 
 const ROLES = { system: "System", home: "Home", storage: "Storage", other: "Other" };
@@ -38,6 +38,45 @@ function drawMember(fs, member) {
     return item;
 }
 
+// The other disks of the filesystem that $device belongs to.
+function sharedWith(device) {
+    const fs = diskState.filesystems.find(f => f.members.some(m => m.device === device));
+    return fs ? fs.members.filter(m => m.device !== device).map(m => m.device) : [];
+}
+
+function mountText(mount) {
+    return mount.subvolume ? `${mount.target}  (subvolume ${mount.subvolume})` : mount.target;
+}
+
+function drawDrive(drive) {
+    const part = element("div", "", "drive");
+    part.append(element("h3", diskName(drive)));
+    const list = element("ul");
+    list.append(...drive.parts.length ? drive.parts.map(p => {
+        const shared = sharedWith(p.device);
+        const what = `${p.device} · ${p.size} ${p.type || "no filesystem"}${p.label ? ` "${p.label}"` : ""}`;
+        const item = row("", element("span", shared.length ? `${what} · shares its filesystem with ${shared.join(", ")}` : what, "what"),
+            element("span", p.mounts.length ? p.mounts.map(mountText).join("\n") : "not mounted", p.mounts.length ? "mounts" : "mounts dim"));
+        return item;
+    }) : [row("", element("span", "Nothing on it.", "dim"))]);
+    part.append(list);
+    return part;
+}
+
+// Every subvolume can have files on any of the filesystem's disks, so each lists them all.
+function drawSubvolumes(fs) {
+    const drives = fs.members.map(m => m.errors < 0 ? `disk ${m.id} (missing)` : m.device).join(", ");
+    const part = element("div");
+    part.append(element("h3", "Subvolumes"));
+    const list = element("ul", "", "subvolumes");
+    list.append(...fs.subvolumes.map(v => row("",
+        element("span", v.path, "what"), element("span", v.target ? `mounted at ${v.target}` : "", "dim"),
+        element("span", `on ${drives}`, "on dim"))));
+    part.append(list);
+    if (fs.snapshots) part.append(element("p", `${fs.snapshots} snapshot(s) are not listed.`, "dim"));
+    return part;
+}
+
 function drawFilesystem(fs) {
     const part = element("div", "", "filesystem");
     part.append(element("h2", `${ROLES[fs.role] ?? fs.role} · ${fs.mount}${fs.label ? ` (${fs.label})` : ""}`));
@@ -55,6 +94,7 @@ function drawFilesystem(fs) {
         actions.append(button(mirrored ? "Keep one copy (more room)" : "Keep two copies", () => plan("mirror", fs.mount, mirrored ? "off" : "on")));
     }
     part.append(actions);
+    if (fs.subvolumes.length) part.append(drawSubvolumes(fs));
     return part;
 }
 
@@ -100,6 +140,7 @@ function drawDisks(result) {
     $("disks-status").textContent = !result.task ? "Partitioning and shrinking are left to other tools."
         : result.task.state === "running" ? `Working: ${result.task.text}. Press Refresh to see how far it is.`
             : `The last change did not finish: ${result.task.text}`;
+    $("layout").replaceChildren(...result.drives.map(drawDrive));
     $("filesystems").replaceChildren(...result.filesystems.map(drawFilesystem));
     $("spare-disks").replaceChildren(...result.disks.length
         ? result.disks.map(drawSpare)

@@ -87,6 +87,55 @@ show_filesystem() { # uuid mount
         END {if (state != "") printf "%s\t%s\t%s", state, when, errors}')
     printf 'scrub\t%s\t%s\n' "$uuid" "${scrub:-never}"
     progress "$uuid" "$mount"
+    show_subvolumes "$uuid" "$mount"
+}
+
+disk_names() { lsblk -dnpo NAME,TYPE | awk '$2 == "disk" && $1 !~ /\/(zram|fd|sr)/ {print $1}'; }
+
+# Where $1, which holds a $2, is mounted. A btrfs on several disks counts for each of them.
+show_mounts() {
+    local uuid
+    case $2 in
+        btrfs)
+            uuid=$(probe UUID "$1")
+            findmnt -rn -t btrfs -o UUID,TARGET,FSROOT |
+                awk -v uuid="$uuid" -v dev="$1" '$1 == uuid {printf "mount\t%s\t%s\t%s\n", dev, $2, substr($3, 2)}' ;;
+        swap) if grep -q "^$1 " /proc/swaps; then printf 'mount\t%s\tswap\t\n' "$1"; fi ;;
+        *) { findmnt -rn -S "$1" -o TARGET || true; } | awk -v dev="$1" '{printf "mount\t%s\t%s\t\n", dev, $1}' ;;
+    esac
+}
+
+# Every disk, what is on it and where that is mounted.
+show_layout() {
+    local disk dev type
+    while read -r disk; do
+        printf 'drive\t%s\t%s\t%s\t%s\n' "$disk" "$(field SIZE "$disk")" \
+            "$(clean "$(field SERIAL "$disk")")" "$(clean "$(field MODEL "$disk")")"
+        while read -r dev; do
+            type=$(probe TYPE "$dev")
+            # A disk with a partition table holds nothing itself.
+            [[ $dev != "$disk" || -n $type ]] || continue
+            printf 'part\t%s\t%s\t%s\t%s\t%s\n' "$disk" "$dev" "$(field SIZE "$dev")" "$type" "$(clean "$(probe LABEL "$dev")")"
+            show_mounts "$dev" "$type"
+        done < <(lsblk -lnpo NAME "$disk")
+    done < <(disk_names)
+}
+
+# The subvolumes of a filesystem and where each is mounted. Snapshots are only counted.
+show_subvolumes() { # uuid mount
+    local mounted snapshots all
+    mounted=$(findmnt -rn -t btrfs -o UUID,TARGET,FSROOT | awk -v uuid="$1" '$1 == uuid {print substr($3, 2) "\t" $2}')
+    all=$(btrfs subvolume list "$2" | sed 's/^.* path //; s|^<FS_TREE>/||') || return 0
+    snapshots=$(btrfs subvolume list -s "$2" | sed 's/^.* path //; s|^<FS_TREE>/||') || snapshots=""
+    awk -F'\t' -v uuid="$1" '
+        FILENAME == ARGV[1] {if ($1 in at) at[$1] = at[$1] ", " $2; else at[$1] = $2; next}
+        FILENAME == ARGV[2] {snapshot[$0] = 1; next}
+        $0 != "" {
+            if (($0 in snapshot) && !($0 in at)) count++
+            else printf "sub\t%s\t%s\t%s\n", uuid, $0, at[$0]
+        }
+        END {printf "snapshots\t%s\t%d\n", uuid, count}
+    ' <(printf '%s\n' "$mounted") <(printf '%s\n' "$snapshots") <(printf '%s\n' "$all")
 }
 
 disk_line() { # device disk-with-the-serial state text
@@ -112,7 +161,7 @@ show_disks() {
         while read -r part; do
             offer "$part" "$disk"
         done < <(lsblk -lnpo NAME,TYPE "$disk" | awk '$2 == "part" {print $1}')
-    done < <(lsblk -dnpo NAME,TYPE | awk '$2 == "disk" && $1 !~ /\/(zram|fd|sr)/ {print $1}')
+    done < <(disk_names)
 }
 
 # How far a balance or replace has got.
@@ -132,6 +181,7 @@ show() {
     while read -r uuid mount; do
         show_filesystem "$uuid" "$mount"
     done < <(mounted_filesystems)
+    show_layout
     show_disks
     state=$(systemctl show -p ActiveState --value "$TASK.service" 2>/dev/null || true)
     case $state in

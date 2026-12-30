@@ -9,6 +9,13 @@ extra_checks() {
     intact() { [[ $(sha256sum < /home/tester/MARKER) == "$sum" ]]; }
 
     check "show lists the system and /home" bash -c 'out=$(arch-disks show) && grep -qP "^fs\t\S+\t.*\t/\tsystem\t" <<< "$out" && grep -qP "^fs\t\S+\t.*\t/home\thome\t" <<< "$out"'
+    check "show lists what is mounted on each disk" bash -c 'out=$(arch-disks show) &&
+        grep -qxP "mount\t/dev/vda3\t/var\t@/var" <<< "$out" && grep -qxP "mount\t/dev/vda1\t/boot/efi\t" <<< "$out" &&
+        grep -qxP "mount\t/dev/vda2\tswap\t" <<< "$out" && grep -qxP "mount\t/dev/vda4\t/home\t@home" <<< "$out"'
+    check "show lists the subvolumes" bash -c 'out=$(arch-disks show) &&
+        grep -qP "^sub\t\S+\t@/var\t/var$" <<< "$out" && grep -qP "^sub\t\S+\t@home\t/home$" <<< "$out"'
+    check "snapshots are counted, not listed" bash -c 'snapper -c root create && out=$(arch-disks show) &&
+        grep -qP "^snapshots\t\S+\t[1-9]" <<< "$out" && ! grep -qP "^sub\t\S+\t@/\.snapshots/[2-9]" <<< "$out"'
     check "show offers the three empty disks" bash -c '(($(arch-disks show | grep -cP "^disk\t.*\tempty\t") == 3))'
     check "show refuses the disk the system is on" bash -c 'arch-disks show | grep -qP "^disk\t/dev/vda\t.*\trefused\t"'
     check "the system disk cannot be added" bash -c '! arch-disks add /dev/vda /home --confirm isk0'
@@ -57,6 +64,8 @@ extra_checks() {
     while systemctl is-active --quiet arch-disks-task; do sleep 3; done
     check "the task succeeded" bash -c '! systemctl is-failed --quiet arch-disks-task'
     check "the system keeps two copies" files / RAID1
+    check "what is mounted shows under both of its disks" bash -c 'out=$(arch-disks show) &&
+        grep -qxP "mount\t/dev/vda3\t/var\t@/var" <<< "$out" && grep -qxP "mount\t/dev/vdb\t/var\t@/var" <<< "$out"'
 
     check "a new storage disk" env SUDO_USER=tester arch-disks storage "${id}3" data --confirm isk3
     check "it is mounted, in fstab and the user's" bash -c 'mountpoint -q /mnt/data && grep -q " /mnt/data btrfs .*nofail" /etc/fstab && [[ $(stat -c %U /mnt/data) == tester ]]'

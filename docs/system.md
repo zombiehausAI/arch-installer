@@ -418,8 +418,12 @@ When any game application is chosen, matched to a working gaming install:
 The **Disks** screen of Arch Control, or `arch-disks` in a terminal, manages btrfs. It does not
 partition or shrink anything; use KDE Partition Manager or another tool for that.
 
-- **Shows** every mounted btrfs filesystem (room used and free, one copy or two, its disks, read
-  errors, the last damage check) and every other disk, with what is on it or why it is left alone.
+- **Shows each disk**, its partitions and everything mounted from each, with the subvolume.
+- **Shows every mounted btrfs filesystem** (room used and free, one copy or two, its disks, read
+  errors, the last damage check) and its subvolumes, with the disks under each. A subvolume is not
+  tied to particular disks: its files can be on any disk of the filesystem. Snapshots are counted,
+  not listed.
+- **Shows every other disk**, with what is on it or why it is left alone.
 - **Adds a disk** to `/home`, to the system or to a storage disk, for more room. With **two
   copies** (mirroring), everything survives one disk failing, and the room is that of the smaller
   side. Without it, **count on losing everything on that filesystem if either disk fails**.

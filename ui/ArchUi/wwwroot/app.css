@@ -151,3 +151,8 @@ body.installer #question { flex: 0 0 auto; max-height: 60vh; overflow-y: auto; p
 .warning:empty { display: none; }
 #disk-plan { border: 1px solid var(--line); padding: 0 14px; }
 #disk-plan pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#disks h3 { font-size: 1em; margin: 12px 0 2px; }
+.drive li .what { flex: 0 0 45%; }
+.drive li .mounts { flex: 1; white-space: pre-wrap; }
+.subvolumes li .what { flex: 0 0 45%; }
+.subvolumes li .on { flex-basis: 100%; }
