@@ -27,6 +27,7 @@ check "local time, on the drive only" grep -qx LOCAL "$CHECK/etc/adjtime"
 check "SSH is installed but not enabled" bash -c "test -x $CHECK/usr/bin/sshd && ! test -e $CHECK/etc/systemd/system/multi-user.target.wants/sshd.service"
 check "btrfs is noatime and compressed" bash -c "grep -E ' / btrfs noatime,compress=zstd ' $CHECK/etc/fstab"
 check "the installer is carried along" test -x "$CHECK/usr/local/bin/arch-installer" -a -f "$CHECK/usr/local/share/arch-installer/lib/portable.sh"
+check "the installer is in the app menu" grep -qx "Exec=/usr/local/bin/arch-installer-window" "$CHECK/usr/local/share/applications/arch-installer.desktop"
 check "the drive is marked portable" test -f "$CHECK/etc/arch-installer/portable"
 check "a mirror list is on the drive" grep -q '^Server' "$CHECK/etc/pacman.d/mirrorlist"
 enable_test_console

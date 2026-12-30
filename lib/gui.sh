@@ -38,6 +38,13 @@ run_gui() {
             args+=("$arg")
         fi
     done
+    # An installed Arch Control of this very release has the window already, as on a portable drive.
+    local app=${ARCH_UI_DIR:-/usr/local/lib/arch-ui}
+    if [[ -z ${ARCH_INSTALLER_UI_FILE:-} && -f $app/wwwroot/installer.html ]] \
+        && cmp -s "$app/VERSION" "$HERE/VERSION"; then
+        "$app/arch-ui" --installer "$HERE/arch-install.sh" "${args[@]}"
+        return
+    fi
     gui_install_webview
     dir=$(mktemp -d)
     # A downloaded or self-built archive can stand in for the release's.

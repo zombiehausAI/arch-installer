@@ -111,6 +111,21 @@ setup_portable_files() {
     printf '%s\n' '#!/bin/sh' '# The Arch installer carried on this drive. It asks for your password.' \
         "exec bash $PORTABLE_SHARE/arch-install.sh \"\$@\"" > "$TARGET/usr/local/bin/arch-installer"
     chmod 755 "$TARGET/usr/local/bin/arch-installer"
+    add_installer_menu_entry
+}
+
+# "Arch Installer" in the drive's app menu: the installer in its window. A terminal stays
+# behind it for what is said before the window opens, and stays open if it fails.
+add_installer_menu_entry() {
+    [[ $DESKTOP != None* ]] || return 0
+    printf '%s\n' '#!/bin/sh' 'arch-installer --gui && exit 0' \
+        'printf "\nPress Enter to close."' 'read -r _' > "$TARGET/usr/local/bin/arch-installer-window"
+    chmod 755 "$TARGET/usr/local/bin/arch-installer-window"
+    install -d "$TARGET/usr/local/share/applications"
+    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Arch Installer' \
+        'Comment=Install Arch Linux on this PC, or make another portable drive' \
+        'Exec=/usr/local/bin/arch-installer-window' 'Icon=system-software-install' 'Categories=System;' \
+        'Terminal=true' > "$TARGET/usr/local/share/applications/arch-installer.desktop"
 }
 
 # GRUB at the removable path, with no firmware entry, and a menu that picks the graphics driver.
