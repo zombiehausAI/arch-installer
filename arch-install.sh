@@ -25,6 +25,7 @@ source "$HERE/lib/portable.sh"
 source "$HERE/lib/portable-repair.sh"
 source "$HERE/lib/system.sh"
 source "$HERE/lib/gui.sh"
+source "$HERE/lib/bundle.sh"
 
 usage() {
     echo "Usage: bash arch-install.sh [--gui] [--portable | --repair] [--config FILE] [--unattended]"
@@ -72,6 +73,7 @@ main() {
     find_live_system
     if needs_bootstrap; then
         if answered post_install; then CONFIG_DIRS+=("$(dirname "$(readlink -f "${ANSWERS[post_install]}")")"); fi
+        if answered bundle && [[ -f ${ANSWERS[bundle]} ]]; then CONFIG_DIRS+=("$(dirname "$(readlink -f "${ANSWERS[bundle]}")")"); fi
         run_in_bootstrap "${CONFIG_DIRS[@]}" -- "$@"
         return
     fi
@@ -108,6 +110,7 @@ main() {
     ask_nvidia
     ask_ui
     ask_home_snapshots
+    ask_bundle
     ask_backup
     confirm_plan
     backup_old_system

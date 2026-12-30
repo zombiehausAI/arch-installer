@@ -25,6 +25,9 @@ while IFS= read -r line; do
         desktop) [[ $value == @("KDE Plasma"|GNOME|COSMIC|Xfce|Cinnamon|MATE|LXQt|Budgie|Hyprland) ]] ;;
         copy_network | install_ui | home_snapshots | remove_old | backup) [[ $value == @(yes|no) ]] ;;
         backup_folder) [[ $value == /* && -d $value ]] ;;
+        bundle_aur) [[ $value == @(yes|no) ]] ;;
+        # Names, not a path: nothing of the caller's choosing is read as root.
+        bundle_packages) ((${#value} <= 100000)) && [[ $value =~ ^((aur:)?[A-Za-z0-9@_+][A-Za-z0-9@._+-]*,)*(aur:)?[A-Za-z0-9@_+][A-Za-z0-9@._+-]*$ ]] ;;
         *) die "Unknown key: $key" ;;
     esac || die "Not a usable value for $key."
     VALUE[$key]=$value
@@ -37,6 +40,11 @@ done
 trap '' PIPE
 conf=$(mktemp -d)
 trap 'rm -rf "${conf:?}"' EXIT
+if [[ -n ${VALUE[bundle_packages]:-} ]]; then
+    tr ',' '\n' <<< "${VALUE[bundle_packages]}" > "$conf/bundle"
+    VALUE[bundle]=$conf/bundle
+    unset 'VALUE[bundle_packages]'
+fi
 for key in "${!VALUE[@]}"; do
     [[ $key == mode ]] || printf '%s=%s\n' "$key" "${VALUE[$key]}"
 done > "$conf/answers.conf"

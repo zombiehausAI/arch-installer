@@ -2,6 +2,7 @@
 // The Portable drive screen. The installer decides which drive may be erased; this only asks.
 
 let drives = [];
+let driveBundles = [];
 let drive = null;
 
 const repairing = () => $("mode-repair").checked;
@@ -46,6 +47,16 @@ function drawDrives() {
     }));
 }
 
+function drawBundle() {
+    const chosen = driveBundles.find(b => b.name === $("p-bundle").value);
+    $("p-bundle-note").textContent = chosen ? `${chosen.count} packages, installed last` : "";
+    $("p-aur-row").hidden = !chosen?.aur.length;
+    $("p-aur-text").textContent = chosen?.aur.length
+        ? `Build its AUR packages too, without reading their build files: ${chosen.aur.join(", ")}` : "";
+    // A yes is for one bundle only.
+    $("p-aur").checked = false;
+}
+
 function makeDrive() {
     const password = $("p-pass").value;
     if (!password || password !== $("p-pass2").value) {
@@ -57,6 +68,8 @@ function makeDrive() {
         mode: repairing() ? "repair" : "build", disk: drive.device, portable_serial: $("p-serial").value.trim(),
         username: $("p-user").value.trim(), desktop: $("p-desktop").value, install_ui: tick("p-ui"), home_snapshots: tick("p-homesnap"),
     };
+    const bundle = $("p-bundle").value;
+    if (bundle) Object.assign(answers, { bundle, bundle_aur: tick("p-aur") });
     if (repairing()) {
         answers.remove_old = tick("p-old");
     } else {
@@ -84,11 +97,20 @@ $("drives-refresh").addEventListener("click", () => {
 $("mode-build").addEventListener("change", drawMode);
 $("mode-repair").addEventListener("change", drawMode);
 $("p-go").addEventListener("click", makeDrive);
+$("p-bundle").addEventListener("change", drawBundle);
 
 Object.assign(screens, {
     portable(result) {
         answered("portable", result.error);
         drives = result.drives;
+        driveBundles = result.bundles ?? [];
+        $("p-bundle").replaceChildren(...[{ name: "" }, ...driveBundles].map(b => {
+            const option = element("option", b.name || "none");
+            option.value = b.name;
+            return option;
+        }));
+        $("p-bundle").value = "";
+        drawBundle();
         drive = null;
         $("drive-form").hidden = true;
         if (!$("p-zone").value) $("p-zone").value = result.timezone;

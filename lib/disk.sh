@@ -117,6 +117,7 @@ confirm_plan() {
     echo "User: $USER_NAME    Hostname: $HOST_NAME    Timezone: $TIMEZONE"
     echo "Desktop: $DESKTOP    Secure Boot: $SB_PLAN (shim = key enrolled at first boot, skip = off)"
     echo "Snapshots of /home: $HOME_SNAPSHOTS    Arch Control app: $INSTALL_UI"
+    bundle_plan_line
     ask_yes_no confirm "Install now?" || die "Cancelled. Nothing was changed."
 }
 

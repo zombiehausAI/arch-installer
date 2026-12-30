@@ -34,6 +34,7 @@
 | `lib/arch-settings.sh`, `arch-firewall.sh`, `arch-udev.sh` | The Settings, Firewall and Devices pages, and the same from a terminal |
 | `lib/arch-service.sh`, `arch-timer.sh` | The Services and Timers pages, and the same from a terminal |
 | `lib/gui.sh`, `ui/ArchUi/Installer/` | The installer in a window: `--gui`, and the questions `--ask-window` sends |
+| `lib/bundle.sh` | A bundle installed with a new system: reading the list, and installing it last |
 | `lib/live.sh` | Differences between live systems (tools, live disk, Arch bootstrap image) |
 | `lib/remove-apps.sh` | Removal for `arch-apps --remove`, and the list of apps removed or left out |
 | `lib/install-ui.sh` | Installs Arch Control from the matching release |
@@ -108,8 +109,7 @@ stays at the last release, so merging to `main` publishes nothing until it is ch
   ([results](test-results.md#20-development-builds)).
 - 2.0, still to do: try a portable drive on two real PCs (it boots each entry that applies;
   network, sound and graphics work; a full update and reboot on both; installing a PC from it and
-  building a second drive from it). Later: the installer and the portable drive builder take a
-  bundle, so that a new system starts with your packages.
+  building a second drive from it).
 - Only one user from a kept home is created.
 - No NVIDIA driver; no TPM or disk encryption; no encrypted drives, LVM or RAID; no
   `/home` as a folder on a non-btrfs system partition; no Windows resize.

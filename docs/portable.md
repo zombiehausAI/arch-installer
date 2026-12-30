@@ -24,6 +24,13 @@ make or repair a drive. Both use the installer of the release your tools are fro
 once and checked against its published checksum (a portable drive carries its own). Making a
 drive from an installed Arch system rather than a live USB has not been tested yet.
 
+## Starting with your packages
+
+A new or repaired drive can install a [bundle](installing.md#a-bundle-of-your-own-20) as well.
+From a terminal or the live USB it is a question (a file or a link). In Arch Control, pick one of
+**your own bundles** under **Also install a bundle**; if it has AUR packages, tick the box to
+build them too.
+
 ## Repair, keep my files
 
 For a drive whose system broke. Run it from another system, never from that drive

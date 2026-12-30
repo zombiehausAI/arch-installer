@@ -415,6 +415,7 @@ install_extras() {
         IFS=', ' read -r -a xa <<< "$xaur"
         aur_install_each "${xa[@]}"
     fi
+    install_bundle
     if ((${#xservices[@]})); then enable_units "${xservices[@]}"; fi
     if [[ -n $script ]]; then
         install -m 755 "$script" "$TARGET/root/post-install.sh"

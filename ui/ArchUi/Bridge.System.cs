@@ -157,7 +157,9 @@ public sealed partial class Bridge
         var (output, problem) = await RootAsync(Helper, ["portable-list"]);
         drives = Portable.Parse(output);
         var (_, zone, _) = await Command.RunAsync("timedatectl", "show", "-p", "Timezone", "--value");
-        Reply("portable", new { Drives = drives, Timezone = zone.Trim(), Error = problem });
+        var mine = bundles.List().Where(b => b.Packages.Count > 0)
+            .Select(b => new { b.Name, b.Packages.Count, Aur = b.Packages.Where(p => p.Aur).Select(p => p.Name) });
+        Reply("portable", new { Drives = drives, Timezone = zone.Trim(), Bundles = mine, Error = problem });
     }
 
     // The password goes to openssl and its hash to the helper on standard input, never as an
@@ -166,7 +168,7 @@ public sealed partial class Bridge
     {
         var hashed = new List<string>();
         await Applier.PipeAsync(hashed.Add, password, "openssl", "passwd", "-6", "-stdin");
-        var (lines, problem) = Portable.Request(answers, hashed.LastOrDefault() ?? "", drives);
+        var (lines, problem) = Portable.Request(answers, hashed.LastOrDefault() ?? "", drives, bundles.Find);
         const string helper = "/usr/local/sbin/arch-portable-helper";
         if (lines is null || !File.Exists(helper))
         {

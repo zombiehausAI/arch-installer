@@ -8,7 +8,7 @@ public static class Portable
 {
     private static readonly string[] Allowed =
         ["mode", "disk", "portable_serial", "username", "hostname", "timezone", "desktop", "copy_network",
-            "install_ui", "home_snapshots", "remove_old", "backup", "backup_folder"];
+            "install_ui", "home_snapshots", "remove_old", "backup", "backup_folder", "bundle", "bundle_aur"];
 
     public static List<Drive> Parse(string output) =>
         [.. output.Split('\n').Select(l => l.TrimEnd('\r').Split('\t'))
@@ -16,7 +16,8 @@ public static class Portable
             .Select(f => new Drive(f[1], f[2], f[3], f[4], f[5], f[6] == "yes", f[7] == "yes"))];
 
     /// The lines for the helper, or why not. The drive must be one that was listed.
-    public static (string? Lines, string? Error) Request(IReadOnlyList<string> answers, string passwordHash, IEnumerable<Drive> listed)
+    public static (string? Lines, string? Error) Request(IReadOnlyList<string> answers, string passwordHash, IEnumerable<Drive> listed,
+        Func<string, Bundle?>? find = null)
     {
         var values = new Dictionary<string, string>();
         foreach (var answer in answers)
@@ -38,6 +39,12 @@ public static class Portable
         if (mode == "build" && drive.Linux && !values.ContainsKey("backup"))
             return (null, "Say whether to back up the Linux that is on the drive.");
         if (!passwordHash.StartsWith("$6$", StringComparison.Ordinal)) return (null, "Give a password.");
+        // The helper is given the bundle's names, never a file of this user's to read as root.
+        if (values.Remove("bundle", out var name))
+        {
+            if (find?.Invoke(name) is not { Packages.Count: > 0 } bundle) return (null, "That bundle is not there or is empty.");
+            values["bundle_packages"] = string.Join(',', bundle.Packages.Select(p => p.Aur ? $"aur:{p.Name}" : p.Name));
+        }
         return (string.Concat(values.Select(v => $"{v.Key}={v.Value}\n")) + $"password_hash={passwordHash}\n", null);
     }
 }

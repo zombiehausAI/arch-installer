@@ -37,6 +37,7 @@ so a mistake here destroys data.
 | `lib/install-ui.sh` | Downloads and installs Arch Control from the matching release; used by the installer and `arch-tools --install-ui` |
 | `ui/` | Arch Control, the optional .NET Photino app (health, updates, packages (with apps and desktops), firewall, devices, services, timers, portable drive and settings screens, tray icon); front end over the helper commands, never runs as root (changes go through `arch-pkg`) |
 | `lib/gui.sh` | `--gui`: the installer's questions in a window (`ui/ArchUi/Installer`, Arch Control started with `--installer`); it only passes questions and answers |
+| `lib/bundle.sh` | `bundle=`: a package list (file or https link) installed last with a new system or portable drive; only names are read, failures only warn, AUR ones are asked about |
 | `lib/portable.sh` | `--portable`: the flow and settings of a portable USB drive; see `docs/portable.md` |
 | `lib/portable-disk.sh` | Which drive may be erased for it; any doubt refuses |
 | `lib/portable-grub.sh` | Installed on the drive in `/etc/grub.d`: boot entries that choose the graphics driver |

@@ -255,6 +255,8 @@ whether it is installed, and selecting it shows what is in it.
     package names are read, and you untick what you do not want before saving. Untick this PC's
     drivers before using an "installed here" bundle on another one.
   - **Share…** shows a bundle's text to copy, or saves it to a file.
+  - The installer and the portable drive builder can start a new system with a bundle
+    ([how](installing.md#a-bundle-of-your-own-20)).
   - **Check for changes** reads a linked bundle's source again and shows the difference;
     nothing changes until you take it.
 

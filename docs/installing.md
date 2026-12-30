@@ -23,6 +23,21 @@ plan lists exactly what will be erased, kept or set aside.
 The installer needs the live session to have network access. Nothing is changed on your disks
 until the plan is confirmed. A failed install is safe to run again.
 
+## A bundle of your own (2.0)
+
+The installer asks for a bundle: a list of packages to install on the new system besides what you
+chose. Leave it empty for none. Give a file (with its full path) or an `https` link to one: a
+bundle saved by [Arch Control](system.md#curated-bundles-and-your-own) (**Share…**), a gist, a
+file on GitHub or GitLab, or a plain list such as `pacman -Qqe` prints.
+
+- One package a line; `#` starts a comment. Only names are read, nothing in the list is run.
+- `aur:NAME` is a package from the AUR. The installer lists these and asks before building them,
+  because it does not show their build files. A name without `aur:` is only looked for in the
+  repositories.
+- The bundle is installed last. A name that does not exist, or a package that conflicts, is
+  reported and left out; it does not stop the install.
+- A list made from another PC's installed packages may hold its graphics drivers: take those out.
+
 ## In a window
 
 On a live system with a desktop, the same installer can ask its questions in a window:
@@ -103,6 +118,7 @@ bash arch-installer/arch-install.sh --config my.conf --unattended
 | `default_apps`, `default_apps_console` | Replace the built-in default lists, for the install and `arch-apps` (see [customizing](customizing.md)) |
 | `update_repo` | The GitHub `owner/name` that `arch-tools` updates from |
 | `extra_packages`, `extra_aur`, `extra_services` | More packages, AUR packages and units |
+| `bundle`, `bundle_aur` | A [bundle](#a-bundle-of-your-own-20) to install as well; `yes` builds its AUR packages (default none, and no) |
 | `post_install` | A script run as root inside the new system at the very end |
 | `home_snapshots` | Snapshot `/home` too (one daily, one weekly); only asked when `/home` is btrfs (default no) |
 | `copy_network` | Copy the live session's saved Wi-Fi/network settings (default yes) |

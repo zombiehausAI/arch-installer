@@ -34,3 +34,20 @@ public class PortableTests
     public void ALinuxOnTheDriveNeedsAnAnswerAboutABackup() =>
         Assert.NotNull(Portable.Request(Build[..4], "$6$salt$hash", Drives).Error);
 }
+
+public sealed class PortableBundleTests
+{
+    private static readonly Drive[] Listed = [new("/dev/sda", "80G", "SSD", "ABC1234", "ok", false, false)];
+    private static readonly string[] Answers = ["mode=build", "disk=/dev/sda", "portable_serial=1234", "username=me", "bundle=mine", "bundle_aur=yes"];
+
+    [Fact]
+    public void TheBundleGoesAsNamesNotAsAFile()
+    {
+        var (lines, _) = Portable.Request(Answers, "$6$x", Listed, _ => new Bundle("mine", [new("vlc", false), new("yay", true)], []));
+        Assert.Contains("bundle_packages=vlc,aur:yay\n", lines);
+        Assert.DoesNotContain("bundle=", lines);
+    }
+
+    [Fact]
+    public void AMissingBundleStopsTheDrive() => Assert.Null(Portable.Request(Answers, "$6$x", Listed, _ => null).Lines);
+}

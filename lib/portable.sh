@@ -35,6 +35,7 @@ confirm_portable() {
     echo "User: $USER_NAME    Hostname: $HOST_NAME    Timezone: $TIMEZONE"
     echo "Desktop: $DESKTOP    Snapshots of /home: $HOME_SNAPSHOTS    Arch Control app: $INSTALL_UI"
     portable_warnings
+    bundle_plan_line
     ask_yes_no confirm "Make the drive now?" || die "Cancelled. Nothing was changed."
 }
 
@@ -76,6 +77,7 @@ portable_install() {
     has_app nvidia || APPS=${APPS:+$APPS,}nvidia
     ask_ui
     ask_home_snapshots
+    ask_bundle
     # An old Linux on this drive gets the same tar offer as on any erased disk.
     ONLY_DISK=$DISK
     find_homes

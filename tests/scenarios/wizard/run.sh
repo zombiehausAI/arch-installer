@@ -23,6 +23,9 @@ reply() {
     esac
 }
 
+# A name that is nowhere must only be warned about; paru-bin is there already and tries the AUR path.
+printf '%s\n' '# test' htop 'tree 2.0-1' no-such-package-xyz 'aur:paru-bin' 'rm -rf /' > /root/test.bundle
+
 coproc INSTALLER { bash "$P/arch-install.sh" --ask-window 2>&1; }
 asked=()
 exec {from}<&"${INSTALLER[0]}" {to}>&"${INSTALLER[1]}"
@@ -36,6 +39,6 @@ while IFS= read -r line <&"$from"; do
     echo "$answer" >&"$to"
 done
 wait "$pid" || fail "installer exited with $?"
-for key in username password hostname apps confirm reboot; do
+for key in username password hostname apps bundle bundle_aur confirm reboot; do
     check "the window was asked for $key" grep -qw "$key" <<< "${asked[*]}"
 done

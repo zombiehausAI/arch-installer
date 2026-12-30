@@ -64,6 +64,7 @@ confirm_repair() {
     if [[ $REMOVE_OLD == yes ]]; then echo "DELETED afterwards: every older system kept on this drive (@old-*)."
     else echo "The old system stays on the drive in an @old- folder, and takes space."; fi
     echo "Desktop: $DESKTOP    Arch Control app: $INSTALL_UI"
+    bundle_plan_line
     portable_warnings
     ask_yes_no confirm "Repair the drive now?" || die "Cancelled. Nothing was changed."
 }
@@ -109,6 +110,7 @@ portable_repair() {
     has_app nvidia || APPS=${APPS:+$APPS,}nvidia
     ask_ui
     ask_home_snapshots
+    ask_bundle
     REMOVE_OLD=no
     if ask_yes_no remove_old "Delete older system copies after the repair, to free space?" no; then REMOVE_OLD=yes; fi
     confirm_repair

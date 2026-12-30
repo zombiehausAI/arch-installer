@@ -101,6 +101,8 @@ timer) and nothing else; with a desktop it then asks once whether you also want 
 - **Sets up the basics:** NetworkManager, SSH, a firewall, KVM with libvirt, snapshots (Snapper with
   `grub-btrfs`), the AUR (`paru`), all firmware, a Plymouth boot splash, Secure Boot
   through shim, and Gentoo-style console colors, and a hardware clock kept in local time.
+- **Starts with your packages** (2.0): give it a [bundle](docs/installing.md#a-bundle-of-your-own-20), a list of
+  package names from a file or a link, and the new system gets them too.
 - **Makes portable drives** (2.0): a full Arch system on a USB drive that starts on other PCs,
   built from a live USB or from an installed system, and repairable without losing `/home`
   ([portable drive](docs/portable.md)).
