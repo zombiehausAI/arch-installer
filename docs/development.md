@@ -106,6 +106,10 @@ stays at the last release, so merging to `main` publishes nothing until it is ch
 - A home already mounted in the live session may not be detected.
 - 2.0: the `--gui` window and portable drives have not been tried on real hardware
   ([results](test-results.md#20-development-builds)).
+- 2.0, still to do: try a portable drive on two real PCs (it boots each entry that applies;
+  network, sound and graphics work; a full update and reboot on both; installing a PC from it and
+  building a second drive from it). Later: the installer and the portable drive builder take a
+  bundle, so that a new system starts with your packages.
 - Only one user from a kept home is created.
 - No NVIDIA driver; no TPM or disk encryption; no encrypted drives, LVM or RAID; no
   `/home` as a folder on a non-btrfs system partition; no Windows resize.
