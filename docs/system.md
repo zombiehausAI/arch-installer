@@ -135,7 +135,8 @@ needed.
   pick your own; the choice is in `~/.config/arch-control/font` and needs no password.
 - **Settings:** mirror country, number and order, **Refresh now** (the old list is kept if the
   new one is empty, and saved as `mirrorlist.bak`), weekly refresh, update checks, release
-  channel, package cache, snapshots and 32-bit packages. In a terminal: `arch-settings`.
+  channel, package cache, snapshots and 32-bit packages. **Clean now** keeps 3, 1 or no versions of each package, shows what that frees,
+  and removes leftovers of interrupted downloads. The weekly cleanup keeps 3. In a terminal: `arch-settings`.
 - **Password:** the app runs as your user; what needs root goes through `pkexec` and
   `arch-pkg`, which takes fixed requests only. Your desktop's polkit agent asks, and remembers
   for a few minutes (**Lock now** ends that). Turning the firewall off and adding a rules file

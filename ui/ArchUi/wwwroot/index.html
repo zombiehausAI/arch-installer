@@ -180,7 +180,17 @@
         </div>
         <div id="cache" hidden>
             <h2>Package cache</h2>
-            <p class="form"><span id="cache-size"></span> <button id="cache-clean" type="button">Clean now</button></p>
+            <p id="cache-size"></p>
+            <p class="form">
+                <label>Keep <select id="cache-keep">
+                    <option value="3">the 3 newest versions</option>
+                    <option value="1">the newest version only</option>
+                    <option value="0">nothing</option>
+                </select></label>
+                <span id="cache-free" class="dim"></span>
+                <button id="cache-clean" type="button">Clean now</button>
+            </p>
+            <p>Old versions are what let you go back after a bad update. With nothing kept, going back needs a download.</p>
             <p><label><input id="cache-weekly" type="checkbox"> Clean it every week</label></p>
         </div>
         <div id="snapshots" hidden>

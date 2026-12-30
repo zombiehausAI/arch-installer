@@ -23,8 +23,10 @@ public sealed partial class Bridge
                 await SendSettingsAsync(null);
                 break;
             case "set" when args is ["mirrors" or "cache" or "snapshots" or "multilib", ..]:
-                var (_, problem) = await RootAsync(Helper, ["settings", .. args]);
-                await SendSettingsAsync(problem);
+                var (done, problem) = await RootAsync(Helper, ["settings", .. args]);
+                // What the command said last, so that "nothing to do" is not silent.
+                var said = Command.Lines(done).LastOrDefault()?.TrimStart('=', '>', ' ');
+                await SendSettingsAsync(problem, problem is null ? $"Done. {said}".TrimEnd() : null);
                 break;
             case "firewall":
                 await SendFirewallAsync(Helper, ["firewall", "show"]);
@@ -95,7 +97,7 @@ public sealed partial class Bridge
         return (output, failure);
     }
 
-    private async Task SendSettingsAsync(string? problem)
+    private async Task SendSettingsAsync(string? problem, string? message = null)
     {
         var (code, output, _) = await Command.RunAsync("arch-settings", "show");
         if (code != 0)
@@ -113,6 +115,7 @@ public sealed partial class Bridge
             Channel = channel,
             Countries = File.Exists(Countries) ? SystemData.Countries(File.ReadLines(Countries)) : [],
             Error = problem,
+            Message = message,
         });
     }
 

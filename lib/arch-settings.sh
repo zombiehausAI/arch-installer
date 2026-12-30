@@ -5,7 +5,7 @@
 #   arch-settings mirrors set COUNTRY|all COUNT rate|age
 #   arch-settings mirrors refresh
 #   arch-settings mirrors weekly on|off
-#   arch-settings cache clean
+#   arch-settings cache clean [3|1|0]   how many versions of a package to keep (default 3)
 #   arch-settings cache weekly on|off
 #   arch-settings snapshots on|off NUMBER HOURLY DAILY   (on|off: hourly snapshots)
 #   arch-settings multilib on|off                        (32-bit packages)
@@ -18,9 +18,16 @@ REFLECTOR=/etc/xdg/reflector/reflector.conf
 MIRRORS=/etc/pacman.d/mirrorlist
 SNAPPER=/etc/snapper/configs/root
 PACMAN=/etc/pacman.conf
+CACHE=/var/cache/pacman/pkg
 
 enabled() { if systemctl is-enabled --quiet "$1" 2>/dev/null; then echo on; else echo off; fi; }
 option() { sed -n "s/^$1[ =]\{1,\}//p" "$REFLECTOR" | head -n 1; }
+# What keeping $1 versions would free, without removing anything.
+would_free() {
+    local out
+    out=$(paccache -d -k "$1" 2>/dev/null) || out=""
+    if [[ $out =~ saved:\ ([^\)]+)\) ]]; then echo "${BASH_REMATCH[1]}"; else echo nothing; fi
+}
 snapper_value() { sed -n "s/^$1=\"\(.*\)\"$/\1/p" "$SNAPPER"; }
 
 show() {
@@ -35,7 +42,9 @@ show() {
     sed -n 's/^Server *= *\([^$]*\).*/mirrors.server\t\1/p' "$MIRRORS" 2>/dev/null | head -n 10 || true
     if command -v paccache >/dev/null; then
         printf 'cache.weekly\t%s\n' "$(enabled paccache.timer)"
-        printf 'cache.size\t%s\n' "$(du -sh /var/cache/pacman/pkg 2>/dev/null | cut -f1)"
+        printf 'cache.size\t%s\n' "$(du -sh "$CACHE" 2>/dev/null | cut -f1)"
+        local keep
+        for keep in 3 1 0; do printf 'cache.free%s\t%s\n' "$keep" "$(would_free "$keep")"; done
     fi
     if command -v snapper >/dev/null && [[ -r $SNAPPER ]]; then
         printf 'snapshots.hourly\t%s\n' "$([[ $(snapper_value TIMELINE_CREATE) == yes ]] && echo on || echo off)"
@@ -80,6 +89,13 @@ refresh_mirrors() {
     echo "Mirror list updated; the one before is in $MIRRORS.bak"
 }
 
+clean_cache() {
+    [[ $1 == @(0|1|3) ]] || die "Keep 3, 1 or 0 versions."
+    # Folders that interrupted downloads leave behind. Not while pacman is at work.
+    if [[ ! -e /var/lib/pacman/db.lck ]]; then find "$CACHE" -maxdepth 1 -type d -name 'download-*' -exec rm -rf {} +; fi
+    paccache -r -k "$1"
+}
+
 set_multilib() {
     case $1 in
         on)
@@ -117,7 +133,7 @@ case "$1 ${2:-}" in
     "mirrors set") (($# == 5)) || die "$usage"; set_mirrors "$3" "$4" "$5" ;;
     "mirrors refresh") refresh_mirrors ;;
     "mirrors weekly") timer reflector.timer "${3:-}" ;;
-    "cache clean") paccache -r ;;
+    "cache clean") (($# <= 3)) || die "$usage"; clean_cache "${3:-3}" ;;
     "cache weekly") timer paccache.timer "${3:-}" ;;
     "snapshots on" | "snapshots off") (($# == 5)) || die "$usage"; set_snapshots "$2" "$3" "$4" "$5" ;;
     "multilib on" | "multilib off") set_multilib "$2" ;;

@@ -37,10 +37,16 @@ function drawFont(result) {
 
 const saveFont = () => send("fontsave", { args: [$("font-family").value, String($("font-size").value)] });
 
+// Before the button is pressed: what the choice would free.
+function drawFree() {
+    const free = values[`cache.free${$("cache-keep").value}`];
+    $("cache-free").textContent = !free ? "" : free === "nothing" ? "Nothing to remove." : `Frees ${free}.`;
+}
+
 function drawSettings(result) {
     values = result.values ?? {};
     const has = key => key in values;
-    $("settings-status").textContent = result.values ? "Changes apply at once and ask for your password." : "";
+    $("settings-status").textContent = result.message ?? (result.values ? "Changes apply at once and ask for your password." : "");
     $("every-row").hidden = !result.every;
     if (result.every) $("every").value = result.every;
     channel = result.channel ?? "";
@@ -62,6 +68,8 @@ function drawSettings(result) {
     }
     $("cache").hidden = !has("cache.weekly");
     $("cache-size").textContent = `Downloaded packages take ${values["cache.size"] ?? "?"}.`;
+    if (!$("cache-keep").value) $("cache-keep").value = "3";
+    drawFree();
     $("cache-weekly").checked = values["cache.weekly"] === "on";
     $("snapshots").hidden = !has("snapshots.hourly");
     $("snap-hourly").checked = values["snapshots.hourly"] === "on";
@@ -82,7 +90,8 @@ $("channel").addEventListener("change", () => {
 $("mirrors-save").addEventListener("click", () => set("mirrors", "set", $("country").value, $("mirror-count").value, $("mirror-sort").value));
 $("mirrors-refresh").addEventListener("click", () => set("mirrors", "refresh"));
 $("mirrors-weekly").addEventListener("change", () => set("mirrors", "weekly", onOff($("mirrors-weekly"))));
-$("cache-clean").addEventListener("click", () => set("cache", "clean"));
+$("cache-keep").addEventListener("change", drawFree);
+$("cache-clean").addEventListener("click", () => set("cache", "clean", $("cache-keep").value));
 $("cache-weekly").addEventListener("change", () => set("cache", "weekly", onOff($("cache-weekly"))));
 $("snap-save").addEventListener("click", () =>
     set("snapshots", onOff($("snap-hourly")), $("snap-number").value, $("snap-hours").value, $("snap-days").value));
