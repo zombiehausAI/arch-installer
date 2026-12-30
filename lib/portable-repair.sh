@@ -4,16 +4,26 @@
 
 # Prints the folder, on the top level mounted at $1, of the newest system there that carries the
 # portable marker: the current one, else one set aside (a repair that failed leaves those).
+# The current system is btrfs's default subvolume, also after a rollback. The other folders in
+# .snapshots are older copies, so they are never searched.
 marked_system() {
-    local dir
-    for dir in "$1"/@/.snapshots/*/snapshot $(printf '%s\n' "$1"/@old-*/@/.snapshots/*/snapshot | sort -r); do
-        if [[ -f $dir/etc/arch-installer/portable && -s $dir/etc/hostname ]]; then
-            echo "$dir"
+    local old default
+    default=$(btrfs subvolume get-default "$1" | sed -n 's/.* path //p')
+    if [[ -n $default ]] && has_marker "$1/$default"; then
+        echo "$1/$default"
+        return 0
+    fi
+    while read -r old; do
+        default=$(manifest_get "$old" default_path 2>/dev/null || true)
+        if [[ -n $default ]] && has_marker "$old/$default"; then
+            echo "$old/$default"
             return 0
         fi
-    done
+    done < <(printf '%s\n' "$1"/@old-* | sort -r)
     return 1
 }
+
+has_marker() { [[ -f $1/etc/arch-installer/portable && -s $1/etc/hostname ]]; }
 
 # Whether disk $1 is a drive this installer made: its two partitions and the marker.
 is_portable_drive() {

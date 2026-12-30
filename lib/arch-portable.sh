@@ -64,7 +64,8 @@ list() {
         set -euo pipefail
         src=$1
         source "$src/lib/common.sh"; source "$src/lib/live.sh"; source "$src/lib/detect.sh"
-        source "$src/lib/disk.sh"; source "$src/lib/portable-disk.sh"; source "$src/lib/portable-repair.sh"
+        source "$src/lib/disk.sh"; source "$src/lib/restore.sh"
+        source "$src/lib/portable-disk.sh"; source "$src/lib/portable-repair.sh"
         find_live_system
         mkdir -p "$HOMETOP"
         while read -r disk; do
