@@ -103,7 +103,8 @@ for (const tab of document.querySelectorAll("nav button[data-screen]")) {
         const name = tab.dataset.screen;
         for (const other of document.querySelectorAll("nav button[data-screen]")) other.removeAttribute("aria-current");
         tab.setAttribute("aria-current", "page");
-        document.body.classList.toggle("wide", name === "packages");
+        // These two fill the window, with their lists scrolling inside it.
+        document.body.classList.toggle("wide", name === "packages" || name === "services");
         for (const section of document.querySelectorAll("section")) section.hidden = section.id !== (name === "packages" ? "packages-screen" : name);
         if (!loaded.has(name)) {
             // Settings, devices and units are cheap to read, and change from outside: read every time.
