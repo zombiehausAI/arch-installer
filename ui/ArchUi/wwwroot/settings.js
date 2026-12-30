@@ -7,6 +7,36 @@ let values = {};
 const set = (...args) => change("settings", "set", { args });
 const onOff = tick => tick.checked ? "on" : "off";
 
+// Sizes come in points, as the desktop states them.
+function applyFont(font) {
+    const root = document.documentElement.style;
+    const px = font ? font.size * 4 / 3 : 13;
+    root.setProperty("--font", font ? `"${font.family.replace(/["\\]/g, "")}"` : "system-ui");
+    root.setProperty("--size", `${px}px`);
+    ROW = Math.max(24, Math.round(px * 1.85));
+    root.setProperty("--row", `${ROW}px`);
+    if (byName.size) draw();
+}
+
+function drawFont(result) {
+    applyFont(result.font);
+    $("font-follow").checked = result.follow;
+    $("font-desktop").textContent = result.desktop ? `(${result.desktop.family}, ${result.desktop.size})` : "";
+    const families = [...result.families];
+    if (result.font && !families.includes(result.font.family)) families.unshift(result.font.family);
+    $("font-family").replaceChildren(...families.map(name => {
+        const option = element("option", name);
+        option.value = name;
+        return option;
+    }));
+    $("font-family").value = result.font?.family ?? families[0] ?? "";
+    $("font-size").value = result.font?.size ?? 10;
+    $("font-family").disabled = result.follow;
+    $("font-size").disabled = result.follow;
+}
+
+const saveFont = () => send("fontsave", { args: [$("font-family").value, String($("font-size").value)] });
+
 function drawSettings(result) {
     values = result.values ?? {};
     const has = key => key in values;
@@ -58,12 +88,17 @@ $("snap-save").addEventListener("click", () =>
     set("snapshots", onOff($("snap-hourly")), $("snap-number").value, $("snap-hours").value, $("snap-days").value));
 $("multilib-on").addEventListener("change", () => set("multilib", onOff($("multilib-on"))));
 $("lock").addEventListener("click", () => send("lock"));
+// Unticking keeps what is shown, as the user's own.
+$("font-follow").addEventListener("change", () => $("font-follow").checked ? send("fontsave", { args: [] }) : saveFont());
+$("font-family").addEventListener("change", saveFont);
+$("font-size").addEventListener("change", saveFont);
 
 Object.assign(screens, {
     settings(result) {
         answered("settings", result.error);
         drawSettings(result);
     },
+    font: drawFont,
     lockstate(result) {
         $("unlocked").hidden = !result.unlocked;
     },
@@ -73,3 +108,7 @@ Object.assign(screens, {
 const lockState = () => window.external.sendMessage(JSON.stringify({ command: "lockstate" }));
 setInterval(lockState, 15000);
 lockState();
+// Read again when the window is come back to: the desktop's font may have changed.
+const readFont = () => window.external.sendMessage(JSON.stringify({ command: "font" }));
+window.addEventListener("focus", readFont);
+readFont();

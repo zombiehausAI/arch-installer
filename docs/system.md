@@ -131,6 +131,8 @@ needed.
 - **Devices:** for a plugged-in USB device, one press lets you use it without root, stops it
   waking the PC, or stops it sleeping. You can also add a rules file you were given and remove
   your own (a copy stays in `/var/lib/arch-installer/udev-removed`). In a terminal: `arch-udev`.
+- **Font:** the window follows your desktop's font and size. Under **Settings**, untick that to
+  pick your own; the choice is in `~/.config/arch-control/font` and needs no password.
 - **Settings:** mirror country, number and order, **Refresh now** (the old list is kept if the
   new one is empty, and saved as `mirrorlist.bak`), weekly refresh, update checks, release
   channel, package cache, snapshots and 32-bit packages. In a terminal: `arch-settings`.

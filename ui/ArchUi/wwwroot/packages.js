@@ -1,7 +1,7 @@
 "use strict";
 // The package manager: every package in one table, marked for installation or removal.
 
-const ROW = 24;
+let ROW = 24; // a table row in px; it grows with the font
 const FILTERS = [
     ["Status", [
         ["all", "All", () => true],

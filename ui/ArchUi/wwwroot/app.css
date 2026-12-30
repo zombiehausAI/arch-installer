@@ -1,10 +1,12 @@
-:root { color-scheme: light dark; --ok: #2e8b57; --fail: #c93c3c; --note: #888; }
+:root { color-scheme: light dark; --ok: #2e8b57; --fail: #c93c3c; --note: #888;
+    /* The desktop's font and size, or the user's: see settings.js. The rest is measured in em. */
+    --font: system-ui; --size: 13px; --row: 24px; }
 /* One size and one top bar on every screen, so that nothing jumps when switching tabs. */
-body { font: 13px/1.45 system-ui, sans-serif; margin: 0; overflow-y: scroll; }
+body { font: var(--size)/1.45 var(--font), sans-serif; margin: 0; overflow-y: scroll; }
 body > section:not(#packages-screen), #error { padding: 16px 24px; }
 header { display: flex; align-items: center; justify-content: space-between; }
-h1 { font-size: 18px; margin: 0; }
-h2 { font-size: 14px; margin: 20px 0 8px; }
+h1 { font-size: 1.4em; margin: 0; }
+h2 { font-size: 1.08em; margin: 20px 0 8px; }
 button, select, input { font: inherit; }
 button { padding: 3px 12px; cursor: pointer; }
 button:disabled { cursor: default; }
@@ -39,17 +41,17 @@ body.wide { height: 100vh; display: flex; flex-direction: column; overflow: hidd
 #reloading button { font: inherit; padding: 2px 12px; }
 #browse.stale #rows { opacity: .4; }
 .manager { flex: 1; min-height: 0; display: flex; }
-#filters { flex: 0 0 170px; flex-direction: column; gap: 0; margin: 0; overflow: auto; border-right: 1px solid var(--line); }
-#filters h2 { margin: 8px 10px 4px; font-size: 11px; text-transform: uppercase; color: var(--note); }
+#filters { flex: 0 0 13em; flex-direction: column; gap: 0; margin: 0; overflow: auto; border-right: 1px solid var(--line); }
+#filters h2 { margin: 8px 10px 4px; font-size: .85em; text-transform: uppercase; color: var(--note); }
 #filters button { appearance: none; background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 3px 16px; }
 #filters button[aria-current] { background: Highlight; color: HighlightText; }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.head, .line { display: grid; grid-template-columns: 28px minmax(140px, 1.4fr) minmax(80px, .8fr) minmax(80px, .8fr) 64px 72px 56px 3fr; align-items: center; }
+.head, .line { display: grid; grid-template-columns: 28px minmax(11em, 1.4fr) minmax(6em, .8fr) minmax(6em, .8fr) 5em 5.6em 4.4em 3fr; align-items: center; }
 .head { border-bottom: 1px solid var(--line); overflow-y: scroll; }
 .head button { appearance: none; background: none; border: 0; border-right: 1px solid var(--line); color: inherit; font: inherit; font-weight: 600; text-align: left; padding: 3px 6px; white-space: nowrap; }
 #table { flex: 1; min-height: 0; overflow-y: scroll; }
 #rows { position: relative; }
-.line { position: absolute; left: 0; right: 0; height: 24px; cursor: default; user-select: none; }
+.line { position: absolute; left: 0; right: 0; height: var(--row); cursor: default; user-select: none; }
 .line:nth-child(even) { background: color-mix(in srgb, currentColor 4%, transparent); }
 .line.selected { background: Highlight; color: HighlightText; }
 .line span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 6px; }
@@ -65,7 +67,7 @@ body.wide { height: 100vh; display: flex; flex-direction: column; overflow: hidd
 .subtabs button { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; color: inherit; font: inherit; padding: 3px 14px; }
 .subtabs button[aria-current] { border-bottom-color: Highlight; font-weight: 600; }
 #details { flex: 1; overflow: auto; padding: 8px 14px; }
-#details h3 { margin: 0 0 4px; font-size: 14px; }
+#details h3 { margin: 0 0 4px; font-size: 1.08em; }
 #details p { margin: 0 0 8px; }
 #details button { font: inherit; margin: 0 6px 6px 0; }
 #details .note { color: var(--note); }
@@ -81,7 +83,7 @@ dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 #menu button { appearance: none; background: none; border: 0; color: inherit; font: inherit; width: 100%; text-align: left; padding: 5px 14px; }
 #menu button:disabled { color: var(--note); }
 #menu button:not(:disabled):hover { background: Highlight; color: HighlightText; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; padding: 10px; border: 1px solid var(--note); max-height: 340px; overflow: auto; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1em; padding: 10px; border: 1px solid var(--note); max-height: 340px; overflow: auto; }
 #log { max-height: 55vh; }
 #save-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 #save-bar input, #save-bar select { width: 260px; padding: 3px 8px; }
@@ -89,11 +91,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; padding: 
 #bundle-list li { padding: 4px 12px; cursor: default; user-select: none; }
 #bundle-list li.selected { background: Highlight; color: HighlightText; }
 #bundle-list li.selected .dim { color: inherit; }
-#bundle-list .name { flex: 0 0 240px; font-weight: 600; }
-#bundle-list span:nth-child(2) { flex: 0 0 140px; }
+#bundle-list .name { flex: 0 0 18em; font-weight: 600; }
+#bundle-list span:nth-child(2) { flex: 0 0 11em; }
 #bundle-list span:nth-child(3) { flex: 1; }
 #bundle-details { flex: 1; overflow: auto; padding: 8px 14px; }
-#bundle-details h3 { margin: 0 0 4px; font-size: 14px; }
+#bundle-details h3 { margin: 0 0 4px; font-size: 1.08em; }
 #bundle-details p { margin: 0 0 8px; }
 #bundle-details button { margin: 0 6px 6px 0; }
 #bundle-details .warning { color: #d9822b; font-weight: 600; }
@@ -103,7 +105,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; padding: 
 section[inert] { opacity: 0.55; }
 .form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .form label { flex: 0 0 auto; gap: 6px; align-items: center; }
-input[type="number"] { width: 64px; }
+input[type="number"] { width: 5em; }
 #rule-text { width: 100%; box-sizing: border-box; font-family: monospace; }
 #device-list li, #rule-list li, #ports li { display: flex; align-items: center; gap: 8px; }
 [hidden] { display: none !important; }

@@ -54,6 +54,14 @@ public sealed partial class Bridge
             case "rulefile" when devices.Rules.Any(r => r.File == request.Name):
                 Reply("rulefile", new { request.Name, Text = await File.ReadAllTextAsync(Path.Combine("/etc/udev/rules.d", request.Name!)) });
                 break;
+            case "font":
+                await SendFontAsync();
+                break;
+            // [] follows the desktop; [family, size] is the user's own.
+            case "fontsave" when args is [] || (args is [var family, _] && (await Fonts.FamiliesAsync()).Contains(family)):
+                Fonts.Save(args is [var picked, _] ? picked : "", args is [_, var points] ? points : "");
+                await SendFontAsync();
+                break;
             case "lockstate":
                 await SendLockAsync();
                 break;
@@ -131,6 +139,13 @@ public sealed partial class Bridge
     {
         devices = SystemData.Devices(output);
         Reply("devices", new { devices.Devices, devices.Rules, Error = problem });
+    }
+
+    private async Task SendFontAsync()
+    {
+        var desktop = await Fonts.DesktopAsync();
+        var chosen = Fonts.Load();
+        Reply("font", new { Font = chosen ?? desktop, Follow = chosen is null, Desktop = desktop, Families = await Fonts.FamiliesAsync() });
     }
 
     // polkit remembers a password for a few minutes; this says whether it still does.
