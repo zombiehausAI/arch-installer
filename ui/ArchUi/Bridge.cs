@@ -46,7 +46,7 @@ public sealed partial class Bridge(Action<string> send)
             if (!mine) return;
             // Nothing else starts while the system is being changed.
             if (Applying) return;
-            if (await HandleSystemAsync(request) || await HandleUnitsAsync(request)) return;
+            if (await HandleSystemAsync(request) || await HandleUnitsAsync(request) || await HandleImportAsync(request)) return;
             switch (request.Command)
             {
                 case "doctor":

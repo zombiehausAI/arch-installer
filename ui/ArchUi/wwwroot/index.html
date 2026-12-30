@@ -74,6 +74,34 @@
                     <ul id="bundle-list"></ul>
                     <div class="detail"><div id="bundle-details"></div></div>
                 </div>
+                <div class="main" id="importer" hidden>
+                    <p class="form">
+                        <input id="import-link" type="url" placeholder="https://… a gist, a GitHub repository or a file" aria-label="Link">
+                        <button id="import-get" type="button">Get</button>
+                        <button id="import-installed" type="button">Save what I have installed</button>
+                        <button id="import-close" type="button">Close</button>
+                    </p>
+                    <p class="form">
+                        <textarea id="import-text" rows="4" spellcheck="false" aria-label="A list of packages" placeholder="Or paste package names here, one a line"></textarea>
+                        <button id="import-read" type="button">Read this list</button>
+                        <label>or a file <input id="import-file" type="file"></label>
+                    </p>
+                    <p id="import-status" role="status"></p>
+                    <ul id="import-files"></ul>
+                    <div id="import-preview" hidden>
+                        <p class="form"><label>Bundle name <input id="import-name" type="text" maxlength="40"></label> <button id="import-save" type="button">Save bundle</button></p>
+                        <ul id="import-packages"></ul>
+                    </div>
+                </div>
+                <div class="main" id="sharer" hidden>
+                    <p id="share-title"></p>
+                    <textarea id="share-text" rows="14" readonly spellcheck="false" aria-label="The bundle"></textarea>
+                    <p class="form">
+                        <button id="share-copy" type="button">Copy</button>
+                        <button id="share-save" type="button">Save to a file…</button>
+                        <button id="share-close" type="button">Close</button>
+                    </p>
+                </div>
                 <div class="main" id="packagetable">
                     <div class="head" id="head"></div>
                     <div id="table" tabindex="0" role="grid" aria-label="Packages"><div id="rows"></div></div>
@@ -342,6 +370,7 @@
     <script src="packages.js"></script>
     <script src="tasks.js"></script>
     <script src="bundles.js"></script>
+    <script src="import.js"></script>
     <script src="firewall.js"></script>
     <script src="settings.js"></script>
     <script src="services.js"></script>

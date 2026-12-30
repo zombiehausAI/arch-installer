@@ -13,6 +13,7 @@ const isInstalled = name => !!byName.get(name)?.installed;
 
 function showView(name) {
     view = name;
+    closeImport();
     chosenBundles.clear();
     bundleAnchor = null;
     deleting = false;
@@ -118,9 +119,12 @@ function drawBundleActions() {
         const missing = b ? b.packages.filter(p => !isInstalled(p.name)) : [];
         buttons = [
             action("Create bundle…", true, () => startPicking("")),
+            action("Import…", true, () => openImport()),
             action("Add to bundle…", !!b, () => startPicking(b.name)),
             action("Install", missing.length, () => reviewApps([], missing, { bundle: b.name })),
             action("Remove its packages", b?.removable.length, () => removeBundle(b, false)),
+            action("Share…", !!b, () => send("bundleshare", { name: b.name })),
+            action("Check for changes", !!b?.source, () => send("bundlecheck", { name: b.name })),
             action("Delete bundle…", !!b, () => { deleting = true; drawBundleDetails(); }),
             action("Open folder", true, () => send("bundlefolder")),
             action("Refresh", true, () => send("bundles")),
@@ -148,6 +152,7 @@ function drawBundleDetails() {
     }
     const { name, item, packages } = rows[0];
     panel.append(element("h3", name));
+    if (view === "mine" && item.source) panel.append(element("p", `From ${item.source}`, "dim"));
     if (deleting && view === "mine") {
         const ours = item.removable;
         panel.append(element("p", ours.length ? `This bundle installed: ${ours.join(", ")}` : "No package would be removed with it."));

@@ -164,6 +164,15 @@ Done in the development builds.
   the files first. Creating a system one asks for the password every time. Only timers made here
   are removed.
 
+### Importing and sharing bundles
+
+Done in the development builds: import from a link, a pasted list, a file or this PC's installed
+packages; share as text or a file; check a linked bundle for changes. A bundle stays a list, not a
+meta-package.
+
+Later: the installer and the portable drive builder take a bundle, so that a new system starts
+with your packages.
+
 ## Testing and done criteria
 
 Before finishing each phase: `bash -n`, ShellCheck (new files too, also in the release

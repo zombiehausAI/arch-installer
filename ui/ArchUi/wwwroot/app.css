@@ -117,5 +117,11 @@ input[type="number"] { width: 5em; }
 #service-list li.selected span, #timer-list li.selected span { color: inherit; }
 #service-list .failed .state { color: var(--fail); }
 #t-command { width: 100%; box-sizing: border-box; font-family: monospace; }
+#importer, #sharer { overflow: auto; padding: 0 12px; min-height: 0; }
+#import-link { flex: 1; min-width: 20em; padding: 3px 8px; }
+#import-text, #share-text { box-sizing: border-box; font-family: monospace; }
+#import-text { flex: 1; min-width: 20em; }
+#share-text { width: 100%; }
+#import-files li, #import-packages li { padding: 3px 0; }
 [hidden] { display: none !important; }
 #task pre { white-space: pre-wrap; overflow-wrap: anywhere; }

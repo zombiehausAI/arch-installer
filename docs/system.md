@@ -248,6 +248,14 @@ whether it is installed, and selecting it shows what is in it.
     bundle, an installed app or desktop, or a package that stays needs.
   - **Delete bundle** asks what to do with those: keep them, remove them, or mark them as
     dependencies, so that they show under "No longer needed".
+  - **Import…** makes a bundle from a link (a gist, a GitHub repository or one of its files, a
+    file on GitLab, or any other `https` text file), a pasted list, a file, or what you have
+    installed here. One package a line; `aur:` is optional, as each name is looked up. Only
+    package names are read, and you untick what you do not want before saving. Untick this PC's
+    drivers before using an "installed here" bundle on another one.
+  - **Share…** shows a bundle's text to copy, or saves it to a file.
+  - **Check for changes** reads a linked bundle's source again and shows the difference;
+    nothing changes until you take it.
 
 ### Updating the helper commands
 

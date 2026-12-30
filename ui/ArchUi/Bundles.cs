@@ -9,6 +9,8 @@ public sealed record BundlePackage(string Name, bool Aur);
 public sealed record Bundle(string Name, List<BundlePackage> Packages, List<string> Installed)
 {
     public List<string> Removable { get; init; } = [];
+    /// The address it was imported from, where it can be looked at again.
+    public string? Source { get; init; }
 }
 
 /// The user's own bundles: a plain list of package names each, so that a file can be copied to
@@ -17,7 +19,12 @@ public sealed partial class Bundles(string folder, string state)
 {
     private const string Header = "# Arch Control bundle. One package a line; aur:NAME for one from the AUR.";
 
+    private const string From = "# source: ";
+
     public string Folder => folder;
+
+    /// The bundle's file as it is, for sharing.
+    public string Text(string name) => File.ReadAllText(FileOf(name));
 
     public static Bundles ForUser()
     {
@@ -52,18 +59,27 @@ public sealed partial class Bundles(string folder, string state)
     {
         if (!IsName(name) || !File.Exists(FileOf(name!))) return null;
         var installed = File.Exists(StateOf(name!)) ? Parse(File.ReadAllLines(StateOf(name!))).Select(p => p.Name).ToList() : [];
-        return new Bundle(name!, Parse(File.ReadAllLines(FileOf(name!))), installed);
+        var lines = File.ReadAllLines(FileOf(name!));
+        var source = lines.FirstOrDefault(l => l.StartsWith(From, StringComparison.Ordinal))?[From.Length..].Trim();
+        return new Bundle(name!, Parse(lines), installed) { Source = source };
     }
 
     /// Makes the bundle, or adds to it when there is one of that name.
-    public bool Save(string? name, IEnumerable<BundlePackage> packages)
+    public bool Save(string? name, IEnumerable<BundlePackage> packages, string? source = null) =>
+        IsName(name) && Write(name!, (Find(name)?.Packages ?? []).Concat(packages), source ?? Find(name)?.Source);
+
+    /// Puts these packages in place of what the bundle had.
+    public bool Replace(string? name, IEnumerable<BundlePackage> packages) =>
+        Find(name) is { } bundle && Write(bundle.Name, packages, bundle.Source);
+
+    private bool Write(string name, IEnumerable<BundlePackage> packages, string? source)
     {
-        if (!IsName(name)) return false;
-        var all = (Find(name)?.Packages ?? []).Concat(packages)
-            .Where(p => Packages.PacmanText.IsName(p.Name)).DistinctBy(p => p.Name).ToList();
+        var all = packages.Where(p => Packages.PacmanText.IsName(p.Name)).DistinctBy(p => p.Name).ToList();
         if (all.Count == 0) return false;
         Directory.CreateDirectory(folder);
-        File.WriteAllLines(FileOf(name!), [Header, .. all.Select(p => p.Aur ? $"aur:{p.Name}" : p.Name)]);
+        // One line only, whatever the address holds.
+        string[] from = source is { Length: > 0 } && !source.Any(char.IsControl) ? [From + source] : [];
+        File.WriteAllLines(FileOf(name), [Header, .. from, .. all.Select(p => p.Aur ? $"aur:{p.Name}" : p.Name)]);
         return true;
     }
 
