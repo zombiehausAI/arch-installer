@@ -28,10 +28,27 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 
 portable() { [[ $PORTABLE == yes ]]; }
 
+# pacstrap leaves a gpg-agent running for the new system, and it keeps that system mounted.
+stop_target_processes() {
+    local proc root
+    pkill -f "(gpg-agent|dirmngr|keyboxd) --homedir $TARGET/" 2>/dev/null || true
+    for proc in /proc/[0-9]*; do
+        root=$(readlink "$proc/root" 2>/dev/null) || continue
+        if [[ $root == "$TARGET" || $root == "$TARGET"/* ]]; then kill "${proc#/proc/}" 2>/dev/null || true; fi
+    done
+}
+
 cleanup() {
-    local dir
+    local dir try
+    stop_target_processes
     for dir in "$TARGET" "$TOP" "$HOMETOP"; do
-        umount -R "$dir" 2>/dev/null || true
+        # A process that was just stopped can take a moment to let go.
+        for try in 1 2 3 4 5; do
+            mountpoint -q "$dir" 2>/dev/null || break
+            umount -R "$dir" 2>/dev/null && break
+            sleep 1
+        done
+        if mountpoint -q "$dir" 2>/dev/null; then echo "Warning: $dir is still mounted." >&2; fi
     done
     umount "$WORK/esp" 2>/dev/null || true
     rm -rf "$WORK"

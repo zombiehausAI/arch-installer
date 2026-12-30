@@ -140,6 +140,17 @@ setup_portable_boot() {
     arch-chroot "$TARGET" systemctl enable grub-btrfsd
 }
 
+# Unmounts whatever else of the drive is mounted, such as by the desktop. Fails if any stays.
+unmount_drive() {
+    local part at
+    while read -r part; do
+        while read -r at; do
+            umount "$(printf '%b' "$at")" 2>/dev/null || true
+        done < <(findmnt -rn -S "$part" -o TARGET)
+    done < <(lsblk -lnpo NAME "$DISK")
+    [[ -z $(lsblk -lno MOUNTPOINTS "$DISK" | tr -d '[:space:]') ]]
+}
+
 finish_portable() {
     local dir
     for dir in "${BACKUP_DIRS[@]}"; do
@@ -153,5 +164,8 @@ finish_portable() {
     cp "$LOG" "$TARGET/var/log/arch-install.log" 2>/dev/null || true
     sync
     cleanup
+    if ! unmount_drive; then
+        die "The drive is built but still mounted. Shut this computer down before you unplug it."
+    fi
     echo "Done. You can unplug the drive."
 }

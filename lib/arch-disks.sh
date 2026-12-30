@@ -24,10 +24,11 @@ field() { lsblk -dno "$1" "$2" 2>/dev/null | sed 's/^ *//; s/ *$//'; }
 probe() { blkid -p -o value -s "$1" "$2" 2>/dev/null || true; }
 
 # The btrfs filesystems that are mounted, as "uuid mountpoint", each once. "/" wins, then the
-# shortest path, so that a system's subvolumes count as one filesystem.
+# shortest path, so that a system's subvolumes count as one filesystem. A drive unplugged while
+# mounted has no UUID any more and is left out.
 mounted_filesystems() {
     findmnt -rn -t btrfs -o UUID,TARGET | awk '
-        !($1 in best) || length($2) < length(best[$1]) {best[$1] = $2}
+        NF == 2 && (!($1 in best) || length($2) < length(best[$1])) {best[$1] = $2}
         END {for (uuid in best) print uuid, best[uuid]}' | sort -k2
 }
 
@@ -179,6 +180,10 @@ progress() { # uuid mount
 show() {
     local uuid mount state
     while read -r uuid mount; do
+        # findmnt writes a space in a path as \x20.
+        mount=$(printf '%b' "$mount")
+        # One that btrfs cannot read must not take the rest of the list with it.
+        btrfs filesystem show "$mount" > /dev/null 2>&1 || continue
         show_filesystem "$uuid" "$mount"
     done < <(mounted_filesystems)
     show_layout
