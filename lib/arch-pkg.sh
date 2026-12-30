@@ -20,6 +20,9 @@
 # no, so it stops and changes nothing.
 set -euo pipefail
 
+# pkexec leaves /usr/local out, and the helper commands call each other by name.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin
+
 LOG=${ARCH_PKG_LOG:-/var/log/arch-pkg.log}
 PROTECTED=(base linux linux-lts linux-zen linux-firmware pacman sudo grub systemd mkinitcpio shim-signed
     networkmanager polkit filesystem glibc bash plasma-desktop plasma-workspace gnome-shell cosmic-session

@@ -264,7 +264,7 @@ public sealed partial class Bridge(Action<string> send)
     {
         task = null;
         var failure = await ChangeAsync(async () =>
-            await Applier.RootAsync(line => Reply("tasklog", new { Line = line }), doing.Request) ? null : "It failed. The log says why.");
+            await Applier.RootAsync(line => Reply("tasklog", new { Line = line }), doing.Request) ? null : "It failed.");
         Reply("taskdone", new { Error = failure, Restart = failure is null && doing.Request[0] == "tools" });
         if (File.Exists("/usr/local/bin/arch-check-updates")) _ = Command.RunAsync("arch-check-updates");
     }
