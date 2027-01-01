@@ -19,10 +19,6 @@ restore them.
 > (new in 2.0).
 
 > [!NOTE]
-> **2.0 is in development.** What is marked "2.0" here is in the pre-releases of the
-> `development` branch, not yet in the latest release ([how to try it](#trying-20)).
-
-> [!NOTE]
 > **Any live system will do; Fedora is the one it is tested with.** The full test suite runs from
 > the Fedora live USB, so use that if you can. Other live systems work too
 > ([what they need](docs/installing.md#which-live-system)).
@@ -68,14 +64,6 @@ All questions come first. Nothing is changed until you answer yes to the plan.
 For a fully automated install, put the answers in a file
 (see `arch-install.conf.example`) and run
 `bash arch-installer/arch-install.sh --config my.conf --unattended`.
-
-### Trying 2.0
-
-On a system that already has the helper commands, `arch-channel development` switches them and
-Arch Control to the newest development build, and `arch-channel stable` switches back. For a new
-install from development, download `arch-installer.tar.gz` from the newest `v2.0.0-dev-NN`
-pre-release on the [releases page](https://github.com/zombiehausAI/arch-installer/releases)
-instead of the latest release. The builds are for testing; see [what has been tested](docs/test-results.md).
 
 ### Only the helper commands, on an Arch system you already have
 
